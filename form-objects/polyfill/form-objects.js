@@ -52,6 +52,9 @@
 
   const HAS_DIRNAME = new Set(['hidden', 'text', 'search', 'tel', 'url', 'email', 'password']);
 
+  // The file that a file input with no file chosen submits.
+  const isNoFile = (file) => file.name === '' && file.size === 0 && file.type === 'application/octet-stream';
+
   // The entries a control makes, in order, as { name, value, json }, where json is the entry's JSON value. An unchecked
   // checkbox with no value attribute makes no entry in a FormData, so it is { unchecked: true }. What a custom element
   // makes can't be known, so it is { unknown: true }.
@@ -74,7 +77,7 @@
         return isCheckboxWithoutValue(control) ? [{ name, unchecked: true }] : [];
       case 'radio': return control.checked ? [entry()] : [];
       case 'number': case 'range': return [entry(value === '' ? null : parseFloat(value) + 0)]; // Adding 0 turns -0 into 0.
-      case 'file': return Array(Math.max(1, control.files.length)).fill({ name, file: true });
+      case 'file': return control.files.length ? Array(control.files.length).fill({ name, file: true }) : [{ name, file: true, json: null }];
       case 'submit': case 'image': case 'reset': case 'button': return [];
       case 'hidden': if (name.toLowerCase() === '_charset_') return [{ name, value: 'UTF-8' }]; // Falls through.
       default: return [entry(), ...direction];
@@ -99,9 +102,9 @@
     const entries = [...new FormData(form)]; // Throws an InvalidStateError inside a formdata listener.
     const result = [];
     let position = 0;
-    const find = ({ name, value, file }) => {
+    const find = ({ name, value, file, json }) => {
       for (let i = position; i < entries.length; i++) {
-        if (entries[i][0] === name && (file ? isFile(entries[i][1]) : entries[i][1] === value)) return i;
+        if (entries[i][0] === name && (file ? isFile(entries[i][1]) && (json !== null || isNoFile(entries[i][1])) : entries[i][1] === value)) return i;
       }
       return -1;
     };
@@ -120,15 +123,13 @@
         const index = find(item);
         if (index === -1) continue;
         passTo(index);
-        if (!item.drop) result.push([item.name, item.json === undefined ? entries[index][1] : item.json]);
+        if (!item.drop) result.push([item.name, item.json === undefined ? entries[index][1] : item.json, isFile(entries[index][1])]);
         position++;
       }
     }
     passTo(entries.length);
     return result;
   }
-
-  const isNoFile = (file) => file.name === '' && file.size === 0 && file.type === 'application/octet-stream';
 
   // A list that can have gaps. Only the items that were set take room.
   class List {
@@ -324,8 +325,8 @@
   const methods = {
     toObject() {
       const result = new Map();
-      for (const [name, value] of constructTheEntryList(this)) {
-        setAJSONValue(result, pathOf(name), isFile(value) && isNoFile(value) ? null : value, isFile(value));
+      for (const [name, value, valueIsFile = isFile(value)] of constructTheEntryList(this)) {
+        setAJSONValue(result, pathOf(name), value, valueIsFile);
       }
       return convertAFormValue(result, { gaps: MOST_GAPS });
     },

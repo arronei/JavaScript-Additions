@@ -27,7 +27,7 @@ Open `test.html` in a browser, or run it headless from the repository's root:
 node tools/run-polyfill-tests.mjs form-objects
 ```
 
-The [conformance tests](../tests/) also run with the polyfill, and 133 of the 134 subtests pass:
+The [conformance tests](../tests/) also run with the polyfill, and 134 of the 135 subtests pass:
 
 ```sh
 node tools/run-tests.mjs --polyfill form-objects
@@ -48,7 +48,8 @@ node tools/run-tests.mjs --polyfill form-objects
 
 1. **JSON values** are worked out from the controls, because a `FormData` object has only strings and files. Each
    control's entries are found in the `FormData` by name and value. An entry that a `formdata` listener changed keeps
-   its string. If a listener replaces an entry with an equal one, the polyfill gives it the control's type.
+   its string. If a listener replaces an entry with an equal one, the polyfill gives it the control's type, or null for
+   a file input with no file.
 2. **Unchecked checkboxes** with no `value` aren't in the `FormData` that a `formdata` listener sees. With the spec, the
    listener sees an entry with an empty value for each, and can delete or replace it. With the polyfill, the `false` stays,
    and a value that the listener sets is added to it.

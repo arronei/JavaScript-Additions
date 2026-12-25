@@ -205,8 +205,8 @@ partial interface HTMLFormElement {
         1. Let |value| be |entry|'s [=entry/JSON value=] if it has one, and its [=entry/value=]
             otherwise.
 
-        1. If |isFile| is true, and |value| is a file with an empty name, a size of 0, and the type
-            "<code>application/octet-stream</code>", then set |value| to null.
+        1. If |value| is the {{File}} object that [=constructing the entry list=] created for a file input with
+            no [=selected files=], then set |value| to null.
 
         1. [=Set a JSON value=] given |result|, the [=path of a name|path=] of |entry|'s
             [=entry/name=], |value|, and |isFile|.
@@ -254,6 +254,10 @@ partial interface HTMLFormElement {
 
     1. Return |value|, as a JavaScript string, number, boolean, null, or {{File}} object.
 </div>
+
+Note: HTML gives a file input with no file chosen an empty {{File}} with an empty name. What counts is that the file is that
+one, not what it looks like: a similar file that a {{HTMLElement/formdata}} listener or a custom element adds stays a
+{{File}}.
 
 The object is a copy. Changing it doesn't change the form, and it doesn't follow later changes to the
 form. Reading doesn't validate the form.
@@ -349,7 +353,7 @@ so when it shares a name with one that isn't disabled, the values belong to the 
 
 <div algorithm>
     To <dfn>look up a path</dfn> given a JavaScript object |data| and a [=list=] of [=path step/keys=]
-    |path|. It returns a JavaScript value, a [=list=] of them, or nothing.
+    |path|, each of which is a [=string=] or an index, which is an integer. It returns a JavaScript value, a [=list=] of them, or nothing.
 
     1. Let |value| be |data|.
 
@@ -357,9 +361,9 @@ so when it shares a name with one that isn't disabled, the values belong to the 
 
         1. If |value| is not an Object, then return nothing.
 
-        1. If ? [=IsArray=](|value|) is true and |key| is not an index, then return nothing.
+        1. If ? [=IsArray=](|value|) is true and |key| is a [=string=], then return nothing.
 
-        1. Let |property| be |key|, turned into a base-ten string if it is an index.
+        1. Let |property| be |key| if it is a [=string=], and |key| as a base-ten string otherwise.
 
         1. If ? [=HasOwnProperty=](|value|, |property|) is false, then return nothing.
 
@@ -386,8 +390,23 @@ so when it shares a name with one that isn't disabled, the values belong to the 
 </div>
 
 Note: The empty key is where a single value goes when its name is also the start of another name, such as
-<code>mix</code> beside <code>mix[a]</code>. Several values can end up elsewhere; see [[#open-issues]]. Only own properties count, so a control named
+<code>mix</code> beside <code>mix[a]</code>. Only own properties count, so a control named
 <code>constructor</code> isn't filled from every object.
+
+Note: Whether a key is an index comes from the name, where it is digits in brackets. In <code>a[0]</code> the
+<code>0</code> is an index, and in a control named just <code>0</code> it is a string.
+
+<div class=note id=clashing-names>
+    Some mixes of names can be read, but filling the form from that object doesn't put every value back. This isn't
+    supported:
+
+    * With both <code>a</code> and <code>a[0]</code>, the object has one array for the two names, and filling gives its first item
+        to both.
+    * With two controls named <code>a</code> and one named <code>a[b]</code>, the object is
+        <code>{"a": {"0": …, "1": …, "b": …}}</code>, and filling finds no value for <code>a</code>.
+
+    Use <code>a</code> or <code>a[]</code> for a list, and don't use the same name as the start of another one.
+</div>
 
 <h3 id=filling-a-group>Filling the controls that share a name</h3>
 
@@ -655,11 +674,6 @@ Until this is settled, a script can add the empty groups itself, as <a href="#ex
     form.fillFrom({ tags: [], ...draft });
     </xmp>
 </div>
-
-Issue: <strong>Names that build one value in two ways.</strong> Some mixes of names can be read, but not filled
-back. With both <code>a[0]</code> and <code>a</code> as names, the object has one array for the two, and filling gives its first item to
-both controls. With two controls named <code>a</code> and one named <code>a[b]</code>, the object is
-<code>{"a": {"0": …, "1": …, "b": …}}</code>, and filling finds no value for <code>a</code>. Are these worth a rule?
 
 <pre class=biblio>
 {

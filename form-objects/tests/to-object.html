@@ -130,6 +130,16 @@
   }, 'toObject() gives File objects, and null when no file is chosen');
 
   test((t) => {
+    const form = fixture(t, '<input type="file" name="a">');
+    form.addEventListener('formdata', ({ formData }) => {
+      formData.append('b', new File([], '', { type: 'application/octet-stream' }));
+    });
+    const { a, b } = form.toObject();
+    assert_equals(a, null, 'the file input\'s own');
+    assert_true(b instanceof File, 'the listener\'s');
+  }, 'toObject(): an empty, unnamed file that a formdata listener adds stays a File');
+
+  test((t) => {
     const form = fixture(t, '<input type="number" name="a" value="1"><input type="checkbox" name="b"><input type="number" name="c" value="3">');
     let count = 0;
     form.addEventListener('formdata', ({ formData }) => {

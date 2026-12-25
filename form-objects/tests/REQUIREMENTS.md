@@ -3,8 +3,8 @@
 The testable requirements in the [Forms as Objects spec](https://arronei.github.io/JavaScript-Additions/form-objects/spec/),
 with the subtests that check them. Rows marked derived follow from HTML or from the spec's examples.
 
-Summary: 37 requirements, all covered by automated tests. The tests have 134 subtests in 4 files. None passes in a
-browser without the feature. With the polyfill 133 pass, and one is an expected failure, a
+Summary: 37 requirements, all covered by automated tests. The tests have 135 subtests in 4 files. None passes in a
+browser without the feature. With the polyfill 134 pass, and one is an expected failure, a
 [limit of script](../polyfill/#expected-failures-in-the-conformance-tests). The tests had 91 subtests before the independent review of
 2026-12-25, [below](#independent-review).
 
@@ -29,7 +29,7 @@ In the table, "…" stands for `toObject(): ` or `fillFrom(): `.
 | FO-7 | [#to-object](https://arronei.github.io/JavaScript-Additions/form-objects/spec/#to-object) | Controls are the form's by form owner, in or out of a document. | to-object.html: "toObject() includes controls that the form attribute associates", "toObject() works on a form that isn't in a document" |
 | FO-8 | [#to-object](https://arronei.github.io/JavaScript-Additions/form-objects/spec/#to-object) | Constructing the entry list fires `formdata`, and its entries are used. | to-object.html: "toObject() fires formdata, and a listener's entries are in the object as strings", "…a formdata listener can delete or set the entry of an unchecked checkbox", "toObject() reads the controls before formdata listeners change them" |
 | FO-9 | [#to-object](https://arronei.github.io/JavaScript-Additions/form-objects/spec/#to-object) | Throws an `InvalidStateError` while the entry list is being constructed. | to-object.html: "toObject() throws an InvalidStateError inside a formdata listener" |
-| FO-10 | [#to-object](https://arronei.github.io/JavaScript-Additions/form-objects/spec/#to-object) | A file is a `File`, and a file input with no file gives null. | to-object.html: "toObject() gives File objects, and null when no file is chosen" |
+| FO-10 | [#to-object](https://arronei.github.io/JavaScript-Additions/form-objects/spec/#to-object) | A file is a `File`, and a file input with no file gives null. Another file that looks the same stays a `File`. | to-object.html: "toObject() gives File objects, and null when no file is chosen", "…an empty, unnamed file that a formdata listener adds stays a File" |
 | FO-11 | [#to-object](https://arronei.github.io/JavaScript-Additions/form-objects/spec/#to-object) | Names are paths, and a name that isn't a path is one key. | to-object.html: "toObject(): names are paths", "…a name that isn't a path is one key", "…a repeated name gives an array", "…a name that ends in [] always gives an array", "…a value and an object at one key", "…an array and a key at one key", "…null is a value", "…a file beside an object makes an array", "…a plain name appends after a gap", "…gaps are left out when an array becomes an object" |
 | FO-12 | [#to-object](https://arronei.github.io/JavaScript-Additions/form-objects/spec/#to-object) | Empty items of arrays are null. | to-object.html: "toObject(): gaps in an array are null", "…a gap is an item that is null, and -0 is 0" |
 | FO-13 | [#convert-a-form-value-to-javascript](https://arronei.github.io/JavaScript-Additions/form-objects/spec/#convert-a-form-value-to-javascript) | Objects and arrays are new and plain, and keys are own properties. | to-object.html: "toObject() returns a new plain object that isn't live", "toObject() makes own properties for names such as __proto__" |
@@ -73,7 +73,8 @@ What it found, and what changed:
 - **Data with getters could stop a fill halfway**, by changing a control's type while the data was read. The type is now checked after that.
 - **Smaller spec fixes.** A Boolean now reaches a checkbox that has a hidden input before it. Radio buttons named `r` and
   `r[]` are filled as two groups. Errors from nested arrays are passed on. Several notes, the table of values, and one link were wrong or incomplete.
-- **Names that can be read but not filled back**, such as two controls named `a` beside `a[b]`, are now part of an open issue.
+- **Names that can be read but not filled back**, such as two controls named `a` beside `a[b]`, were added to an open issue. The spec now has a
+  [note](https://arronei.github.io/JavaScript-Additions/form-objects/spec/#clashing-names) that they aren't supported.
 - **The polyfill** failed on forms from another window, controls that a `formdata` listener changes, controls in a
   `datalist`, arrays with their own iterator, `-0`, and color keywords. Those are fixed. What it can't do is in
   [its notes](../polyfill/#where-the-polyfill-differs-from-the-spec).

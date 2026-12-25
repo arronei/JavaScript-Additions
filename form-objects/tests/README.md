@@ -29,5 +29,5 @@ test to read it.
 
 ## With the polyfill
 
-`node tools/run-tests.mjs --polyfill form-objects` runs these tests against the polyfill, and 133 of the 134 subtests pass. The
+`node tools/run-tests.mjs --polyfill form-objects` runs these tests against the polyfill, and 134 of the 135 subtests pass. The
 other is a limit of script: see [the polyfill's notes](../polyfill/#expected-failures-in-the-conformance-tests).

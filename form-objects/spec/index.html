@@ -1490,7 +1490,7 @@ Possible extra rowspan handling
 </style>
   <meta content="Bikeshed version b7db7e507, updated Mon Dec 21 19:47:47 2026 -0800" name="generator">
   <link href="https://arronei.github.io/JavaScript-Additions/form-objects/spec/" rel="canonical">
-  <meta content="1bd6577d8b1d7c37dbb40ba7d7f317c0e51efae8" name="revision">
+  <meta content="e72b2ae39f368e76a0811ef663b7399ae6b43e6b" name="revision">
   <meta content="dark light" name="color-scheme">
 <style>/* Boilerplate: style-autolinks */
 .css.css, .property.property, .descriptor.descriptor {
@@ -2384,8 +2384,8 @@ otherwise.</p>
         <p>Let <var>value</var> be <var>entry</var>’s <a data-link-type="dfn" href="https://arronei.github.io/HTML-Additions/json-enctype/spec/#entry-json-value" id="ref-for-entry-json-value">JSON value</a> if it has one, and its <a data-link-type="dfn" href="https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#form-entry-value" id="ref-for-form-entry-value①">value</a>
 otherwise.</p>
        <li data-md>
-        <p>If <var>isFile</var> is true, and <var>value</var> is a file with an empty name, a size of 0, and the type
-"<code>application/octet-stream</code>", then set <var>value</var> to null.</p>
+        <p>If <var>value</var> is the <code class="idl"><a data-link-type="idl" href="https://w3c.github.io/FileAPI/#dfn-file" id="ref-for-dfn-file①">File</a></code> object that <a data-link-type="dfn" href="https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#constructing-the-form-data-set" id="ref-for-constructing-the-form-data-set①">constructing the entry list</a> created for a file input with
+no <a data-link-type="dfn" href="https://html.spec.whatwg.org/multipage/input.html#concept-input-type-file-selected" id="ref-for-concept-input-type-file-selected">selected files</a>, then set <var>value</var> to null.</p>
        <li data-md>
         <p><a data-link-type="dfn" href="https://arronei.github.io/HTML-Additions/json-enctype/spec/#set-a-json-value" id="ref-for-set-a-json-value">Set a JSON value</a> given <var>result</var>, the <a data-link-type="dfn" href="#path-of-a-name" id="ref-for-path-of-a-name">path</a> of <var>entry</var>’s
 <a data-link-type="dfn" href="https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#form-entry-name" id="ref-for-form-entry-name">name</a>, <var>value</var>, and <var>isFile</var>.</p>
@@ -2443,12 +2443,15 @@ otherwise.</p>
         <p>Return <var>array</var>.</p>
       </ol>
      <li data-md>
-      <p>Return <var>value</var>, as a JavaScript string, number, boolean, null, or <code class="idl"><a data-link-type="idl" href="https://w3c.github.io/FileAPI/#dfn-file" id="ref-for-dfn-file①">File</a></code> object.</p>
+      <p>Return <var>value</var>, as a JavaScript string, number, boolean, null, or <code class="idl"><a data-link-type="idl" href="https://w3c.github.io/FileAPI/#dfn-file" id="ref-for-dfn-file②">File</a></code> object.</p>
     </ol>
    </div>
+   <p class="note" role="note"><span class="marker">Note:</span> HTML gives a file input with no file chosen an empty <code class="idl"><a data-link-type="idl" href="https://w3c.github.io/FileAPI/#dfn-file" id="ref-for-dfn-file③">File</a></code> with an empty name. What counts is that the file is that
+one, not what it looks like: a similar file that a <code class="idl"><a data-link-type="idl" href="https://html.spec.whatwg.org/multipage/indices.html#event-formdata" id="ref-for-event-formdata">formdata</a></code> listener or a custom element adds stays a
+<code class="idl"><a data-link-type="idl" href="https://w3c.github.io/FileAPI/#dfn-file" id="ref-for-dfn-file④">File</a></code>.</p>
    <p>The object is a copy. Changing it doesn’t change the form, and it doesn’t follow later changes to the
 form. Reading doesn’t validate the form.</p>
-   <p class="note" role="note"><span class="marker">Note:</span> As with <code>new FormData(form)</code>, a <code class="idl"><a data-link-type="idl" href="https://html.spec.whatwg.org/multipage/indices.html#event-formdata" id="ref-for-event-formdata">formdata</a></code> event fires at the form, so
+   <p class="note" role="note"><span class="marker">Note:</span> As with <code>new FormData(form)</code>, a <code class="idl"><a data-link-type="idl" href="https://html.spec.whatwg.org/multipage/indices.html#event-formdata" id="ref-for-event-formdata①">formdata</a></code> event fires at the form, so
 entries that a listener adds are in the object. Unlike there, the listener also sees an entry with an
 empty value for each unchecked checkbox that has no <code><a data-link-type="element-sub" href="https://html.spec.whatwg.org/multipage/input.html#attr-input-value" id="ref-for-attr-input-value">value</a></code> attribute, as in a JSON submission. It can delete or replace it. Calling <code>toObject()</code> inside such a listener
 throws.</p>
@@ -2483,7 +2486,7 @@ throws.</p>
         
      <tr>
       <td>File inputs
-      <td>A <code class="idl"><a data-link-type="idl" href="https://w3c.github.io/FileAPI/#dfn-file" id="ref-for-dfn-file②">File</a></code> for each file, or <code>null</code> when none is chosen
+      <td>A <code class="idl"><a data-link-type="idl" href="https://w3c.github.io/FileAPI/#dfn-file" id="ref-for-dfn-file⑤">File</a></code> for each file, or <code>null</code> when none is chosen
         
      <tr>
       <td>Other inputs, and <code><a data-link-type="element" href="https://html.spec.whatwg.org/multipage/form-elements.html#the-textarea-element" id="ref-for-the-textarea-element">textarea</a></code>
@@ -2499,7 +2502,7 @@ throws.</p>
         
      <tr>
       <td>Form-associated custom elements
-      <td>What they submit: strings and <code class="idl"><a data-link-type="idl" href="https://w3c.github.io/FileAPI/#dfn-file" id="ref-for-dfn-file③">File</a></code> objects
+      <td>What they submit: strings and <code class="idl"><a data-link-type="idl" href="https://w3c.github.io/FileAPI/#dfn-file" id="ref-for-dfn-file⑥">File</a></code> objects
         
      <tr>
       <td>Buttons, disabled controls, controls with no name, and controls inside a <code>datalist</code>
@@ -2511,7 +2514,7 @@ gives anything. Names such as <code>address[city]</code> and <code>items[0][sku]
 arrays.</p>
    <div class="example" id="example-files">
     <a class="self-link" href="#example-files"></a>
-    A <code class="idl"><a data-link-type="idl" href="https://w3c.github.io/FileAPI/#dfn-file" id="ref-for-dfn-file④">File</a></code> object stays as it is, so that its contents can be read later. JSON has no files, so
+    A <code class="idl"><a data-link-type="idl" href="https://w3c.github.io/FileAPI/#dfn-file" id="ref-for-dfn-file⑦">File</a></code> object stays as it is, so that its contents can be read later. JSON has no files, so
     <code>JSON.stringify()</code> turns it into <code>{}</code>. A script that needs the contents as text reads them:
 
     
@@ -2572,7 +2575,7 @@ so when it shares a name with one that isn’t disabled, the values belong to th
    <div class="algorithm" data-algorithm="look up a path">
     
     To <dfn class="dfn-paneled" data-dfn-type="dfn" data-noexport id="look-up-a-path">look up a path</dfn> given a JavaScript object <var>data</var> and a <a data-link-type="dfn" href="https://infra.spec.whatwg.org/#list" id="ref-for-list④">list</a> of <a data-link-type="dfn" href="https://arronei.github.io/HTML-Additions/json-enctype/spec/#path-step-key" id="ref-for-path-step-key②">keys</a>
-    <var>path</var>. It returns a JavaScript value, a <a data-link-type="dfn" href="https://infra.spec.whatwg.org/#list" id="ref-for-list⑤">list</a> of them, or nothing.
+    <var>path</var>, each of which is a <a data-link-type="dfn" href="https://infra.spec.whatwg.org/#string" id="ref-for-string①">string</a> or an index, which is an integer. It returns a JavaScript value, a <a data-link-type="dfn" href="https://infra.spec.whatwg.org/#list" id="ref-for-list⑤">list</a> of them, or nothing.
 
 
     <ol>
@@ -2584,9 +2587,9 @@ so when it shares a name with one that isn’t disabled, the values belong to th
        <li data-md>
         <p>If <var>value</var> is not an Object, then return nothing.</p>
        <li data-md>
-        <p>If ? <a data-link-type="dfn" href="https://tc39.es/ecma262/#sec-isarray" id="ref-for-sec-isarray">IsArray</a>(<var>value</var>) is true and <var>key</var> is not an index, then return nothing.</p>
+        <p>If ? <a data-link-type="dfn" href="https://tc39.es/ecma262/#sec-isarray" id="ref-for-sec-isarray">IsArray</a>(<var>value</var>) is true and <var>key</var> is a <a data-link-type="dfn" href="https://infra.spec.whatwg.org/#string" id="ref-for-string②">string</a>, then return nothing.</p>
        <li data-md>
-        <p>Let <var>property</var> be <var>key</var>, turned into a base-ten string if it is an index.</p>
+        <p>Let <var>property</var> be <var>key</var> if it is a <a data-link-type="dfn" href="https://infra.spec.whatwg.org/#string" id="ref-for-string③">string</a>, and <var>key</var> as a base-ten string otherwise.</p>
        <li data-md>
         <p>If ? <a data-link-type="dfn" href="https://tc39.es/ecma262/#sec-hasownproperty" id="ref-for-sec-hasownproperty">HasOwnProperty</a>(<var>value</var>, <var>property</var>) is false, then return nothing.</p>
        <li data-md>
@@ -2618,14 +2621,32 @@ so when it shares a name with one that isn’t disabled, the values belong to th
     </ol>
    </div>
    <p class="note" role="note"><span class="marker">Note:</span> The empty key is where a single value goes when its name is also the start of another name, such as
-<code>mix</code> beside <code>mix[a]</code>. Several values can end up elsewhere; see <a href="#open-issues">§ 8 Open issues</a>. Only own properties count, so a control named
+<code>mix</code> beside <code>mix[a]</code>. Only own properties count, so a control named
 <code>constructor</code> isn’t filled from every object.</p>
+   <p class="note" role="note"><span class="marker">Note:</span> Whether a key is an index comes from the name, where it is digits in brackets. In <code>a[0]</code> the
+<code>0</code> is an index, and in a control named just <code>0</code> it is a string.</p>
+   <div class="note" id="clashing-names" role="note">
+    <a class="self-link" href="#clashing-names"></a>
+    Some mixes of names can be read, but filling the form from that object doesn’t put every value back. This isn’t
+    supported:
+
+
+    <ul>
+     <li data-md>
+      <p>With both <code>a</code> and <code>a[0]</code>, the object has one array for the two names, and filling gives its first item
+to both.</p>
+     <li data-md>
+      <p>With two controls named <code>a</code> and one named <code>a[b]</code>, the object is
+<code>{"a": {"0": …, "1": …, "b": …}}</code>, and filling finds no value for <code>a</code>.</p>
+    </ul>
+    <p>Use <code>a</code> or <code>a[]</code> for a list, and don’t use the same name as the start of another one.</p>
+   </div>
    <h3 class="heading settled" data-level="4.2" id="filling-a-group"><span class="secno">4.2. </span><span class="content">Filling the controls that share a name</span><a class="self-link" href="#filling-a-group"></a></h3>
    <p>The value for a name is the whole of what the controls with that name hold. In a group of checkboxes, the
 ones that the value doesn’t list are unchecked.</p>
    <p>A JavaScript value’s <dfn class="dfn-paneled" data-dfn-type="dfn" data-noexport id="control-string">control string</dfn> is ! <a data-link-type="dfn" href="https://tc39.es/ecma262/#sec-tostring" id="ref-for-sec-tostring">ToString</a> of it if it is a String, a Number,
 a Boolean, or a BigInt. Other values have none.</p>
-   <p>To <dfn class="dfn-paneled" data-dfn-type="dfn" data-lt="take|taken" data-noexport id="take">take</dfn> a <a data-link-type="dfn" href="https://infra.spec.whatwg.org/#string" id="ref-for-string①">string</a> from a <a data-link-type="dfn" href="https://infra.spec.whatwg.org/#list" id="ref-for-list⑦">list</a> of JavaScript values is to <a data-link-type="dfn" href="https://infra.spec.whatwg.org/#list-remove" id="ref-for-list-remove">remove</a> the first
+   <p>To <dfn class="dfn-paneled" data-dfn-type="dfn" data-lt="take|taken" data-noexport id="take">take</dfn> a <a data-link-type="dfn" href="https://infra.spec.whatwg.org/#string" id="ref-for-string④">string</a> from a <a data-link-type="dfn" href="https://infra.spec.whatwg.org/#list" id="ref-for-list⑦">list</a> of JavaScript values is to <a data-link-type="dfn" href="https://infra.spec.whatwg.org/#list-remove" id="ref-for-list-remove">remove</a> the first
 item whose <a data-link-type="dfn" href="#control-string" id="ref-for-control-string">control string</a> is that string. It succeeds if there is such an item.</p>
    <div class="algorithm" data-algorithm="fill a group">
     
@@ -2683,7 +2704,7 @@ can be <a data-link-type="dfn" href="#take" id="ref-for-take③">taken</a> from 
       <ol>
        <li data-md>
         <p>If <var>control</var> is a <a data-link-type="dfn" href="#placeholder-control" id="ref-for-placeholder-control">placeholder control</a>, then <a data-link-type="dfn" href="https://infra.spec.whatwg.org/#list-remove" id="ref-for-list-remove③">remove</a> the first item of <var>items</var>, if there is
-one. If <var>control</var> is an <code><a data-link-type="element" href="https://html.spec.whatwg.org/multipage/input.html#the-input-element" id="ref-for-the-input-element⑥">input</a></code> element with more than one of its <a data-link-type="dfn" href="https://html.spec.whatwg.org/multipage/input.html#concept-input-type-file-selected" id="ref-for-concept-input-type-file-selected">selected files</a>, do so once
+one. If <var>control</var> is an <code><a data-link-type="element" href="https://html.spec.whatwg.org/multipage/input.html#the-input-element" id="ref-for-the-input-element⑥">input</a></code> element with more than one of its <a data-link-type="dfn" href="https://html.spec.whatwg.org/multipage/input.html#concept-input-type-file-selected" id="ref-for-concept-input-type-file-selected①">selected files</a>, do so once
 for each file. <a data-link-type="dfn" href="https://infra.spec.whatwg.org/#iteration-continue" id="ref-for-iteration-continue①">Continue</a>.</p>
        <li data-md>
         <p>Let <var>item</var> be the first item of <var>items</var>, <a data-link-type="dfn" href="https://infra.spec.whatwg.org/#list-remove" id="ref-for-list-remove④">removed</a> from it, or null if <var>items</var>
@@ -2703,7 +2724,7 @@ for each file. <a data-link-type="dfn" href="https://infra.spec.whatwg.org/#iter
 attribute’s setter does. Setting <a data-link-type="dfn" href="https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#concept-fe-checked" id="ref-for-concept-fe-checked⑤">checkedness</a> and selectedness in the steps above works as setting
 the <code class="idl"><a data-link-type="idl" href="https://html.spec.whatwg.org/multipage/input.html#dom-input-checked" id="ref-for-dom-input-checked">checked</a></code> and <code class="idl"><a data-link-type="idl" href="https://html.spec.whatwg.org/multipage/form-elements.html#dom-option-selected" id="ref-for-dom-option-selected">selected</a></code> IDL attributes does. So the controls
 become dirty, values are sanitized, and checking a radio button unchecks the others in its <a data-link-type="dfn" href="https://html.spec.whatwg.org/multipage/input.html#radio-button-group" id="ref-for-radio-button-group">radio button group</a>.</p>
-   <p>A control <dfn class="dfn-paneled" data-dfn-type="dfn" data-noexport id="can-hold">can hold</dfn> a <a data-link-type="dfn" href="https://infra.spec.whatwg.org/#string" id="ref-for-string②">string</a> unless the string is not empty, and the control is an
+   <p>A control <dfn class="dfn-paneled" data-dfn-type="dfn" data-noexport id="can-hold">can hold</dfn> a <a data-link-type="dfn" href="https://infra.spec.whatwg.org/#string" id="ref-for-string⑤">string</a> unless the string is not empty, and the control is an
 <code><a data-link-type="element" href="https://html.spec.whatwg.org/multipage/input.html#the-input-element" id="ref-for-the-input-element⑦">input</a></code> element whose <code><a data-link-type="element-sub" href="https://html.spec.whatwg.org/multipage/input.html#attr-input-type" id="ref-for-attr-input-type⑥">type</a></code> attribute is in one of these states:</p>
    <ul>
     <li data-md>
@@ -2790,7 +2811,7 @@ nearest end.</p>
 <code>value</code>. The page’s own code asked for the change, so it knows about it.</p>
     <li data-md>
      <p><strong>File inputs.</strong> A script can’t put a file on a user’s computer into a form by name, and
-<code>fillFrom()</code> doesn’t change that. It ignores <code class="idl"><a data-link-type="idl" href="https://w3c.github.io/FileAPI/#dfn-file" id="ref-for-dfn-file⑤">File</a></code> objects too.</p>
+<code>fillFrom()</code> doesn’t change that. It ignores <code class="idl"><a data-link-type="idl" href="https://w3c.github.io/FileAPI/#dfn-file" id="ref-for-dfn-file⑧">File</a></code> objects too.</p>
     <li data-md>
      <p><strong>Hidden inputs.</strong> They often hold a security token or a version number that the page needs as
 it is. An old draft would put an old one back. A script can still set one itself.</p>
@@ -2807,7 +2828,7 @@ field that the user hasn’t edited. Other validity is updated.</p>
    <dl>
     <dt data-md>JSON form submission <a data-link-type="biblio" href="#biblio-json-enctype" title="JSON Form Submission">[JSON-ENCTYPE]</a>
     <dd data-md>
-     <p>The names and types are the same. The object differs in three ways. Files are <code class="idl"><a data-link-type="idl" href="https://w3c.github.io/FileAPI/#dfn-file" id="ref-for-dfn-file⑥">File</a></code> objects, where JSON
+     <p>The names and types are the same. The object differs in three ways. Files are <code class="idl"><a data-link-type="idl" href="https://w3c.github.io/FileAPI/#dfn-file" id="ref-for-dfn-file⑨">File</a></code> objects, where JSON
 has an object with the file’s contents in base64. A file input with no file gives <code>null</code>. And JavaScript
 puts keys that are integers, such as <code>1</code>, before the others, where JSON keeps the form’s order.</p>
     <dt data-md>The <code>autosave</code> attribute <a data-link-type="biblio" href="#biblio-autosave-attribute" title="The Autosave Attribute">[AUTOSAVE-ATTRIBUTE]</a>
@@ -2871,7 +2892,7 @@ from its address. Today either one is an object with no properties of its own, s
      <p>Shorter, but a control named <code>fill</code>, as in a drawing tool, would hide it.</p>
     <dt data-md><code>toJSON()</code>
     <dd data-md>
-     <p><code>JSON.stringify(form)</code> would then work, but the name says that the result is JSON, and it can hold <code class="idl"><a data-link-type="idl" href="https://w3c.github.io/FileAPI/#dfn-file" id="ref-for-dfn-file⑦">File</a></code> objects.</p>
+     <p><code>JSON.stringify(form)</code> would then work, but the name says that the result is JSON, and it can hold <code class="idl"><a data-link-type="idl" href="https://w3c.github.io/FileAPI/#dfn-file" id="ref-for-dfn-file①⓪">File</a></code> objects.</p>
    </dl>
    <h3 class="heading no-num settled" id="alt-where"><span class="content">Other places for the methods</span><a class="self-link" href="#alt-where"></a></h3>
    <dl>
@@ -2934,10 +2955,6 @@ Until this is settled, a script can add the empty groups itself, as <a href="#ex
 form.fillFrom({ tags: [], ...draft });
 </pre>
    </div>
-   <p class="issue" id="issue-3188caa1"><a class="self-link" href="#issue-3188caa1"></a> <strong>Names that build one value in two ways.</strong> Some mixes of names can be read, but not filled
-back. With both <code>a[0]</code> and <code>a</code> as names, the object has one array for the two, and filling gives its first item to
-both controls. With two controls named <code>a</code> and one named <code>a[b]</code>, the object is
-<code>{"a": {"0": …, "1": …, "b": …}}</code>, and filling finds no value for <code>a</code>. Are these worth a rule?</p>
   </main>
   <div data-fill-with="conformance">
    <h2 class="heading no-num no-ref settled" id="conformance"><span class="content">
@@ -3287,10 +3304,6 @@ The other choice is for <code>toObject()</code> to include the name, as <code>[]
 <code>[]</code> and for <code><a data-link-type="element-sub" href="https://html.spec.whatwg.org/multipage/form-elements.html#attr-select-multiple">multiple</a></code> selects, and <code>null</code> for the rest. A draft
 would then restore exactly, but the object would no longer match what the form submits as JSON.
 Until this is settled, a script can add the empty groups itself, as <a href="#example-nothing-chosen">this example</a> shows. <a class="issue-return" href="#issue-732d74b3" title="Jump to section">↵</a></div>
-   <div class="issue"> <strong>Names that build one value in two ways.</strong> Some mixes of names can be read, but not filled
-back. With both <code>a[0]</code> and <code>a</code> as names, the object has one array for the two, and filling gives its first item to
-both controls. With two controls named <code>a</code> and one named <code>a[b]</code>, the object is
-<code>{"a": {"0": …, "1": …, "b": …}}</code>, and filling finds no value for <code>a</code>. Are these worth a rule? <a class="issue-return" href="#issue-3188caa1" title="Jump to section">↵</a></div>
   </div>
 <script>/* Boilerplate: script-dom-helper */
 "use strict";
@@ -3493,10 +3506,10 @@ function parseHTML(markup) {
 {
 let dfnPanelData = {
 "0204d188": {"dfnID":"0204d188","dfnText":"size","external":true,"refSections":[{"refs":[{"id":"ref-for-list-size"}],"title":"3.1. The toObject() method"}],"url":"https://infra.spec.whatwg.org/#list-size"},
-"0698d556": {"dfnID":"0698d556","dfnText":"string","external":true,"refSections":[{"refs":[{"id":"ref-for-string"}],"title":"3.1. The toObject() method"},{"refs":[{"id":"ref-for-string①"},{"id":"ref-for-string②"}],"title":"4.2. Filling the controls that share a name"}],"url":"https://infra.spec.whatwg.org/#string"},
+"0698d556": {"dfnID":"0698d556","dfnText":"string","external":true,"refSections":[{"refs":[{"id":"ref-for-string"}],"title":"3.1. The toObject() method"},{"refs":[{"id":"ref-for-string①"},{"id":"ref-for-string②"},{"id":"ref-for-string③"}],"title":"4.1. The fillFrom() method"},{"refs":[{"id":"ref-for-string④"},{"id":"ref-for-string⑤"}],"title":"4.2. Filling the controls that share a name"}],"url":"https://infra.spec.whatwg.org/#string"},
 "0a5b6d6a": {"dfnID":"0a5b6d6a","dfnText":"checkedness","external":true,"refSections":[{"refs":[{"id":"ref-for-concept-fe-checked"},{"id":"ref-for-concept-fe-checked①"},{"id":"ref-for-concept-fe-checked②"},{"id":"ref-for-concept-fe-checked③"},{"id":"ref-for-concept-fe-checked④"},{"id":"ref-for-concept-fe-checked⑤"}],"title":"4.2. Filling the controls that share a name"}],"url":"https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#concept-fe-checked"},
 "0e6b2056": {"dfnID":"0e6b2056","dfnText":"set","external":true,"refSections":[{"refs":[{"id":"ref-for-map-set"}],"title":"4.1. The fillFrom() method"}],"url":"https://infra.spec.whatwg.org/#map-set"},
-"0f7b890e": {"dfnID":"0f7b890e","dfnText":"constructing the entry list","external":true,"refSections":[{"refs":[{"id":"ref-for-constructing-the-form-data-set"}],"title":"3.1. The toObject() method"}],"url":"https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#constructing-the-form-data-set"},
+"0f7b890e": {"dfnID":"0f7b890e","dfnText":"constructing the entry list","external":true,"refSections":[{"refs":[{"id":"ref-for-constructing-the-form-data-set"},{"id":"ref-for-constructing-the-form-data-set①"}],"title":"3.1. The toObject() method"}],"url":"https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#constructing-the-form-data-set"},
 "1243a891": {"dfnID":"1243a891","dfnText":"exist","external":true,"refSections":[{"refs":[{"id":"ref-for-map-exists"}],"title":"4.1. The fillFrom() method"}],"url":"https://infra.spec.whatwg.org/#map-exists"},
 "16d07e10": {"dfnID":"16d07e10","dfnText":"for each (for list)","external":true,"refSections":[{"refs":[{"id":"ref-for-list-iterate"}],"title":"3.1. The toObject() method"},{"refs":[{"id":"ref-for-list-iterate①"},{"id":"ref-for-list-iterate②"},{"id":"ref-for-list-iterate③"}],"title":"4.1. The fillFrom() method"},{"refs":[{"id":"ref-for-list-iterate④"},{"id":"ref-for-list-iterate⑤"},{"id":"ref-for-list-iterate⑥"}],"title":"4.2. Filling the controls that share a name"}],"url":"https://infra.spec.whatwg.org/#list-iterate"},
 "18c65a7a": {"dfnID":"18c65a7a","dfnText":"HTMLFormElement","external":true,"refSections":[{"refs":[{"id":"ref-for-htmlformelement"}],"title":"2. The methods"}],"url":"https://html.spec.whatwg.org/multipage/forms.html#htmlformelement"},
@@ -3514,7 +3527,7 @@ let dfnPanelData = {
 "4013a022": {"dfnID":"4013a022","dfnText":"this","external":true,"refSections":[{"refs":[{"id":"ref-for-this"}],"title":"3.1. The toObject() method"},{"refs":[{"id":"ref-for-this①"}],"title":"4.1. The fillFrom() method"}],"url":"https://webidl.spec.whatwg.org/#this"},
 "44f24ddc": {"dfnID":"44f24ddc","dfnText":"path step","external":true,"refSections":[{"refs":[{"id":"ref-for-path-step"}],"title":"3.1. The toObject() method"}],"url":"https://arronei.github.io/HTML-Additions/json-enctype/spec/#path-step"},
 "45209803": {"dfnID":"45209803","dfnText":"for each (for map)","external":true,"refSections":[{"refs":[{"id":"ref-for-map-iterate"}],"title":"3.1. The toObject() method"},{"refs":[{"id":"ref-for-map-iterate①"}],"title":"4.1. The fillFrom() method"}],"url":"https://infra.spec.whatwg.org/#map-iterate"},
-"47593c13": {"dfnID":"47593c13","dfnText":"formdata","external":true,"refSections":[{"refs":[{"id":"ref-for-event-formdata"}],"title":"3.1. The toObject() method"}],"url":"https://html.spec.whatwg.org/multipage/indices.html#event-formdata"},
+"47593c13": {"dfnID":"47593c13","dfnText":"formdata","external":true,"refSections":[{"refs":[{"id":"ref-for-event-formdata"},{"id":"ref-for-event-formdata①"}],"title":"3.1. The toObject() method"}],"url":"https://html.spec.whatwg.org/multipage/indices.html#event-formdata"},
 "50f78289": {"dfnID":"50f78289","dfnText":"value (for form control)","external":true,"refSections":[{"refs":[{"id":"ref-for-concept-fe-value"}],"title":"4.2. Filling the controls that share a name"}],"url":"https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#concept-fe-value"},
 "51f1a168": {"dfnID":"51f1a168","dfnText":"ToString","external":true,"refSections":[{"refs":[{"id":"ref-for-sec-tostring"}],"title":"4.2. Filling the controls that share a name"}],"url":"https://tc39.es/ecma262/#sec-tostring"},
 "53275e46": {"dfnID":"53275e46","dfnText":"append","external":true,"refSections":[{"refs":[{"id":"ref-for-list-append"},{"id":"ref-for-list-append①"},{"id":"ref-for-list-append②"}],"title":"4.1. The fillFrom() method"}],"url":"https://infra.spec.whatwg.org/#list-append"},
@@ -3540,7 +3553,7 @@ let dfnPanelData = {
 "946a9318": {"dfnID":"946a9318","dfnText":"form","external":true,"refSections":[{"refs":[{"id":"ref-for-the-form-element"}],"title":"Unnumbered Section"}],"url":"https://html.spec.whatwg.org/multipage/forms.html#the-form-element"},
 "983ee83d": {"dfnID":"983ee83d","dfnText":"%Object.prototype%","external":true,"refSections":[{"refs":[{"id":"ref-for-sec-properties-of-the-object-prototype-object"}],"title":"3.1. The toObject() method"}],"url":"https://tc39.es/ecma262/#sec-properties-of-the-object-prototype-object"},
 "99c988d6": {"dfnID":"99c988d6","dfnText":"remove","external":true,"refSections":[{"refs":[{"id":"ref-for-list-remove"},{"id":"ref-for-list-remove①"},{"id":"ref-for-list-remove②"},{"id":"ref-for-list-remove③"},{"id":"ref-for-list-remove④"}],"title":"4.2. Filling the controls that share a name"}],"url":"https://infra.spec.whatwg.org/#list-remove"},
-"9c8bd3bd": {"dfnID":"9c8bd3bd","dfnText":"selected files","external":true,"refSections":[{"refs":[{"id":"ref-for-concept-input-type-file-selected"}],"title":"4.2. Filling the controls that share a name"}],"url":"https://html.spec.whatwg.org/multipage/input.html#concept-input-type-file-selected"},
+"9c8bd3bd": {"dfnID":"9c8bd3bd","dfnText":"selected files","external":true,"refSections":[{"refs":[{"id":"ref-for-concept-input-type-file-selected"}],"title":"3.1. The toObject() method"},{"refs":[{"id":"ref-for-concept-input-type-file-selected①"}],"title":"4.2. Filling the controls that share a name"}],"url":"https://html.spec.whatwg.org/multipage/input.html#concept-input-type-file-selected"},
 "a3f2d95b": {"dfnID":"a3f2d95b","dfnText":"set a JSON value","external":true,"refSections":[{"refs":[{"id":"ref-for-set-a-json-value"}],"title":"3.1. The toObject() method"}],"url":"https://arronei.github.io/HTML-Additions/json-enctype/spec/#set-a-json-value"},
 "aa3312e8": {"dfnID":"aa3312e8","dfnText":"CreateDataPropertyOrThrow","external":true,"refSections":[{"refs":[{"id":"ref-for-sec-createdatapropertyorthrow"},{"id":"ref-for-sec-createdatapropertyorthrow①"}],"title":"3.1. The toObject() method"}],"url":"https://tc39.es/ecma262/#sec-createdatapropertyorthrow"},
 "adfe3014": {"dfnID":"adfe3014","dfnText":"URLSearchParams","external":true,"refSections":[{"refs":[{"id":"ref-for-urlsearchparams"}],"title":"Filling from a URL"}],"url":"https://url.spec.whatwg.org/#urlsearchparams"},
@@ -3552,7 +3565,7 @@ let dfnPanelData = {
 "bffb633e": {"dfnID":"bffb633e","dfnText":"UTF-8","external":true,"refSections":[{"refs":[{"id":"ref-for-utf-8"}],"title":"3.1. The toObject() method"}],"url":"https://encoding.spec.whatwg.org/#utf-8"},
 "c2ebfb39": {"dfnID":"c2ebfb39","dfnText":"value (for entry)","external":true,"refSections":[{"refs":[{"id":"ref-for-form-entry-value"},{"id":"ref-for-form-entry-value①"}],"title":"3.1. The toObject() method"}],"url":"https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#form-entry-value"},
 "can-hold": {"dfnID":"can-hold","dfnText":"can hold","external":false,"refSections":[{"refs":[{"id":"ref-for-can-hold"}],"title":"4.2. Filling the controls that share a name"}],"url":"#can-hold"},
-"cd028611": {"dfnID":"cd028611","dfnText":"File","external":true,"refSections":[{"refs":[{"id":"ref-for-dfn-file"},{"id":"ref-for-dfn-file①"}],"title":"3.1. The toObject() method"},{"refs":[{"id":"ref-for-dfn-file②"},{"id":"ref-for-dfn-file③"},{"id":"ref-for-dfn-file④"}],"title":"3.2. What each control gives"},{"refs":[{"id":"ref-for-dfn-file⑤"}],"title":"4.3. What filling leaves alone"},{"refs":[{"id":"ref-for-dfn-file⑥"}],"title":"5. Interaction with other features"},{"refs":[{"id":"ref-for-dfn-file⑦"}],"title":"Other names"}],"url":"https://w3c.github.io/FileAPI/#dfn-file"},
+"cd028611": {"dfnID":"cd028611","dfnText":"File","external":true,"refSections":[{"refs":[{"id":"ref-for-dfn-file"},{"id":"ref-for-dfn-file①"},{"id":"ref-for-dfn-file②"},{"id":"ref-for-dfn-file③"},{"id":"ref-for-dfn-file④"}],"title":"3.1. The toObject() method"},{"refs":[{"id":"ref-for-dfn-file⑤"},{"id":"ref-for-dfn-file⑥"},{"id":"ref-for-dfn-file⑦"}],"title":"3.2. What each control gives"},{"refs":[{"id":"ref-for-dfn-file⑧"}],"title":"4.3. What filling leaves alone"},{"refs":[{"id":"ref-for-dfn-file⑨"}],"title":"5. Interaction with other features"},{"refs":[{"id":"ref-for-dfn-file①⓪"}],"title":"Other names"}],"url":"https://w3c.github.io/FileAPI/#dfn-file"},
 "cd8eeff2": {"dfnID":"cd8eeff2","dfnText":"selected","external":true,"refSections":[{"refs":[{"id":"ref-for-dom-option-selected"}],"title":"4.2. Filling the controls that share a name"}],"url":"https://html.spec.whatwg.org/multipage/form-elements.html#dom-option-selected"},
 "control-string": {"dfnID":"control-string","dfnText":"control string","external":false,"refSections":[{"refs":[{"id":"ref-for-control-string"},{"id":"ref-for-control-string①"},{"id":"ref-for-control-string②"}],"title":"4.2. Filling the controls that share a name"}],"url":"#control-string"},
 "convert-a-form-value-to-javascript": {"dfnID":"convert-a-form-value-to-javascript","dfnText":"convert a form value to JavaScript","external":false,"refSections":[{"refs":[{"id":"ref-for-convert-a-form-value-to-javascript"},{"id":"ref-for-convert-a-form-value-to-javascript①"},{"id":"ref-for-convert-a-form-value-to-javascript②"}],"title":"3.1. The toObject() method"}],"url":"#convert-a-form-value-to-javascript"},
