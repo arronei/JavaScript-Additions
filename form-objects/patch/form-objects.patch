@@ -1,4 +1,4 @@
-From cd392aaf3ae8124409667f87207213dd417b40ba Mon Sep 17 00:00:00 2001
+From 02379d2cb464242dfd47ea9550cb172998019cf6 Mon Sep 17 00:00:00 2001
 From: Arron Eicholz <arronei@me.com>
 Date: Fri, 25 Dec 2026 02:10:47 -0800
 Subject: [PATCH] [Project Incubator] Forms as objects: form.toObject() and
@@ -17,7 +17,7 @@ Not upstreamed: an experiment published by Project Incubator.
  chrome/browser/flag-metadata.json             |    7 +
  chrome/browser/flag_descriptions.h            |    5 +
  .../blink/renderer/core/html/build.gni        |    2 +
- .../renderer/core/html/forms/form_objects.cc  | 1137 +++++++++++++++++
+ .../renderer/core/html/forms/form_objects.cc  | 1247 +++++++++++++++++
  .../renderer/core/html/forms/form_objects.h   |   35 +
  .../core/html/forms/html_form_element.cc      |   24 +
  .../core/html/forms/html_form_element.h       |    5 +
@@ -26,16 +26,16 @@ Not upstreamed: an experiment published by Project Incubator.
  ...ent-instance-property-listing-expected.txt |    2 +
  .../global-interface-listing-expected.txt     |    2 +
  .../wpt_internal/form-objects/README.md       |   33 +
- .../wpt_internal/form-objects/REQUIREMENTS.md |  128 ++
+ .../wpt_internal/form-objects/REQUIREMENTS.md |  137 ++
  .../form-objects/baseline-passes.json         |    1 +
- .../wpt_internal/form-objects/edge-cases.html |  167 +++
- .../wpt_internal/form-objects/fill-from.html  |  223 ++++
+ .../wpt_internal/form-objects/edge-cases.html |  194 +++
+ .../wpt_internal/form-objects/fill-from.html  |  254 ++++
  .../wpt_internal/form-objects/idl.html        |   53 +
  .../form-objects/resources/helpers.js         |   42 +
- .../wpt_internal/form-objects/round-trip.html |   59 +
- .../wpt_internal/form-objects/to-object.html  |  183 +++
+ .../wpt_internal/form-objects/round-trip.html |   64 +
+ .../wpt_internal/form-objects/to-object.html  |  211 +++
  tools/metrics/histograms/enums.xml            |    2 +
- 22 files changed, 2131 insertions(+)
+ 22 files changed, 2341 insertions(+)
  create mode 100644 third_party/blink/renderer/core/html/forms/form_objects.cc
  create mode 100644 third_party/blink/renderer/core/html/forms/form_objects.h
  create mode 100644 third_party/blink/web_tests/wpt_internal/form-objects/README.md
@@ -111,10 +111,10 @@ index 4f06276fb30f3..fb084132c4897 100644
    "forms/html_button_element.cc",
 diff --git a/third_party/blink/renderer/core/html/forms/form_objects.cc b/third_party/blink/renderer/core/html/forms/form_objects.cc
 new file mode 100644
-index 0000000000000..e821b857356d7
+index 0000000000000..e0b97ed32b517
 --- /dev/null
 +++ b/third_party/blink/renderer/core/html/forms/form_objects.cc
-@@ -0,0 +1,1137 @@
+@@ -0,0 +1,1247 @@
 +// Copyright 2026 The Chromium Authors
 +// Use of this source code is governed by a BSD-style license that can be
 +// found in the LICENSE file.
@@ -344,6 +344,8 @@ index 0000000000000..e821b857356d7
 +
 +  TreeNodeId NewNull() { return NewNode(Type::kNull); }
 +
++  TreeNodeId NewEmptyList() { return NewNode(Type::kList); }
++
 +  TreeNodeId NewBoolean(bool value) {
 +    TreeNodeId id = NewNode(Type::kBoolean);
 +    nodes_[id].boolean = value;
@@ -416,6 +418,26 @@ index 0000000000000..e821b857356d7
 +      ListAppend(list, value);
 +      Store(container, last, list);
 +    }
++  }
++
++  // https://arronei.github.io/JavaScript-Additions/form-objects/spec/#have-a-value-at-a-path
++  bool HasValueAt(const Vector<FormPathStep>& path) const {
++    TreeNodeId item = kRoot;
++    for (const FormPathStep& step : path) {
++      const Type type = nodes_[item].type;
++      if (type != Type::kMap && type != Type::kList) {
++        return false;
++      }
++      // Get() is kMissing for a list and a step whose key is a string.
++      item = Get(item, step);
++      if (item == kMissing) {
++        return false;
++      }
++    }
++    if (nodes_[item].type == Type::kMap) {
++      return nodes_[item].positions.Contains(g_empty_string);
++    }
++    return true;
 +  }
 +
 +  // Throws a RangeError if the arrays are larger than this user agent makes.
@@ -621,16 +643,42 @@ index 0000000000000..e821b857356d7
 +  HeapVector<Member<File>> files_;
 +};
 +
-+// A File that stands for "no file chosen": HTML gives it an empty name, no
-+// bytes and the type application/octet-stream. A file input with no file
-+// makes one with a backing file and an empty path.
-+bool IsNoFileChosen(File& file) {
-+  if (file.HasBackingFile()) {
-+    return file.GetPath().empty();
++// https://arronei.github.io/JavaScript-Additions/form-objects/spec/#choice-control
++bool IsChoiceControl(HTMLElement& element) {
++  if (IsA<HTMLSelectElement>(element)) {
++    return true;
 +  }
-+  return file.name().empty() && file.size() == 0 &&
-+         file.type() == "application/octet-stream";
++  auto* input = DynamicTo<HTMLInputElement>(element);
++  if (!input) {
++    return false;
++  }
++  const FormControlType type = input->FormControlType();
++  return type == FormControlType::kInputRadio ||
++         (type == FormControlType::kInputCheckbox &&
++          input->FastHasAttribute(html_names::kValueAttr));
 +}
++
++// https://arronei.github.io/JavaScript-Additions/form-objects/spec/#has-a-choice
++bool HasAChoice(HTMLElement& element) {
++  if (auto* select = DynamicTo<HTMLSelectElement>(element)) {
++    for (auto& option : select->GetOptionList()) {
++      if (option.Selected() && !option.IsDisabledFormControl()) {
++        return true;
++      }
++    }
++    return false;
++  }
++  auto* input = DynamicTo<HTMLInputElement>(element);
++  return input && input->Checked();
++}
++
++// A group of choice controls with nothing chosen, and its value: [] if the
++// group gives arrays, and null if not.
++// https://arronei.github.io/JavaScript-Additions/form-objects/spec/#unchosen-values
++struct FormUnchosenValue {
++  Vector<FormPathStep> path;
++  bool is_array = false;
++};
 +
 +// ---------------------------------------------------------------------------
 +// Filling a form.
@@ -990,7 +1038,11 @@ index 0000000000000..e821b857356d7
 +        option->setSelectedForBinding(Take(items, option->value()));
 +      }
 +    } else if (items.empty()) {
-+      select->setValueForBinding(g_empty_string);
++      // Only a select that has a choice is cleared, so that one showing a
++      // disabled option such as "Choose a size" keeps showing it.
++      if (HasAChoice(*select)) {
++        select->setValueForBinding(g_empty_string);
++      }
 +    } else {
 +      for (const Member<HTMLOptionElement>& option : options) {
 +        if (Take(items, option->value())) {
@@ -1069,6 +1121,49 @@ index 0000000000000..e821b857356d7
 +ScriptObject ToObject(ScriptState* script_state,
 +                      HTMLFormElement& form,
 +                      ExceptionState& exception_state) {
++  // The unchosen values, first, since a formdata listener can change the
++  // controls.
++  // https://arronei.github.io/JavaScript-Additions/form-objects/spec/#unchosen-values
++  Vector<FormUnchosenValue> groups;
++  Vector<bool> group_has_choice;
++  {
++    HashMap<String, wtf_size_t> group_indexes;
++    ListedElement::List elements(form.ListedElements());
++    for (ListedElement* control : elements) {
++      DCHECK(control);
++      HTMLElement& element = control->ToHTMLElement();
++      if (!IsChoiceControl(element) || element.IsDisabledFormControl() ||
++          Traversal<HTMLDataListElement>::FirstAncestor(element)) {
++        continue;
++      }
++      const AtomicString& name =
++          element.FastGetAttribute(html_names::kNameAttr);
++      if (name.empty()) {
++        continue;
++      }
++      Vector<FormPathStep> path = PathOfName(name);
++      const bool gives_array = path.back().append;
++      auto result = group_indexes.insert(PathKeysId(path), groups.size());
++      if (result.is_new_entry) {
++        FormUnchosenValue group;
++        group.path = std::move(path);
++        for (FormPathStep& step : group.path) {
++          step.append = false;
++        }
++        groups.push_back(std::move(group));
++        group_has_choice.push_back(false);
++      }
++      const wtf_size_t index = result.stored_value->value;
++      auto* select = DynamicTo<HTMLSelectElement>(element);
++      if (gives_array || (select && select->IsMultiple())) {
++        groups[index].is_array = true;
++      }
++      if (HasAChoice(element)) {
++        group_has_choice[index] = true;
++      }
++    }
++  }
++
 +  // Construct the entry list with the JSON flag, as JSON Form Submission
 +  // patches HTML's algorithm, with no submitter and UTF-8.
 +  // https://arronei.github.io/HTML-Additions/json-enctype/spec/#patch-construct-the-entry-list
@@ -1121,6 +1216,18 @@ index 0000000000000..e821b857356d7
 +          break;
 +        }
 +      }
++    } else if (type == FormControlType::kInputFile &&
++               input->files()->length() == 0) {
++      // The File that HTML makes for a file input with no selected files is
++      // null. Only that File object: a similar one that a formdata listener
++      // or a custom element adds stays a File.
++      for (wtf_size_t i = first_entry; i < form_data->Entries().size(); ++i) {
++        const FormData::Entry* entry = form_data->Entries()[i].Get();
++        if (entry->isFile() && entry->name() == name) {
++          set_json_value(entry, FormEntryJsonValue());
++          break;
++        }
++      }
 +    } else if (type == FormControlType::kInputCheckbox &&
 +               !input->FastHasAttribute(html_names::kValueAttr)) {
 +      // A checkbox with no value attribute is true or false. Unchecked, it
@@ -1161,21 +1268,24 @@ index 0000000000000..e821b857356d7
 +        value = tree.NewNull();
 +      }
 +    } else if (is_file) {
-+      File* file = entry->GetFile();
-+      value = IsNoFileChosen(*file) ? tree.NewNull() : tree.NewFile(file);
++      value = tree.NewFile(entry->GetFile());
 +    } else {
 +      value = tree.NewString(entry->Value());
 +    }
 +    tree.Set(PathOfName(entry->name()), value, is_file);
 +  }
 +
-+  // TODO: arronei: open spec issue "Groups with nothing chosen"
-+  // (https://arronei.github.io/JavaScript-Additions/form-objects/spec/#open-issues).
-+  // A radio group, checkboxes that have a value attribute, or a select with
-+  // nothing chosen make no entry, so their name isn't in the object, as in
-+  // JSON form submission and the polyfill. The other choice would set each
-+  // such name that `tree` has no value for here: to [] for a name ending in
-+  // "[]" or a select with multiple, and to null for the rest.
++  // Groups with nothing chosen, after all of the entries, where the result
++  // has no value yet.
++  // https://arronei.github.io/JavaScript-Additions/form-objects/spec/#nothing-chosen
++  for (wtf_size_t i = 0; i < groups.size(); ++i) {
++    if (group_has_choice[i] || tree.HasValueAt(groups[i].path)) {
++      continue;
++    }
++    tree.Set(groups[i].path,
++             groups[i].is_array ? tree.NewEmptyList() : tree.NewNull(),
++             /*is_file=*/false);
++  }
 +
 +  if (!tree.CheckArraySizes(exception_state)) {
 +    return ScriptObject();
@@ -1437,7 +1547,7 @@ index b8cf61f2f52cc..6a995373be50e 100644
      setter autocomplete
 diff --git a/third_party/blink/web_tests/wpt_internal/form-objects/README.md b/third_party/blink/web_tests/wpt_internal/form-objects/README.md
 new file mode 100644
-index 0000000000000..8c6129796cbe1
+index 0000000000000..b1db5ac69af10
 --- /dev/null
 +++ b/third_party/blink/web_tests/wpt_internal/form-objects/README.md
 @@ -0,0 +1,33 @@
@@ -1466,28 +1576,28 @@ index 0000000000000..8c6129796cbe1
 +| [idl.html](https://github.com/arronei/JavaScript-Additions/blob/main/form-objects/tests/idl.html) | Both methods are Web IDL methods of `HTMLFormElement`, with brand checks. `fillFrom()` takes only an object. The methods work from the prototype when controls hide them. |
 +| [to-object.html](https://github.com/arronei/JavaScript-Additions/blob/main/form-objects/tests/to-object.html) | What each control gives, names as paths, arrays and their gaps, files, custom elements, the `formdata` event, names such as `__proto__`, and the errors. |
 +| [fill-from.html](https://github.com/arronei/JavaScript-Additions/blob/main/form-objects/tests/fill-from.html) | Which fields change, for each kind of control and value, repeated names, `null`, values that a field can't hold, and what is never filled. No events fire, and data that throws changes nothing. |
-+| [round-trip.html](https://github.com/arronei/JavaScript-Additions/blob/main/form-objects/tests/round-trip.html) | An object that fills a form is read back the same, also through JSON. A group with nothing checked isn't in the object. Typed text and clicks are read. Uses `testdriver.js`. |
++| [round-trip.html](https://github.com/arronei/JavaScript-Additions/blob/main/form-objects/tests/round-trip.html) | An object that fills a form is read back the same, also through JSON. A draft with nothing chosen unchecks and deselects. Typed text and clicks are read. Uses `testdriver.js`. |
 +
 +`resources/helpers.js` has the functions they share.
 +
 +## With the polyfill
 +
-+`node tools/run-tests.mjs --polyfill form-objects` runs these tests against the polyfill, and 133 of the 134 subtests pass. The
-+other is a limit of script: see [the polyfill's notes](../polyfill/#expected-failures-in-the-conformance-tests).
++`node tools/run-tests.mjs --polyfill form-objects` runs these tests against the polyfill, and 143 of the 145 subtests pass. The
++others can't be done in script today: see [the polyfill's notes](../polyfill/#expected-failures-in-the-conformance-tests).
 diff --git a/third_party/blink/web_tests/wpt_internal/form-objects/REQUIREMENTS.md b/third_party/blink/web_tests/wpt_internal/form-objects/REQUIREMENTS.md
 new file mode 100644
-index 0000000000000..3dcf59174fddc
+index 0000000000000..d3bcad3bac078
 --- /dev/null
 +++ b/third_party/blink/web_tests/wpt_internal/form-objects/REQUIREMENTS.md
-@@ -0,0 +1,128 @@
+@@ -0,0 +1,137 @@
 +# Forms as objects: requirements and tests
 +
 +The testable requirements in the [Forms as Objects spec](https://arronei.github.io/JavaScript-Additions/form-objects/spec/),
 +with the subtests that check them. Rows marked derived follow from HTML or from the spec's examples.
 +
-+Summary: 37 requirements, all covered by automated tests. The tests have 134 subtests in 4 files. None passes in a
-+browser without the feature. With the polyfill 133 pass, and one is an expected failure, a
-+[limit of script](../polyfill/#expected-failures-in-the-conformance-tests). The tests had 91 subtests before the independent review of
++Summary: 41 requirements, all covered by automated tests. The tests have 145 subtests in 4 files. None passes in a
++browser without the feature. With the polyfill 143 pass, and two are expected failures
++[that script can't avoid](../polyfill/#expected-failures-in-the-conformance-tests). The tests had 91 subtests before the independent review of
 +2026-12-25, [below](#independent-review).
 +
 +Not tested:
@@ -1505,13 +1615,13 @@ index 0000000000000..3dcf59174fddc
 +| FO-1 | [#api](https://arronei.github.io/JavaScript-Additions/form-objects/spec/#api) | `toObject()` and `fillFrom()` are methods of `HTMLFormElement`. | idl.html: "toObject() is a Web IDL method of HTMLFormElement", "fillFrom() is a Web IDL method of HTMLFormElement", and the two "throws a TypeError when called on something that isn't a form" |
 +| FO-2 | [#api](https://arronei.github.io/JavaScript-Additions/form-objects/spec/#api) | `fillFrom()` requires an object, and returns `undefined`. | idl.html: "fillFrom() throws a TypeError when its argument isn't an object", "fillFrom() returns undefined" |
 +| FO-3 | [#shadowing](https://arronei.github.io/JavaScript-Additions/form-objects/spec/#shadowing) | Derived from HTML: a control with a method's name hides it, and the prototype's method still works. | idl.html: "the methods work from the prototype when controls hide them" |
-+| FO-4 | [#to-object](https://arronei.github.io/JavaScript-Additions/form-objects/spec/#to-object) | The entries are those of a JSON form submission, with their JSON values. | to-object.html: "toObject(): number and range give numbers", "…an empty number input gives null", "…a checkbox with no value attribute gives a boolean", "…a checkbox with a value gives its value, or nothing", "…text controls give strings", "…select gives its selected options", "…a radio group gives the checked value", "…a radio button with no value attribute gives "on"", "…dirname gives an entry of its own", "…a telephone number is a string", "…a _charset_ field gives the encoding", "…dirname does nothing on a type that has no direction", "…a gap is an item that is null, and -0 is 0" |
-+| FO-5 | [#to-object](https://arronei.github.io/JavaScript-Additions/form-objects/spec/#to-object) | Controls that submit nothing are left out. | to-object.html: "toObject(): controls that aren't submitted are left out", "…a group with nothing checked is left out", "…disabled options give nothing", "…controls inside a datalist are left out"; round-trip.html: "a group with nothing checked is not in the draft, so filling leaves it alone" |
++| FO-4 | [#to-object](https://arronei.github.io/JavaScript-Additions/form-objects/spec/#to-object) | The entries are those of a JSON form submission, with their JSON values. | to-object.html: "toObject(): number and range give numbers", "…an empty number input gives null", "…a checkbox with no value attribute gives a boolean", "…a checkbox with a value gives its value, or null", "…text controls give strings", "…select gives its selected options", "…a radio group gives the checked value", "…a radio button with no value attribute gives "on"", "…dirname gives an entry of its own", "…a telephone number is a string", "…a _charset_ field gives the encoding", "…dirname does nothing on a type that has no direction", "…a gap is an item that is null, and -0 is 0" |
++| FO-5 | [#to-object](https://arronei.github.io/JavaScript-Additions/form-objects/spec/#to-object) | Controls that aren't submitted are left out. | to-object.html: "toObject(): controls that aren't submitted are left out", "…disabled options give nothing", "…controls inside a datalist are left out" |
 +| FO-6 | [#to-object](https://arronei.github.io/JavaScript-Additions/form-objects/spec/#to-object) | The entries are in tree order. | to-object.html: "toObject(): unchecked checkboxes keep their place", "…a file input keeps its place", "toObject() reads form-associated custom elements, and fillFrom() doesn't fill them" |
 +| FO-7 | [#to-object](https://arronei.github.io/JavaScript-Additions/form-objects/spec/#to-object) | Controls are the form's by form owner, in or out of a document. | to-object.html: "toObject() includes controls that the form attribute associates", "toObject() works on a form that isn't in a document" |
 +| FO-8 | [#to-object](https://arronei.github.io/JavaScript-Additions/form-objects/spec/#to-object) | Constructing the entry list fires `formdata`, and its entries are used. | to-object.html: "toObject() fires formdata, and a listener's entries are in the object as strings", "…a formdata listener can delete or set the entry of an unchecked checkbox", "toObject() reads the controls before formdata listeners change them" |
 +| FO-9 | [#to-object](https://arronei.github.io/JavaScript-Additions/form-objects/spec/#to-object) | Throws an `InvalidStateError` while the entry list is being constructed. | to-object.html: "toObject() throws an InvalidStateError inside a formdata listener" |
-+| FO-10 | [#to-object](https://arronei.github.io/JavaScript-Additions/form-objects/spec/#to-object) | A file is a `File`, and a file input with no file gives null. | to-object.html: "toObject() gives File objects, and null when no file is chosen" |
++| FO-10 | [#to-object](https://arronei.github.io/JavaScript-Additions/form-objects/spec/#to-object) | A file is a `File`, and a file input with no file gives null. Another file that looks the same stays a `File`. | to-object.html: "toObject() gives File objects, and null when no file is chosen", "…an empty, unnamed file that a formdata listener adds stays a File" |
 +| FO-11 | [#to-object](https://arronei.github.io/JavaScript-Additions/form-objects/spec/#to-object) | Names are paths, and a name that isn't a path is one key. | to-object.html: "toObject(): names are paths", "…a name that isn't a path is one key", "…a repeated name gives an array", "…a name that ends in [] always gives an array", "…a value and an object at one key", "…an array and a key at one key", "…null is a value", "…a file beside an object makes an array", "…a plain name appends after a gap", "…gaps are left out when an array becomes an object" |
 +| FO-12 | [#to-object](https://arronei.github.io/JavaScript-Additions/form-objects/spec/#to-object) | Empty items of arrays are null. | to-object.html: "toObject(): gaps in an array are null", "…a gap is an item that is null, and -0 is 0" |
 +| FO-13 | [#convert-a-form-value-to-javascript](https://arronei.github.io/JavaScript-Additions/form-objects/spec/#convert-a-form-value-to-javascript) | Objects and arrays are new and plain, and keys are own properties. | to-object.html: "toObject() returns a new plain object that isn't live", "toObject() makes own properties for names such as __proto__" |
@@ -1527,7 +1637,7 @@ index 0000000000000..3dcf59174fddc
 +| FO-23 | [#fill-a-group](https://arronei.github.io/JavaScript-Additions/form-objects/spec/#fill-a-group) | Radio buttons: the one that matches is checked; no match changes nothing; null or `[]` unchecks. | fill-from.html: "fillFrom(): a radio group ignores a value that no button has", "…numbers match values as strings", "…a radio button with no value attribute matches "on"", "…null unchecks", "…null in an array matches no choice", "…radio buttons named r and r[] are two groups" |
 +| FO-24 | [#fill-a-group](https://arronei.github.io/JavaScript-Additions/form-objects/spec/#fill-a-group) | Checkboxes with a value: those listed are checked and the others unchecked. | fill-from.html: "fillFrom(): the items of an array are checked, and the others unchecked", "…a single value checks one of a group", "…an empty array unchecks a group", "…each item checks one checkbox" |
 +| FO-25 | [#fill-a-group](https://arronei.github.io/JavaScript-Additions/form-objects/spec/#fill-a-group) | A Boolean sets every checkbox with the name, unless one has it as its value. | fill-from.html: "fillFrom(): a boolean checks a checkbox that has a value", "…a boolean matches a value of "true" or "false" first", "…a boolean sets every checkbox with the name", "…a boolean goes to the checkbox, not to a hidden input before it" |
-+| FO-26 | [#fill-a-group](https://arronei.github.io/JavaScript-Additions/form-objects/spec/#fill-a-group) | A select with `multiple` selects the listed options and no others. One without selects the first option that matches, is left alone when none does, and is set to the empty string by null. | fill-from.html: "fillFrom(): a select with multiple selects the items of the array", "…a select ignores a value that no option has", "…null clears a select", "…null selects nothing in a select with no empty option", "…a disabled option can be selected" |
++| FO-26 | [#fill-a-group](https://arronei.github.io/JavaScript-Additions/form-objects/spec/#fill-a-group) | A select with `multiple` selects the listed options and no others. One without selects the first option that matches, is left alone when none does, and is set to the empty string by null if it has a choice. | fill-from.html: "fillFrom(): a select with multiple selects the items of the array", "…a select ignores a value that no option has", "…null clears a select", "…null selects nothing in a select with no empty option", "…a disabled option can be selected", "…null leaves a select alone when only a disabled option is selected" |
 +| FO-27 | [#fill-a-group](https://arronei.github.io/JavaScript-Additions/form-objects/spec/#fill-a-group) | The other controls take the items that are left, in order, and are cleared when there are none. | fill-from.html: "fillFrom(): a repeated name takes the items in order", "…controls past the end of the array are cleared", "…a single value fills the first of a repeated name", "…an item that is undefined leaves its control alone", "…choices take their items before text does", "…null in an array clears its control, also as the last item", "…names with one path share a value" |
 +| FO-28 | [#fill-a-group](https://arronei.github.io/JavaScript-Additions/form-objects/spec/#fill-a-group) | Hidden inputs, file inputs, and custom elements take items but don't change. | fill-from.html: "fillFrom(): hidden inputs are not filled", "…null doesn't clear a hidden input", "…a hidden input takes its item, so the next control gets its own", "…a hidden input before a checkbox of the same name", "…a file input takes its item, so the next control gets its own", "…a file input takes an item for each of its files"; to-object.html: "toObject() reads form-associated custom elements, and fillFrom() doesn't fill them" |
 +| FO-29 | [#fill-a-group](https://arronei.github.io/JavaScript-Additions/form-objects/spec/#fill-a-group) | A checkbox with no value takes a Boolean or null. | fill-from.html: "fillFrom(): a checkbox with no value attribute takes only a boolean", "…null unchecks", "…strings and numbers aren't booleans" |
@@ -1539,6 +1649,10 @@ index 0000000000000..3dcf59174fddc
 +| FO-35 | [#fill-a-group](https://arronei.github.io/JavaScript-Additions/form-objects/spec/#fill-a-group) | Disabled controls are left alone when an enabled one has the same name, and filled otherwise. | fill-from.html: "fillFrom(): disabled controls are left alone when an enabled one has the same name", "…controls that share a name and are all disabled are filled", "…disabled and read-only controls are filled" |
 +| FO-36 | [#fill-from](https://arronei.github.io/JavaScript-Additions/form-objects/spec/#fill-from) | What a control is after the data is read decides how it is filled. | fill-from.html: "fillFrom() goes by what each control is after the data is read" |
 +| FO-37 | [#api](https://arronei.github.io/JavaScript-Additions/form-objects/spec/#api) | Derived from Web IDL: the methods work on a form from another window. | fill-from.html: "the methods work on a form from another window" |
++| FO-38 | [#nothing-chosen](https://arronei.github.io/JavaScript-Additions/form-objects/spec/#nothing-chosen) | A group with nothing chosen has the value `[]` or null, after the other values. | to-object.html: "toObject(): a group with nothing chosen gives [] or null", "…groups with nothing chosen come last", "…a nested name with nothing chosen", "…a group is one path, so one choice in it is enough"; round-trip.html: "a draft with nothing chosen unchecks and deselects" |
++| FO-39 | [#nothing-chosen](https://arronei.github.io/JavaScript-Additions/form-objects/spec/#nothing-chosen) | Disabled controls, controls with no name, and controls in a `datalist` aren't in a group. | to-object.html: "toObject(): disabled controls and controls in a datalist make no empty group", "…an enabled group with nothing chosen beside a disabled choice" |
++| FO-40 | [#nothing-chosen](https://arronei.github.io/JavaScript-Additions/form-objects/spec/#nothing-chosen) | A value that the name already has is kept, and what is chosen counts before `formdata` fires. | to-object.html: "toObject(): another control with the name gives the value", "…nothing chosen for the start of another name", "…what is chosen before formdata counts, and a listener's entry replaces an empty group" |
++| FO-41 | [#api](https://arronei.github.io/JavaScript-Additions/form-objects/spec/#api) | `fillFrom()` has `[CEReactions]`: custom element reactions run when it is done, before it returns. | fill-from.html: "fillFrom() runs custom element reactions when it is done" |
 +
 +## Independent review
 +
@@ -1555,7 +1669,8 @@ index 0000000000000..3dcf59174fddc
 +- **Data with getters could stop a fill halfway**, by changing a control's type while the data was read. The type is now checked after that.
 +- **Smaller spec fixes.** A Boolean now reaches a checkbox that has a hidden input before it. Radio buttons named `r` and
 +  `r[]` are filled as two groups. Errors from nested arrays are passed on. Several notes, the table of values, and one link were wrong or incomplete.
-+- **Names that can be read but not filled back**, such as two controls named `a` beside `a[b]`, are now part of an open issue.
++- **Names that can be read but not filled back**, such as two controls named `a` beside `a[b]`, were added to an open issue. The spec now has a
++  [note](https://arronei.github.io/JavaScript-Additions/form-objects/spec/#clashing-names) that they aren't supported.
 +- **The polyfill** failed on forms from another window, controls that a `formdata` listener changes, controls in a
 +  `datalist`, arrays with their own iterator, `-0`, and color keywords. Those are fixed. What it can't do is in
 +  [its notes](../polyfill/#where-the-polyfill-differs-from-the-spec).
@@ -1608,6 +1723,10 @@ index 0000000000000..3dcf59174fddc
 +element that takes none, and controls read after the `formdata` listeners. Each is caught.
 +
 +Not covered by the review: browsers other than Chromium, a screen reader, and the links in the spec's "Earlier work" section.
++
++The review came before two later changes to the design: groups with nothing chosen are now in the object, and
++`fillFrom()` has `[CEReactions]`. For the
++first, the polyfill was broken in 14 more ways, and the tests catch each one. They weren't reviewed independently.
 diff --git a/third_party/blink/web_tests/wpt_internal/form-objects/baseline-passes.json b/third_party/blink/web_tests/wpt_internal/form-objects/baseline-passes.json
 new file mode 100644
 index 0000000000000..0967ef424bce6
@@ -1617,10 +1736,10 @@ index 0000000000000..0967ef424bce6
 +{}
 diff --git a/third_party/blink/web_tests/wpt_internal/form-objects/edge-cases.html b/third_party/blink/web_tests/wpt_internal/form-objects/edge-cases.html
 new file mode 100644
-index 0000000000000..9b4dea4477213
+index 0000000000000..92b622df1a1d0
 --- /dev/null
 +++ b/third_party/blink/web_tests/wpt_internal/form-objects/edge-cases.html
-@@ -0,0 +1,167 @@
+@@ -0,0 +1,194 @@
 +<!doctype html>
 +<meta charset="utf-8">
 +<title>Forms as objects: edge cases</title>
@@ -1656,8 +1775,8 @@ index 0000000000000..9b4dea4477213
 +
 +  test((t) => {
 +    const form = fixture(t, '<input type="checkbox" name="a" value="" checked><input type="checkbox" name="b" value="">');
-+    assert_equals(JSON.stringify(form.toObject()), '{"a":""}');
-+  }, 'toObject(): a checkbox with an empty value attribute gives its value, not a boolean');
++    assert_equals(JSON.stringify(form.toObject()), '{"a":"","b":null}');
++  }, 'toObject(): a checkbox with an empty value attribute gives its value, or null, not a boolean');
 +
 +  test((t) => {
 +    const form = fixture(t, '<input type="number" name="a" value="1e3"><textarea name="b" dirname="b.dir">x</textarea><input name="[]" value="1"><input name="c[]" value="1"><input name="c[]" value="2">');
@@ -1691,7 +1810,7 @@ index 0000000000000..9b4dea4477213
 +      formData.append('typed', new File([], '', { type: 'text/plain' }));
 +    });
 +    const object = form.toObject();
-+    assert_equals(object.none, null, 'a file that stands for no file');
++    assert_true(object.none instanceof File, 'a file that only looks like no file chosen');
 +    assert_true(object.blob instanceof File, 'a Blob becomes a File');
 +    assert_true(object.typed instanceof File, 'an empty file with another type is a file');
 +  }, 'toObject(): files that a formdata listener adds');
@@ -1700,6 +1819,33 @@ index 0000000000000..9b4dea4477213
 +    const form = fixture(t, '<input name="a" value="1"><input name="a[b]" value="2"><input type="file" name="a">');
 +    assert_equals(JSON.stringify(form.toObject()), '{"a":[{"":"1","b":"2"},null]}');
 +  }, 'toObject(): a file beside a value that became an object');
++
++  test((t) => {
++    const form = fixture(t, '<input name="a[0]" value="x"><input type="radio" name="a[1]" value="1"><input name="b[0]" value="y"><input type="radio" name="b[k]" value="1">');
++    assert_equals(JSON.stringify(form.toObject()), '{"a":["x",null],"b":{"0":"y","k":null}}');
++  }, 'toObject(): a group with nothing chosen at an index, and at a key of an array');
++
++  test((t) => {
++    const form = fixture(t, '<select name="s" multiple><option disabled selected>1</select><select name="o"><optgroup disabled><option selected>1</optgroup></select><input type="checkbox" name="c" value="1"><input type="checkbox" name="c" value="2" checked>');
++    assert_equals(JSON.stringify(form.toObject()), '{"c":"2","s":[],"o":null}');
++    form.elements.c[1].checked = false;
++    assert_equals(JSON.stringify(form.toObject()), '{"s":[],"o":null,"c":null}', 'after unchecking');
++    form.elements.c[0].name = 'c[]';
++    assert_equals(JSON.stringify(form.toObject()), '{"s":[],"o":null,"c":[]}', 'after a name ending in []');
++  }, 'toObject(): disabled options are no choice, and groups follow changes to the form');
++
++  test((t) => {
++    const form = fixture(t, '<input type="radio" name="r" value="1">');
++    form.addEventListener('formdata', ({ formData }) => formData.append('r[x]', 'y'));
++    assert_equals(JSON.stringify(form.toObject()), '{"r":{"x":"y","":null}}');
++  }, 'toObject(): an empty group goes under the empty key of an object a listener made');
++
++  test((t) => {
++    const form = fixture(t, '<input type="checkbox" name="t[]" value="a" checked><input type="radio" name="r" value="1" checked><select name="s"><option disabled>Choose<option selected>1</select>');
++    form.fillFrom({ t: [], r: null, s: null });
++    assert_equals(JSON.stringify(form.toObject()), '{"t":[],"r":null,"s":null}');
++    assert_equals(form.elements.s.selectedIndex, -1);
++  }, 'filling with the values of groups with nothing chosen reads them back');
 +
 +  // Filling.
 +
@@ -1790,10 +1936,10 @@ index 0000000000000..9b4dea4477213
 +</script>
 diff --git a/third_party/blink/web_tests/wpt_internal/form-objects/fill-from.html b/third_party/blink/web_tests/wpt_internal/form-objects/fill-from.html
 new file mode 100644
-index 0000000000000..c692b30364d4f
+index 0000000000000..c25a397e81cdc
 --- /dev/null
 +++ b/third_party/blink/web_tests/wpt_internal/form-objects/fill-from.html
-@@ -0,0 +1,223 @@
+@@ -0,0 +1,254 @@
 +<!doctype html>
 +<meta charset="utf-8">
 +<title>Forms as objects: filling a form</title>
@@ -1893,6 +2039,37 @@ index 0000000000000..c692b30364d4f
 +    form.fillFrom({ s: null });
 +    assert_equals(form.elements.s.selectedIndex, -1);
 +  }, 'fillFrom(): null selects nothing in a select with no empty option');
++
++  test((t) => {
++    const form = fixture(t, '<select name="s"><option disabled selected>Choose<option>1</select>');
++    form.fillFrom({ s: null });
++    assert_equals(form.elements.s.selectedIndex, 0, 'the option that asks for a choice still shows');
++    form.elements.s.selectedIndex = 1;
++    form.fillFrom({ s: null });
++    assert_equals(form.elements.s.selectedIndex, -1);
++  }, 'fillFrom(): null leaves a select alone when only a disabled option is selected');
++
++  promise_test(async (t) => {
++    let form;
++    const seen = [];
++    customElements.define('x-chosen', class extends HTMLElement {
++      connectedCallback() { if (this.closest('selectedcontent')) seen.push(form.elements.later.value); }
++    });
++    form = fixture(t, '<select name="s"><option selected>0</select><input name="later">');
++    const select = form.elements.s;
++    const button = document.createElement('button');
++    button.append(document.createElement('selectedcontent'));
++    select.prepend(button);
++    const option = document.createElement('option');
++    option.value = '1';
++    option.append(document.createElement('x-chosen'));
++    select.append(option);
++    form.fillFrom({ s: '1', later: 'x' });
++    assert_equals(select.value, '1');
++    if (!select.querySelector('selectedcontent x-chosen')) await new Promise((resolve) => t.step_timeout(resolve, 0));
++    assert_implements_optional(select.querySelector('selectedcontent x-chosen'), 'selectedcontent is supported');
++    assert_array_equals(seen, ['x'], 'the custom element reaction runs after every control is filled');
++  }, 'fillFrom() runs custom element reactions when it is done');
 +
 +  test((t) => {
 +    const form = fixture(t, '<input type="color" name="a">');
@@ -2126,10 +2303,10 @@ index 0000000000000..7f3cbfbcdeabf
 +}
 diff --git a/third_party/blink/web_tests/wpt_internal/form-objects/round-trip.html b/third_party/blink/web_tests/wpt_internal/form-objects/round-trip.html
 new file mode 100644
-index 0000000000000..c1597bd1d960a
+index 0000000000000..659a7c02a2a3c
 --- /dev/null
 +++ b/third_party/blink/web_tests/wpt_internal/form-objects/round-trip.html
-@@ -0,0 +1,59 @@
+@@ -0,0 +1,64 @@
 +<!doctype html>
 +<meta charset="utf-8">
 +<title>Forms as objects: reading, then filling</title>
@@ -2169,14 +2346,19 @@ index 0000000000000..c1597bd1d960a
 +  }, 'a draft goes through JSON');
 +
 +  test((t) => {
-+    const form = fixture(t, '<input type="checkbox" name="t[]" value="a">');
-+    const draft = form.toObject();
-+    form.elements[0].checked = true;
++    const form = fixture(t, '<input type="checkbox" name="t[]" value="a"><input type="radio" name="r" value="1"><select name="m" multiple><option>1</select><select name="s"><option value="">Choose<option>1</select><select name="p"><option disabled selected>Choose<option>1</select>');
++    const before = JSON.stringify(state(form));
++    const draft = JSON.parse(JSON.stringify(form.toObject()));
++    assert_equals(JSON.stringify(draft), '{"s":"","t":[],"r":null,"m":[],"p":null}');
 +    form.fillFrom(draft);
-+    assert_true(form.elements[0].checked, 'the draft has no "t", so the checkbox is left alone');
-+    form.fillFrom({ t: [], ...draft });
-+    assert_false(form.elements[0].checked, 'an empty array unchecks it');
-+  }, 'a group with nothing checked is not in the draft, so filling leaves it alone');
++    assert_equals(JSON.stringify(state(form)), before, 'filling an unchanged form changes nothing');
++    form.elements[0].checked = true;
++    form.elements[1].checked = true;
++    form.elements[2].options[0].selected = true;
++    form.elements[3].value = '1';
++    form.fillFrom(draft);
++    assert_equals(JSON.stringify(state(form)), before, 'choices made since are undone');
++  }, 'a draft with nothing chosen unchecks and deselects');
 +
 +  promise_test(async (t) => {
 +    const form = fixture(t, INTRO);
@@ -2191,10 +2373,10 @@ index 0000000000000..c1597bd1d960a
 +</script>
 diff --git a/third_party/blink/web_tests/wpt_internal/form-objects/to-object.html b/third_party/blink/web_tests/wpt_internal/form-objects/to-object.html
 new file mode 100644
-index 0000000000000..38f254b03aba5
+index 0000000000000..c89c2974accfa
 --- /dev/null
 +++ b/third_party/blink/web_tests/wpt_internal/form-objects/to-object.html
-@@ -0,0 +1,183 @@
+@@ -0,0 +1,211 @@
 +<!doctype html>
 +<meta charset="utf-8">
 +<title>Forms as objects: reading a form</title>
@@ -2215,8 +2397,15 @@ index 0000000000000..38f254b03aba5
 +    'number and range give numbers': ['<input type="number" name="a" value="7"><input type="number" name="b" value="-1.5e2"><input type="range" name="c" value="3">', '{"a":7,"b":-150,"c":3}'],
 +    'an empty number input gives null': ['<input type="number" name="a">', '{"a":null}'],
 +    'a checkbox with no value attribute gives a boolean': ['<input type="checkbox" name="a" checked><input type="checkbox" name="b">', '{"a":true,"b":false}'],
-+    'a checkbox with a value gives its value, or nothing': ['<input type="checkbox" name="a" value="x" checked><input type="checkbox" name="b" value="y"><input type="checkbox" name="c" value="on" checked>', '{"a":"x","c":"on"}'],
-+    'a group with nothing checked is left out': ['<input type="checkbox" name="t[]" value="x"><input type="checkbox" name="t[]" value="y"><input type="radio" name="r" value="1"><select name="s" multiple><option>1</select>', '{}'],
++    'a checkbox with a value gives its value, or null': ['<input type="checkbox" name="a" value="x" checked><input type="checkbox" name="b" value="y"><input type="checkbox" name="c" value="on" checked>', '{"a":"x","c":"on","b":null}'],
++    'a group with nothing chosen gives [] or null': ['<input type="checkbox" name="t[]" value="x"><input type="checkbox" name="t[]" value="y"><input type="checkbox" name="u" value="x"><input type="checkbox" name="u" value="y"><input type="radio" name="r" value="1"><input type="radio" name="q[]" value="1"><select name="s" multiple><option>1</select><select name="v"></select><select name="w[]"><option disabled selected>1</select>', '{"t":[],"u":null,"r":null,"q":[],"s":[],"v":null,"w":[]}'],
++    'groups with nothing chosen come last': ['<input type="radio" name="r" value="1"><input name="a" value="1">', '{"a":"1","r":null}'],
++    'a nested name with nothing chosen': ['<input name="p[0][n]" value="1"><input type="checkbox" name="p[0][t][]" value="x"><input type="radio" name="p[1][r]" value="1">', '{"p":[{"n":"1","t":[]},{"r":null}]}'],
++    'a group is one path, so one choice in it is enough': ['<input type="checkbox" name="a[]" value="x"><input type="checkbox" name="a" value="y" checked><input type="checkbox" name="b" value="x"><input type="checkbox" name="b[]" value="x">', '{"a":"y","b":[]}'],
++    'another control with the name gives the value': ['<input type="hidden" name="a" value="0"><input type="checkbox" name="a" value="1"><input type="number" name="b"><input type="radio" name="b" value="1">', '{"a":"0","b":null}'],
++    'nothing chosen for the start of another name': ['<input type="radio" name="a" value="1"><input name="a[b]" value="2">', '{"a":{"b":"2","":null}}'],
++    'disabled controls and controls in a datalist make no empty group': ['<input type="checkbox" name="a[]" value="1" disabled><fieldset disabled><select name="b"><option disabled selected>1</select></fieldset><datalist><input type="radio" name="c" value="1"></datalist><input type="radio" value="1">', '{}'],
++    'an enabled group with nothing chosen beside a disabled choice': ['<input type="checkbox" name="a[]" value="1" checked disabled><input type="checkbox" name="a[]" value="2">', '{"a":[]}'],
 +    'a radio group gives the checked value': ['<input type="radio" name="a" value="1"><input type="radio" name="a" value="2" checked>', '{"a":"2"}'],
 +    'a radio button with no value attribute gives "on"': ['<input type="radio" name="a" checked>', '{"a":"on"}'],
 +    'select gives its selected options': ['<select name="a"><option>1<option selected>2</select><select name="b[]" multiple><option selected>1<option selected>2</select>', '{"a":"2","b":["1","2"]}'],
@@ -2225,7 +2414,7 @@ index 0000000000000..38f254b03aba5
 +    'a file input keeps its place': ['<input type="file" name="a"><input type="checkbox" name="b"><input name="c">', '{"a":null,"b":false,"c":""}'],
 +    'dirname does nothing on a type that has no direction': ['<input type="date" name="a" dirname="d"><input type="checkbox" name="c"><input name="d" value="ltr">', '{"a":"","c":false,"d":"ltr"}'],
 +    'a _charset_ field gives the encoding': ['<input type="hidden" name="_charset_"><input type="checkbox" name="b">', '{"_charset_":"UTF-8","b":false}'],
-+    'disabled options give nothing': ['<select name="a"><option disabled selected>1</select><select name="b" multiple><option selected>1<optgroup disabled><option selected>2</optgroup></select>', '{"b":"1"}'],
++    'disabled options give nothing': ['<select name="a"><option disabled selected>1</select><select name="b" multiple><option selected>1<optgroup disabled><option selected>2</optgroup></select>', '{"b":"1","a":null}'],
 +    'controls inside a datalist are left out': ['<datalist><input type="number" name="a" value="1"><input name="b" value="1"></datalist><input name="a" value="1">', '{"a":"1"}'],
 +    'a telephone number is a string': ['<input type="tel" name="a" value="5">', '{"a":"5"}'],
 +    'null is a value': ['<input type="number" name="a"><input type="number" name="a" value="1"><input type="number" name="b"><input name="b[c]" value="2">', '{"a":[null,1],"b":{"":null,"c":"2"}}'],
@@ -2325,6 +2514,27 @@ index 0000000000000..38f254b03aba5
 +    assert_equals(again.none.size, 1, 'a file with no name is a file');
 +    assert_array_equals(object.two.map((file) => file.name), ['b.txt', 'c.txt']);
 +  }, 'toObject() gives File objects, and null when no file is chosen');
++
++  test((t) => {
++    const form = fixture(t, '<input type="radio" name="a" value="1"><input type="checkbox" name="b" value="1" checked><input type="radio" name="c" value="1">');
++    form.addEventListener('formdata', ({ formData }) => {
++      form.elements.a.checked = true;
++      form.elements.b.checked = false;
++      formData.delete('b');
++      formData.append('c', 'x');
++    });
++    assert_equals(JSON.stringify(form.toObject()), '{"c":"x","a":null}');
++  }, 'toObject(): what is chosen before formdata counts, and a listener\'s entry replaces an empty group');
++
++  test((t) => {
++    const form = fixture(t, '<input type="file" name="a">');
++    form.addEventListener('formdata', ({ formData }) => {
++      formData.append('b', new File([], '', { type: 'application/octet-stream' }));
++    });
++    const { a, b } = form.toObject();
++    assert_equals(a, null, 'the file input\'s own');
++    assert_true(b instanceof File, 'the listener\'s');
++  }, 'toObject(): an empty, unnamed file that a formdata listener adds stays a File');
 +
 +  test((t) => {
 +    const form = fixture(t, '<input type="number" name="a" value="1"><input type="checkbox" name="b"><input type="number" name="c" value="3">');

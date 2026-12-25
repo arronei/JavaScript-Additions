@@ -1,4 +1,4 @@
-From b79fb645c72e7a9015fc1f64e562b2f5670c85e6 Mon Sep 17 00:00:00 2001
+From cb8cca6c6b663ffc60517ea90b21f850b04213cc Mon Sep 17 00:00:00 2001
 From: Arron Eicholz <arronei@me.com>
 Date: Fri, 25 Dec 2026 02:04:06 -0800
 Subject: [PATCH] [Project Incubator] Expiring storage: maxAge and expires for
@@ -18,26 +18,25 @@ Not upstreamed: an experiment published by Project Incubator.
  chrome/browser/flag_descriptions.h            |   5 +
  .../bindings/generated_in_modules.gni         |   2 +
  .../renderer/modules/storage/storage.idl      |  17 ++
- .../renderer/modules/storage/storage_area.cc  | 257 ++++++++++++++++++
+ .../renderer/modules/storage/storage_area.cc  | 259 ++++++++++++++++++
  .../renderer/modules/storage/storage_area.h   |  23 ++
  .../platform/runtime_enabled_features.json5   |  14 +
- third_party/blink/web_tests/SlowTests         |   7 +
  .../wpt_internal/expiring-storage/README.md   |  45 +++
  .../expiring-storage/REQUIREMENTS.md          | 124 +++++++++
  .../expiring-storage/baseline-passes.json     |   7 +
- .../expiring-storage/documents.html           |  63 +++++
- .../expiring-storage/edge-cases.html          | 143 ++++++++++
- .../wpt_internal/expiring-storage/events.html | 150 ++++++++++
+ .../expiring-storage/documents.html           |  64 +++++
+ .../expiring-storage/edge-cases.html          | 159 +++++++++++
+ .../wpt_internal/expiring-storage/events.html | 151 ++++++++++
  .../wpt_internal/expiring-storage/idl.html    |  47 ++++
- .../wpt_internal/expiring-storage/limits.html |  72 +++++
+ .../wpt_internal/expiring-storage/limits.html |  73 +++++
  .../manual/restart-manual.html                |  61 +++++
  .../expiring-storage/options.html             | 100 +++++++
  .../expiring-storage/other-methods.html       |  89 ++++++
  .../expiring-storage/resources/frame.html     |  14 +
  .../expiring-storage/resources/storage.js     |  64 +++++
- .../expiring-storage/storing-again.html       | 121 +++++++++
+ .../expiring-storage/storing-again.html       | 122 +++++++++
  tools/metrics/histograms/enums.xml            |   2 +
- 24 files changed, 1437 insertions(+)
+ 23 files changed, 1452 insertions(+)
  create mode 100644 third_party/blink/web_tests/wpt_internal/expiring-storage/README.md
  create mode 100644 third_party/blink/web_tests/wpt_internal/expiring-storage/REQUIREMENTS.md
  create mode 100644 third_party/blink/web_tests/wpt_internal/expiring-storage/baseline-passes.json
@@ -143,7 +142,7 @@ index cfaf7dc8628df..a41c13713464e 100644
 +    [RuntimeEnabled=ExpiringStorage] DOMHighResTimeStamp? expires = null;
 +};
 diff --git a/third_party/blink/renderer/modules/storage/storage_area.cc b/third_party/blink/renderer/modules/storage/storage_area.cc
-index 131a62a60d767..f865444d9a0d3 100644
+index 131a62a60d767..639124c13993c 100644
 --- a/third_party/blink/renderer/modules/storage/storage_area.cc
 +++ b/third_party/blink/renderer/modules/storage/storage_area.cc
 @@ -25,11 +25,17 @@
@@ -164,7 +163,7 @@ index 131a62a60d767..f865444d9a0d3 100644
  #include "third_party/blink/renderer/core/dom/document.h"
  #include "third_party/blink/renderer/core/dom/quota_exceeded_error.h"
  #include "third_party/blink/renderer/core/frame/local_dom_window.h"
-@@ -40,13 +46,93 @@
+@@ -40,13 +46,95 @@
  #include "third_party/blink/renderer/modules/storage/storage_event.h"
  #include "third_party/blink/renderer/modules/storage/storage_namespace.h"
  #include "third_party/blink/renderer/platform/bindings/exception_state.h"
@@ -247,10 +246,12 @@ index 131a62a60d767..f865444d9a0d3 100644
 +  return IsExpiredItem(item, now) ? String() : item.value;
 +}
 +
-+// The current time of #limits: the wall clock that Date.now() reads. Each
-+// method reads it once, so an item can't expire halfway through a call.
++// The current time of #limits: milliseconds since the Unix epoch on the wall
++// clock, rounded down to an integer, which is what Date.now() returns. Each
++// method reads it once, so an item can't expire halfway through a call. A
++// fractional expiry time therefore passes at the next whole millisecond.
 +double ExpiringStorageCurrentTime() {
-+  return base::Time::Now().InMillisecondsFSinceUnixEpoch();
++  return std::floor(base::Time::Now().InMillisecondsFSinceUnixEpoch());
 +}
 +
 +}  // namespace
@@ -258,7 +259,7 @@ index 131a62a60d767..f865444d9a0d3 100644
  // static
  const char StorageArea::kAccessDataMessage[] =
      "Storage is disabled inside 'data:' URLs.";
-@@ -99,6 +185,9 @@ unsigned StorageArea::length(ExceptionState& exception_state) const {
+@@ -99,6 +187,9 @@ unsigned StorageArea::length(ExceptionState& exception_state) const {
      exception_state.ThrowSecurityError(StorageArea::kAccessDeniedMessage);
      return 0;
    }
@@ -268,7 +269,7 @@ index 131a62a60d767..f865444d9a0d3 100644
    return cached_area_->GetLength();
  }
  
-@@ -107,6 +196,13 @@ String StorageArea::key(unsigned index, ExceptionState& exception_state) const {
+@@ -107,6 +198,13 @@ String StorageArea::key(unsigned index, ExceptionState& exception_state) const {
      exception_state.ThrowSecurityError(StorageArea::kAccessDeniedMessage);
      return String();
    }
@@ -282,7 +283,7 @@ index 131a62a60d767..f865444d9a0d3 100644
    return cached_area_->GetKey(index);
  }
  
-@@ -116,6 +212,9 @@ String StorageArea::getItem(const String& key,
+@@ -116,6 +214,9 @@ String StorageArea::getItem(const String& key,
      exception_state.ThrowSecurityError(StorageArea::kAccessDeniedMessage);
      return String();
    }
@@ -292,7 +293,7 @@ index 131a62a60d767..f865444d9a0d3 100644
    return cached_area_->GetItem(key);
  }
  
-@@ -127,6 +226,13 @@ NamedPropertySetterResult StorageArea::setItem(
+@@ -127,6 +228,13 @@ NamedPropertySetterResult StorageArea::setItem(
      exception_state.ThrowSecurityError(StorageArea::kAccessDeniedMessage);
      return NamedPropertySetterResult::kIntercepted;
    }
@@ -306,7 +307,7 @@ index 131a62a60d767..f865444d9a0d3 100644
    if (!cached_area_->SetItem(key, value, this)) {
      QuotaExceededError::Throw(
          exception_state,
-@@ -136,6 +242,47 @@ NamedPropertySetterResult StorageArea::setItem(
+@@ -136,6 +244,47 @@ NamedPropertySetterResult StorageArea::setItem(
    return NamedPropertySetterResult::kIntercepted;
  }
  
@@ -354,7 +355,7 @@ index 131a62a60d767..f865444d9a0d3 100644
  NamedPropertyDeleterResult StorageArea::removeItem(
      const String& key,
      ExceptionState& exception_state) {
-@@ -152,6 +299,15 @@ void StorageArea::clear(ExceptionState& exception_state) {
+@@ -152,6 +301,15 @@ void StorageArea::clear(ExceptionState& exception_state) {
      exception_state.ThrowSecurityError(StorageArea::kAccessDeniedMessage);
      return;
    }
@@ -370,7 +371,7 @@ index 131a62a60d767..f865444d9a0d3 100644
    cached_area_->Clear(this);
  }
  
-@@ -161,11 +317,25 @@ bool StorageArea::Contains(const String& key,
+@@ -161,11 +319,25 @@ bool StorageArea::Contains(const String& key,
      exception_state.ThrowSecurityError(StorageArea::kAccessDeniedMessage);
      return false;
    }
@@ -396,7 +397,7 @@ index 131a62a60d767..f865444d9a0d3 100644
    unsigned length = this->length(exception_state);
    if (exception_state.HadException())
      return;
-@@ -190,6 +360,72 @@ bool StorageArea::NamedPropertyQuery(const AtomicString& name,
+@@ -190,6 +362,72 @@ bool StorageArea::NamedPropertyQuery(const AtomicString& name,
    return found && !exception_state.HadException();
  }
  
@@ -469,7 +470,7 @@ index 131a62a60d767..f865444d9a0d3 100644
  void StorageArea::Trace(Visitor* visitor) const {
    ScriptWrappable::Trace(visitor);
    ExecutionContextClient::Trace(visitor);
-@@ -219,6 +455,27 @@ bool StorageArea::EnqueueStorageEvent(const String& key,
+@@ -219,6 +457,27 @@ bool StorageArea::EnqueueStorageEvent(const String& key,
      return true;
    if (!DomWindow())
      return false;
@@ -589,21 +590,6 @@ index 90770fa9e1fa2..4d44071a71bd0 100644
      {
        name: "JavaScriptCompileHintsPerFunctionMagicRuntime",
        status: "experimental",
-diff --git a/third_party/blink/web_tests/SlowTests b/third_party/blink/web_tests/SlowTests
-index 3d6e4780821e5..a7015870ab12d 100644
---- a/third_party/blink/web_tests/SlowTests
-+++ b/third_party/blink/web_tests/SlowTests
-@@ -1087,3 +1087,10 @@ crbug.com/565447575 external/wpt/webdriver/tests/classic/perform_actions/wheel_e
- crbug.com/565447575 external/wpt/webdriver/tests/classic/send_alert_text/send.py [ Slow ]
- crbug.com/565447575 external/wpt/webdriver/tests/classic/take_element_screenshot/screenshot.py [ Slow ]
- crbug.com/565447575 external/wpt/webdriver/tests/classic/take_screenshot/screenshot.py [ Slow ]
-+
-+# Project Incubator: expiring storage. These wait for real time limits to pass (up to 2.5 seconds each, several per
-+# file), which adds up to about the 6-second default timeout.
-+wpt_internal/expiring-storage/documents.html [ Slow ]
-+wpt_internal/expiring-storage/events.html [ Slow ]
-+wpt_internal/expiring-storage/limits.html [ Slow ]
-+wpt_internal/expiring-storage/storing-again.html [ Slow ]
 diff --git a/third_party/blink/web_tests/wpt_internal/expiring-storage/README.md b/third_party/blink/web_tests/wpt_internal/expiring-storage/README.md
 new file mode 100644
 index 0000000000000..ac5c7086233b6
@@ -657,7 +643,7 @@ index 0000000000000..ac5c7086233b6
 +`node tools/run-tests.mjs --polyfill expiring-storage` runs these tests against the polyfill. All 76 subtests pass.
 diff --git a/third_party/blink/web_tests/wpt_internal/expiring-storage/REQUIREMENTS.md b/third_party/blink/web_tests/wpt_internal/expiring-storage/REQUIREMENTS.md
 new file mode 100644
-index 0000000000000..ec6fa9f4cdb0f
+index 0000000000000..d9a6fcd7bee6c
 --- /dev/null
 +++ b/third_party/blink/web_tests/wpt_internal/expiring-storage/REQUIREMENTS.md
 @@ -0,0 +1,124 @@
@@ -676,7 +662,7 @@ index 0000000000000..ec6fa9f4cdb0f
 +| ES-3 | #limits | Limits on `localStorage` items survive the user agent exiting, and time passes while it isn't running | manual/restart-manual.html | manual | covered |
 +| ES-4 | #limits | Anything that removes an item removes its limit | storing-again.html "removing an item removes its limit", "clear() removes the limits"; other-methods.html "the delete operator removes an item and its limit" | automated | partly: these check that an item stored again has no old limit. A limit left with no item can't be seen, because storing the item replaces it. Clearing the site's data isn't tested |
 +| ES-5 | #limits | An expiry time doesn't count toward the quota | none: quotas differ between browsers | none | gap |
-+| ES-6 | #limits | The current time is the clock that `Date.now()` reads | limits.html "…: an item with expires is gone at that moment" | automated | partly: a page can't change the clock |
++| ES-6 | #limits | The current time is the value that `Date.now()` returns | limits.html "…: an item with expires is gone at that moment", "an item is gone at its moment, not after it" | automated | partly: a page can't change the clock |
 +| ES-7 | #removing-expired-items | An item whose time is at or before now is removed | limits.html, for example "an item is gone at its moment, not after it"; other-methods.html "several items that expired at once are all left out"; options.html "expires now stores nothing, and removes the item that was there" | automated | covered |
 +| ES-8 | #removing-expired-items | Items with a later limit, or none, stay | limits.html "…: each item has its own limit" | automated | covered |
 +| ES-9 | #removing-expired-items | Expiry doesn't broadcast | events.html "no event fires when an item expires" | automated | covered |
@@ -800,13 +786,14 @@ index 0000000000000..77fad2a74a9f1
 +}
 diff --git a/third_party/blink/web_tests/wpt_internal/expiring-storage/documents.html b/third_party/blink/web_tests/wpt_internal/expiring-storage/documents.html
 new file mode 100644
-index 0000000000000..e13305611cf1d
+index 0000000000000..60a53bc2545d2
 --- /dev/null
 +++ b/third_party/blink/web_tests/wpt_internal/expiring-storage/documents.html
-@@ -0,0 +1,63 @@
+@@ -0,0 +1,64 @@
 +<!doctype html>
 +<meta charset="utf-8">
 +<title>Expiring storage: limits in other documents</title>
++<meta name="timeout" content="long">
 +<link rel="help" href="https://arronei.github.io/JavaScript-Additions/expiring-storage/spec/#limits">
 +<link rel="help" href="https://arronei.github.io/JavaScript-Additions/expiring-storage/spec/#changes">
 +<script src="/resources/testharness.js"></script>
@@ -869,10 +856,10 @@ index 0000000000000..e13305611cf1d
 +</script>
 diff --git a/third_party/blink/web_tests/wpt_internal/expiring-storage/edge-cases.html b/third_party/blink/web_tests/wpt_internal/expiring-storage/edge-cases.html
 new file mode 100644
-index 0000000000000..07dbc408f9fd5
+index 0000000000000..9ffb37de8f320
 --- /dev/null
 +++ b/third_party/blink/web_tests/wpt_internal/expiring-storage/edge-cases.html
-@@ -0,0 +1,143 @@
+@@ -0,0 +1,159 @@
 +<!doctype html>
 +<meta charset="utf-8">
 +<meta name="timeout" content="long">
@@ -935,6 +922,22 @@ index 0000000000000..07dbc408f9fd5
 +    assert_equals(localStorage.getItem(key), 'value', 'before the limit');
 +    await waitForExpiry(localStorage, key, expires);
 +  }, 'expires can have a fraction of a millisecond');
++
++  test((t) => {
++    // The current time is Date.now(), a whole number of milliseconds (#limits), so a limit half a millisecond after
++    // it passes at the next millisecond, not before.
++    const key = uniqueKey(t);
++    const start = Date.now();
++    let now;
++    while ((now = Date.now()) === start);  // Start at the beginning of a millisecond.
++    localStorage.setItem(key, 'value', { expires: now + 0.5 });
++    const value = localStorage.getItem(key);
++    if (Date.now() === now) assert_equals(value, 'value', 'still there within the same millisecond');
++    while (Date.now() <= now);
++    assert_equals(localStorage.getItem(key), null, 'gone at the next millisecond');
++    localStorage.setItem(key, 'value', { expires: Date.now() - 0.5 });
++    assert_equals(localStorage.getItem(key), null, 'a limit half a millisecond ago stores nothing');
++  }, 'a fractional expires is compared with Date.now(), a whole number of milliseconds');
 +
 +  test((t) => {
 +    const key = uniqueKey(t);
@@ -1018,13 +1021,14 @@ index 0000000000000..07dbc408f9fd5
 +</script>
 diff --git a/third_party/blink/web_tests/wpt_internal/expiring-storage/events.html b/third_party/blink/web_tests/wpt_internal/expiring-storage/events.html
 new file mode 100644
-index 0000000000000..0ab09048a709a
+index 0000000000000..95f5405963415
 --- /dev/null
 +++ b/third_party/blink/web_tests/wpt_internal/expiring-storage/events.html
-@@ -0,0 +1,150 @@
+@@ -0,0 +1,151 @@
 +<!doctype html>
 +<meta charset="utf-8">
 +<title>Expiring storage: storage events</title>
++<meta name="timeout" content="long">
 +<link rel="help" href="https://arronei.github.io/JavaScript-Additions/expiring-storage/spec/#no-event">
 +<link rel="help" href="https://arronei.github.io/JavaScript-Additions/expiring-storage/spec/#setting">
 +<link rel="help" href="https://arronei.github.io/JavaScript-Additions/expiring-storage/spec/#other-methods">
@@ -1227,13 +1231,14 @@ index 0000000000000..dc5fb4a013231
 +</script>
 diff --git a/third_party/blink/web_tests/wpt_internal/expiring-storage/limits.html b/third_party/blink/web_tests/wpt_internal/expiring-storage/limits.html
 new file mode 100644
-index 0000000000000..67306dc362b00
+index 0000000000000..d9263d9935208
 --- /dev/null
 +++ b/third_party/blink/web_tests/wpt_internal/expiring-storage/limits.html
-@@ -0,0 +1,72 @@
+@@ -0,0 +1,73 @@
 +<!doctype html>
 +<meta charset="utf-8">
 +<title>Expiring storage: limits on items</title>
++<meta name="timeout" content="long">
 +<link rel="help" href="https://arronei.github.io/JavaScript-Additions/expiring-storage/spec/#limits">
 +<link rel="help" href="https://arronei.github.io/JavaScript-Additions/expiring-storage/spec/#setting">
 +<link rel="help" href="https://arronei.github.io/JavaScript-Additions/expiring-storage/spec/#removing-expired-items">
@@ -1663,13 +1668,14 @@ index 0000000000000..9065ee3564ee6
 +}
 diff --git a/third_party/blink/web_tests/wpt_internal/expiring-storage/storing-again.html b/third_party/blink/web_tests/wpt_internal/expiring-storage/storing-again.html
 new file mode 100644
-index 0000000000000..e9fd60b31faf9
+index 0000000000000..7328fec1974d1
 --- /dev/null
 +++ b/third_party/blink/web_tests/wpt_internal/expiring-storage/storing-again.html
-@@ -0,0 +1,121 @@
+@@ -0,0 +1,122 @@
 +<!doctype html>
 +<meta charset="utf-8">
 +<title>Expiring storage: storing an item again</title>
++<meta name="timeout" content="long">
 +<link rel="help" href="https://arronei.github.io/JavaScript-Additions/expiring-storage/spec/#storing-again">
 +<link rel="help" href="https://arronei.github.io/JavaScript-Additions/expiring-storage/spec/#setting">
 +<script src="/resources/testharness.js"></script>
