@@ -3,7 +3,8 @@
 Conformance tests for the [Forms as Objects spec](../spec/), for browsers that implement it. They test the spec, not the
 polyfill. The polyfill has its own self-checking tests: see [the polyfill](../polyfill/).
 
-- [REQUIREMENTS.md](REQUIREMENTS.md) lists the testable requirements in the spec and the subtests that check them.
+- [REQUIREMENTS.md](REQUIREMENTS.md) lists the testable requirements in the spec and the subtests that check them. It also records
+  the [independent review](REQUIREMENTS.md#independent-review).
 - [baseline-passes.json](baseline-passes.json) is empty: every subtest fails in a browser without the feature.
 
 | Demo | What it is |
@@ -28,4 +29,5 @@ test to read it.
 
 ## With the polyfill
 
-`node tools/run-tests.mjs --polyfill form-objects` runs these tests against the polyfill, and all 91 subtests pass.
+`node tools/run-tests.mjs --polyfill form-objects` runs these tests against the polyfill, and 133 of the 134 subtests pass. The
+other is a limit of script: see [the polyfill's notes](../polyfill/#expected-failures-in-the-conformance-tests).

@@ -76,7 +76,7 @@
   D.check('An empty number is null, and an unchecked checkbox with no value is false', spec('values'), () =>
     same({ n: null, c: false }, formOf('<input type="number" name="n"><input type="checkbox" name="c">').toObject()), R);
   D.check('A group with nothing chosen is left out', spec('open-issues'), () =>
-    same({}, formOf('<input type="checkbox" name="t[]" value="a"><input type="radio" name="r" value="1">').toObject()), R);
+    same({ a: '1' }, formOf('<input name="a" value="1"><input type="checkbox" name="t[]" value="a"><input type="radio" name="r" value="1">').toObject()), R);
   D.check('A repeated name is an array, and gaps are null', spec('values'), () =>
     same({ a: ['1', '2'], b: [null, 'x'] }, formOf('<input name="a" value="1"><input name="a" value="2"><input name="b[1]" value="x">').toObject()), R);
   D.check('A chosen file is a File, and no file is null', spec('to-object'), () => {
@@ -104,7 +104,7 @@
   D.check('null clears a field', spec('filling-a-group'), () =>
     same(['', false], filled('<input name="a" value="1"><input type="checkbox" name="b" checked>', { a: null, b: null })), F);
   D.check('A value that the field can’t hold is skipped', spec('filling-a-group'), () =>
-    same(['1', '2026-12-25'], filled('<input type="number" name="a" value="1"><input type="date" name="b" value="2026-12-25">', { a: 'abc', b: 'soon' })), F);
+    same(['1', '2026-12-25', 'x'], filled('<input type="number" name="a" value="1"><input type="date" name="b" value="2026-12-25"><input name="c">', { a: 'abc', b: 'soon', c: 'x' })), F);
   D.check('Hidden inputs aren’t filled', spec('not-filled'), () =>
     same(['new', 'x'], filled('<input type="hidden" name="token" value="new"><input name="a">', { token: 'old', a: 'x' })), F);
   D.check('No input or change event fires', spec('not-filled'), () => {
@@ -124,7 +124,7 @@
     const draft = JSON.stringify(formOf(PROFILE).toObject());
     const other = formOf(PROFILE.replace('Ada', '').replace('36', '').replaceAll(' checked', ''));
     other.fillFrom(JSON.parse(draft));
-    return D.same(draft, JSON.stringify(other.toObject()));
+    return D.same('{"name":"Ada","age":36,"news":true,"address":{"city":"Paris"},"tags":["css"]}', JSON.stringify(other.toObject()));
   }, F);
 
   D.check('new FormData(form) still gives strings, and nothing for unchecked checkboxes', spec('other-features'), () =>

@@ -30,6 +30,7 @@ profile.fillFrom({ name: "Grace", news: false, tags: ["css", "js"] });
 - `null` clears a field. A value that the field can't hold, such as `"abc"` for a number, is skipped.
 - Filling fires no `input` or `change` events, as setting `value` from script doesn't.
 - A chosen file is a `File` object, and `null` when none is chosen. File inputs are never filled.
+- Disabled fields are filled, so a form can be disabled while its data loads, unless an enabled one has the same name.
 - Hidden inputs are read but not filled, so an old draft can't bring back an expired security token.
 - Passwords are read, as in `FormData`. Leave them out of a draft that you store.
 - A control named `toObject` or `fillFrom` hides the method, as one named `submit` hides `form.submit()`.

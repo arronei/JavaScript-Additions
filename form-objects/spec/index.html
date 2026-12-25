@@ -1490,7 +1490,7 @@ Possible extra rowspan handling
 </style>
   <meta content="Bikeshed version b7db7e507, updated Mon Dec 21 19:47:47 2026 -0800" name="generator">
   <link href="https://arronei.github.io/JavaScript-Additions/form-objects/spec/" rel="canonical">
-  <meta content="721a1ef7ac99d2e2a673078eb3e2308748ccf128" name="revision">
+  <meta content="1bd6577d8b1d7c37dbb40ba7d7f317c0e51efae8" name="revision">
   <meta content="dark light" name="color-scheme">
 <style>/* Boilerplate: style-autolinks */
 .css.css, .property.property, .descriptor.descriptor {
@@ -2257,7 +2257,7 @@ names and types are those of JSON Form Submission.</p>
       <li><a href="#alt-names"><span class="secno"></span> <span class="content">Other names</span></a>
       <li><a href="#alt-where"><span class="secno"></span> <span class="content">Other places for the methods</span></a>
       <li><a href="#alt-events"><span class="secno"></span> <span class="content">Firing events when filling</span></a>
-      <li><a href="#alt-disabled"><span class="secno"></span> <span class="content">Skipping disabled controls</span></a>
+      <li><a href="#alt-disabled"><span class="secno"></span> <span class="content">Other rules for disabled controls</span></a>
      </ol>
     <li><a href="#earlier-work"><span class="secno"></span> <span class="content">Earlier work</span></a>
     <li><a href="#open-issues"><span class="secno">8</span> <span class="content">Open issues</span></a>
@@ -2393,7 +2393,7 @@ otherwise.</p>
      <li data-md>
       <p>Replace every <a data-link-type="dfn" href="https://arronei.github.io/HTML-Additions/json-enctype/spec/#empty" id="ref-for-empty">empty</a> item of every <a data-link-type="dfn" href="https://infra.spec.whatwg.org/#list" id="ref-for-list">list</a> in <var>result</var>, at any depth, with null.</p>
      <li data-md>
-      <p>Return the result of <a data-link-type="dfn" href="#convert-a-form-value-to-javascript" id="ref-for-convert-a-form-value-to-javascript">converting a form value to JavaScript</a> given <var>result</var>.</p>
+      <p>Return ? the result of <a data-link-type="dfn" href="#convert-a-form-value-to-javascript" id="ref-for-convert-a-form-value-to-javascript">converting a form value to JavaScript</a> given <var>result</var>.</p>
     </ol>
    </div>
    <div class="algorithm" data-algorithm="path of a name">
@@ -2414,8 +2414,13 @@ otherwise.</p>
        <li data-md>
         <p>Let <var>object</var> be <a data-link-type="dfn" href="https://tc39.es/ecma262/#sec-ordinaryobjectcreate" id="ref-for-sec-ordinaryobjectcreate">OrdinaryObjectCreate</a>(<a data-link-type="dfn" href="https://tc39.es/ecma262/#sec-properties-of-the-object-prototype-object" id="ref-for-sec-properties-of-the-object-prototype-object">%Object.prototype%</a>).</p>
        <li data-md>
-        <p><a data-link-type="dfn" href="https://infra.spec.whatwg.org/#map-iterate" id="ref-for-map-iterate">For each</a> <var>key</var> → <var>item</var> of <var>value</var>, perform ! <a data-link-type="dfn" href="https://tc39.es/ecma262/#sec-createdatapropertyorthrow" id="ref-for-sec-createdatapropertyorthrow">CreateDataPropertyOrThrow</a>(<var>object</var>,
-<var>key</var>, the result of <a data-link-type="dfn" href="#convert-a-form-value-to-javascript" id="ref-for-convert-a-form-value-to-javascript①">converting a form value to JavaScript</a> given <var>item</var>).</p>
+        <p><a data-link-type="dfn" href="https://infra.spec.whatwg.org/#map-iterate" id="ref-for-map-iterate">For each</a> <var>key</var> → <var>item</var> of <var>value</var>:</p>
+        <ol>
+         <li data-md>
+          <p>Let <var>converted</var> be ? the result of <a data-link-type="dfn" href="#convert-a-form-value-to-javascript" id="ref-for-convert-a-form-value-to-javascript①">converting a form value to JavaScript</a> given <var>item</var>.</p>
+         <li data-md>
+          <p>Perform ! <a data-link-type="dfn" href="https://tc39.es/ecma262/#sec-createdatapropertyorthrow" id="ref-for-sec-createdatapropertyorthrow">CreateDataPropertyOrThrow</a>(<var>object</var>, <var>key</var>, <var>converted</var>).</p>
+        </ol>
        <li data-md>
         <p>Return <var>object</var>.</p>
       </ol>
@@ -2426,8 +2431,14 @@ otherwise.</p>
         <p>Let <var>array</var> be ? <a data-link-type="dfn" href="https://tc39.es/ecma262/#sec-arraycreate" id="ref-for-sec-arraycreate">ArrayCreate</a>(<var>value</var>’s <a data-link-type="dfn" href="https://infra.spec.whatwg.org/#list-size" id="ref-for-list-size">size</a>). The user agent may instead
 <a data-link-type="dfn" href="https://webidl.spec.whatwg.org/#dfn-throw" id="ref-for-dfn-throw①">throw</a> a <code class="idl"><a data-link-type="idl" href="https://webidl.spec.whatwg.org/#exceptiondef-rangeerror" id="ref-for-exceptiondef-rangeerror">RangeError</a></code> if the array is larger than it is able or willing to make.</p>
        <li data-md>
-        <p>For each index <var>i</var> of <var>value</var>, perform ! <a data-link-type="dfn" href="https://tc39.es/ecma262/#sec-createdatapropertyorthrow" id="ref-for-sec-createdatapropertyorthrow①">CreateDataPropertyOrThrow</a>(<var>array</var>, <var>i</var> as a string,
-the result of <a data-link-type="dfn" href="#convert-a-form-value-to-javascript" id="ref-for-convert-a-form-value-to-javascript②">converting a form value to JavaScript</a> given <var>value</var>[<var>i</var>]).</p>
+        <p>For each index <var>i</var> of <var>value</var>:</p>
+        <ol>
+         <li data-md>
+          <p>Let <var>converted</var> be ? the result of <a data-link-type="dfn" href="#convert-a-form-value-to-javascript" id="ref-for-convert-a-form-value-to-javascript②">converting a form value to JavaScript</a> given
+<var>value</var>[<var>i</var>].</p>
+         <li data-md>
+          <p>Perform ! <a data-link-type="dfn" href="https://tc39.es/ecma262/#sec-createdatapropertyorthrow" id="ref-for-sec-createdatapropertyorthrow①">CreateDataPropertyOrThrow</a>(<var>array</var>, <var>i</var> as a string, <var>converted</var>).</p>
+        </ol>
        <li data-md>
         <p>Return <var>array</var>.</p>
       </ol>
@@ -2438,7 +2449,8 @@ the result of <a data-link-type="dfn" href="#convert-a-form-value-to-javascript"
    <p>The object is a copy. Changing it doesn’t change the form, and it doesn’t follow later changes to the
 form. Reading doesn’t validate the form.</p>
    <p class="note" role="note"><span class="marker">Note:</span> As with <code>new FormData(form)</code>, a <code class="idl"><a data-link-type="idl" href="https://html.spec.whatwg.org/multipage/indices.html#event-formdata" id="ref-for-event-formdata">formdata</a></code> event fires at the form, so
-entries that a listener adds are in the object. Calling <code>toObject()</code> inside such a listener
+entries that a listener adds are in the object. Unlike there, the listener also sees an entry with an
+empty value for each unchecked checkbox that has no <code><a data-link-type="element-sub" href="https://html.spec.whatwg.org/multipage/input.html#attr-input-value" id="ref-for-attr-input-value">value</a></code> attribute, as in a JSON submission. It can delete or replace it. Calling <code>toObject()</code> inside such a listener
 throws.</p>
    <h3 class="heading settled" data-level="3.2" id="values"><span class="secno">3.2. </span><span class="content">What each control gives</span><a class="self-link" href="#values"></a></h3>
    <p><em>This section is non-normative.</em></p>
@@ -2454,11 +2466,11 @@ throws.</p>
       <td>A number, or <code>null</code> when empty
         
      <tr>
-      <td>A checkbox with no <code><a data-link-type="element-sub" href="https://html.spec.whatwg.org/multipage/input.html#attr-input-value" id="ref-for-attr-input-value">value</a></code> attribute
+      <td>A checkbox with no <code><a data-link-type="element-sub" href="https://html.spec.whatwg.org/multipage/input.html#attr-input-value" id="ref-for-attr-input-value①">value</a></code> attribute
       <td><code>true</code> or <code>false</code>
         
      <tr>
-      <td>A checkbox with a <code><a data-link-type="element-sub" href="https://html.spec.whatwg.org/multipage/input.html#attr-input-value" id="ref-for-attr-input-value①">value</a></code> attribute
+      <td>A checkbox with a <code><a data-link-type="element-sub" href="https://html.spec.whatwg.org/multipage/input.html#attr-input-value" id="ref-for-attr-input-value②">value</a></code> attribute
       <td>Its value when checked. Nothing when not.
         
      <tr>
@@ -2467,7 +2479,7 @@ throws.</p>
         
      <tr>
       <td><code><a data-link-type="element" href="https://html.spec.whatwg.org/multipage/form-elements.html#the-select-element" id="ref-for-the-select-element①">select</a></code>
-      <td>The value of each selected option. Nothing when none is.
+      <td>The value of each selected option that isn’t disabled. Nothing when there is none.
         
      <tr>
       <td>File inputs
@@ -2478,11 +2490,19 @@ throws.</p>
       <td>A string, also for dates and hidden inputs
         
      <tr>
+      <td>A hidden input named <code>_charset_</code>
+      <td><code>"UTF-8"</code>
+        
+     <tr>
+      <td>Text controls with a <code>dirname</code> attribute
+      <td>Also <code>"ltr"</code> or <code>"rtl"</code>, under the name that it gives
+        
+     <tr>
       <td>Form-associated custom elements
       <td>What they submit: strings and <code class="idl"><a data-link-type="idl" href="https://w3c.github.io/FileAPI/#dfn-file" id="ref-for-dfn-file③">File</a></code> objects
         
      <tr>
-      <td>Buttons, disabled controls, and controls with no name
+      <td>Buttons, disabled controls, controls with no name, and controls inside a <code>datalist</code>
       <td>Nothing
 
    </table>
@@ -2510,11 +2530,11 @@ if (avatar) preview.src = URL.createObjectURL(avatar);
      <li data-md>
       <p>Let <var>groups</var> be a new <a data-link-type="dfn" href="https://infra.spec.whatwg.org/#ordered-map" id="ref-for-ordered-map②">ordered map</a>.</p>
      <li data-md>
-      <p><a data-link-type="dfn" href="https://infra.spec.whatwg.org/#list-iterate" id="ref-for-list-iterate①">For each</a> <a data-link-type="dfn" href="https://html.spec.whatwg.org/multipage/forms.html#category-submit" id="ref-for-category-submit">submittable element</a> <var>control</var> whose <a data-link-type="dfn" href="https://html.spec.whatwg.org/multipage/forms.html#form-owner" id="ref-for-form-owner">form owner</a> is <a data-link-type="dfn" href="https://webidl.spec.whatwg.org/#this" id="ref-for-this①">this</a>, in <a data-link-type="dfn" href="https://dom.spec.whatwg.org/#concept-tree-order" id="ref-for-concept-tree-order">tree order</a>:</p>
+      <p><a data-link-type="dfn" href="https://infra.spec.whatwg.org/#list-iterate" id="ref-for-list-iterate①">For each</a> <a data-link-type="dfn" href="https://html.spec.whatwg.org/multipage/forms.html#category-submit" id="ref-for-category-submit">submittable element</a> <var>control</var> whose <a data-link-type="dfn" href="https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#form-owner" id="ref-for-form-owner">form owner</a> is <a data-link-type="dfn" href="https://webidl.spec.whatwg.org/#this" id="ref-for-this①">this</a>, in <a data-link-type="dfn" href="https://dom.spec.whatwg.org/#concept-tree-order" id="ref-for-concept-tree-order">tree order</a>:</p>
       <ol>
        <li data-md>
-        <p>If <var>control</var> has no <code><a data-link-type="element-sub" href="https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#attr-fe-name" id="ref-for-attr-fe-name">name</a></code> attribute, or its value is the empty string, or
-<var>control</var> is not <a data-link-type="dfn" href="#fillable" id="ref-for-fillable">fillable</a>, then <a data-link-type="dfn" href="https://infra.spec.whatwg.org/#iteration-continue" id="ref-for-iteration-continue">continue</a>.</p>
+        <p>If <var>control</var> has no <code><a data-link-type="element-sub" href="https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#attr-fe-name" id="ref-for-attr-fe-name">name</a></code> attribute, or its value is the empty string, then
+<a data-link-type="dfn" href="https://infra.spec.whatwg.org/#iteration-continue" id="ref-for-iteration-continue">continue</a>.</p>
        <li data-md>
         <p>Let <var>path</var> be the <a data-link-type="dfn" href="https://arronei.github.io/HTML-Additions/json-enctype/spec/#path-step-key" id="ref-for-path-step-key①">keys</a> of the <a data-link-type="dfn" href="#path-of-a-name" id="ref-for-path-of-a-name①">path</a> of <var>control</var>’s name.</p>
        <li data-md>
@@ -2536,14 +2556,19 @@ if (avatar) preview.src = URL.createObjectURL(avatar);
       <p><a data-link-type="dfn" href="https://infra.spec.whatwg.org/#list-iterate" id="ref-for-list-iterate②">For each</a> (<var>controls</var>, <var>value</var>) of <var>work</var>, <a data-link-type="dfn" href="#fill-a-group" id="ref-for-fill-a-group">fill a group</a> given <var>controls</var> and <var>value</var>.</p>
     </ol>
    </div>
-   <p>An element is <dfn class="dfn-paneled" data-dfn-type="dfn" data-noexport id="fillable">fillable</dfn> if it is a <code><a data-link-type="element" href="https://html.spec.whatwg.org/multipage/form-elements.html#the-textarea-element" id="ref-for-the-textarea-element①">textarea</a></code> element, a <code><a data-link-type="element" href="https://html.spec.whatwg.org/multipage/form-elements.html#the-select-element" id="ref-for-the-select-element②">select</a></code> element, or an
-<code><a data-link-type="element" href="https://html.spec.whatwg.org/multipage/input.html#the-input-element" id="ref-for-the-input-element">input</a></code> element whose <code><a data-link-type="element-sub" href="https://html.spec.whatwg.org/multipage/input.html#attr-input-type" id="ref-for-attr-input-type">type</a></code> attribute is not in the File Upload, Submit Button, Image Button,
-Reset Button, or Button state.</p>
+   <p>An element is <dfn class="dfn-paneled" data-dfn-type="dfn" data-noexport id="fillable">fillable</dfn> if it is a <code><a data-link-type="element" href="https://html.spec.whatwg.org/multipage/form-elements.html#the-textarea-element" id="ref-for-the-textarea-element①">textarea</a></code> element, a <code><a data-link-type="element" href="https://html.spec.whatwg.org/multipage/form-elements.html#the-select-element" id="ref-for-the-select-element②">select</a></code> element, a
+<a data-link-type="dfn" href="https://html.spec.whatwg.org/multipage/custom-elements.html#form-associated-custom-element" id="ref-for-form-associated-custom-element">form-associated custom element</a>, or an <code><a data-link-type="element" href="https://html.spec.whatwg.org/multipage/input.html#the-input-element" id="ref-for-the-input-element">input</a></code> element whose <code><a data-link-type="element-sub" href="https://html.spec.whatwg.org/multipage/input.html#attr-input-type" id="ref-for-attr-input-type">type</a></code> attribute is not in
+the Submit Button, Image Button, Reset Button, or Button state.</p>
+   <p>A <a data-link-type="dfn" href="#fillable" id="ref-for-fillable">fillable</a> element is a <dfn class="dfn-paneled" data-dfn-type="dfn" data-noexport id="placeholder-control">placeholder control</dfn> if it is a <a data-link-type="dfn" href="https://html.spec.whatwg.org/multipage/custom-elements.html#form-associated-custom-element" id="ref-for-form-associated-custom-element①">form-associated custom element</a>, or
+an <code><a data-link-type="element" href="https://html.spec.whatwg.org/multipage/input.html#the-input-element" id="ref-for-the-input-element①">input</a></code> element whose <code><a data-link-type="element-sub" href="https://html.spec.whatwg.org/multipage/input.html#attr-input-type" id="ref-for-attr-input-type①">type</a></code> attribute is in the Hidden or File Upload state. Filling never
+changes it, but it takes its share of the values for its name, so that the controls after it get theirs.</p>
    <p class="note" role="note"><span class="marker">Note:</span> All of the data is read before any control changes. If a getter in the data throws, the form
-is left as it was.</p>
+is left as it was. If a getter changes the controls, what counts is their type and state after all of the data is
+read, and the names and the form that they had before.</p>
    <p class="note" role="note"><span class="marker">Note:</span> Only controls whose name is in the data change. An empty object changes nothing, and
-properties that match no control are ignored. Disabled and read-only controls are filled, as they are
-when a script sets their value, so a form can be disabled while its data loads.</p>
+properties that match no control are ignored. Read-only controls are filled. So are disabled ones, which
+lets a page disable a form while its data loads. But a disabled control gives nothing when the form is read,
+so when it shares a name with one that isn’t disabled, the values belong to the other and it is left alone.</p>
    <div class="algorithm" data-algorithm="look up a path">
     
     To <dfn class="dfn-paneled" data-dfn-type="dfn" data-noexport id="look-up-a-path">look up a path</dfn> given a JavaScript object <var>data</var> and a <a data-link-type="dfn" href="https://infra.spec.whatwg.org/#list" id="ref-for-list④">list</a> of <a data-link-type="dfn" href="https://arronei.github.io/HTML-Additions/json-enctype/spec/#path-step-key" id="ref-for-path-step-key②">keys</a>
@@ -2592,8 +2617,8 @@ when a script sets their value, so a form can be disabled while its data loads.<
       <p>Return nothing.</p>
     </ol>
    </div>
-   <p class="note" role="note"><span class="marker">Note:</span> The empty key is where a value goes when its name is also the start of another name, such as
-<code>mix</code> beside <code>mix[a]</code>. Only own properties count, so a control named
+   <p class="note" role="note"><span class="marker">Note:</span> The empty key is where a single value goes when its name is also the start of another name, such as
+<code>mix</code> beside <code>mix[a]</code>. Several values can end up elsewhere; see <a href="#open-issues">§ 8 Open issues</a>. Only own properties count, so a control named
 <code>constructor</code> isn’t filled from every object.</p>
    <h3 class="heading settled" data-level="4.2" id="filling-a-group"><span class="secno">4.2. </span><span class="content">Filling the controls that share a name</span><a class="self-link" href="#filling-a-group"></a></h3>
    <p>The value for a name is the whole of what the controls with that name hold. In a group of checkboxes, the
@@ -2609,23 +2634,33 @@ item whose <a data-link-type="dfn" href="#control-string" id="ref-for-control-st
 
     <ol>
      <li data-md>
+      <p><a data-link-type="dfn" href="https://infra.spec.whatwg.org/#list-remove" id="ref-for-list-remove①">Remove</a> from <var>controls</var> every element that is not <a data-link-type="dfn" href="#fillable" id="ref-for-fillable①">fillable</a>.</p>
+     <li data-md>
+      <p>If any of <var>controls</var> is not <a data-link-type="dfn" href="https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#concept-fe-disabled" id="ref-for-concept-fe-disabled">disabled</a>, then <a data-link-type="dfn" href="https://infra.spec.whatwg.org/#list-remove" id="ref-for-list-remove②">remove</a> from <var>controls</var> every
+element that is.</p>
+     <li data-md>
       <p>Let <var>items</var> be a copy of <var>value</var> if it is a <a data-link-type="dfn" href="https://infra.spec.whatwg.org/#list" id="ref-for-list⑨">list</a>, an empty <a data-link-type="dfn" href="https://infra.spec.whatwg.org/#list" id="ref-for-list①⓪">list</a> if <var>value</var> is null,
 and « <var>value</var> » otherwise.</p>
      <li data-md>
       <p>Let <var>clear</var> be true if <var>items</var> <a data-link-type="dfn" href="https://infra.spec.whatwg.org/#list-is-empty" id="ref-for-list-is-empty">is empty</a>, and false otherwise.</p>
      <li data-md>
-      <p>Let <var>radios</var> be the <code><a data-link-type="element" href="https://html.spec.whatwg.org/multipage/input.html#the-input-element" id="ref-for-the-input-element①">input</a></code> elements in <var>controls</var> whose <code><a data-link-type="element-sub" href="https://html.spec.whatwg.org/multipage/input.html#attr-input-type" id="ref-for-attr-input-type①">type</a></code> attribute is in the Radio
+      <p>Let <var>radios</var> be the <code><a data-link-type="element" href="https://html.spec.whatwg.org/multipage/input.html#the-input-element" id="ref-for-the-input-element②">input</a></code> elements in <var>controls</var> whose <code><a data-link-type="element-sub" href="https://html.spec.whatwg.org/multipage/input.html#attr-input-type" id="ref-for-attr-input-type②">type</a></code> attribute is in the Radio
 Button state.</p>
      <li data-md>
-      <p>For the first of <var>radios</var> whose value can be <a data-link-type="dfn" href="#take" id="ref-for-take">taken</a> from <var>items</var>, if any, set its
+      <p>For each set of <var>radios</var> that have the same <code><a data-link-type="element-sub" href="https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#attr-fe-name" id="ref-for-attr-fe-name①">name</a></code> attribute value, in the order of their first
+elements: for the first of the set whose value can be <a data-link-type="dfn" href="#take" id="ref-for-take">taken</a> from <var>items</var>, if any, set its
 <a data-link-type="dfn" href="https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#concept-fe-checked" id="ref-for-concept-fe-checked">checkedness</a> to true. If there is none and <var>clear</var> is true, then set the <a data-link-type="dfn" href="https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#concept-fe-checked" id="ref-for-concept-fe-checked①">checkedness</a> of each of
-<var>radios</var> to false.</p>
+the set to false.</p>
      <li data-md>
-      <p>Let <var>boxes</var> be the <code><a data-link-type="element" href="https://html.spec.whatwg.org/multipage/input.html#the-input-element" id="ref-for-the-input-element②">input</a></code> elements in <var>controls</var> whose <code><a data-link-type="element-sub" href="https://html.spec.whatwg.org/multipage/input.html#attr-input-type" id="ref-for-attr-input-type②">type</a></code> attribute is in the
-Checkbox state and that have a <code><a data-link-type="element-sub" href="https://html.spec.whatwg.org/multipage/input.html#attr-input-value" id="ref-for-attr-input-value②">value</a></code> attribute.</p>
+      <p>Let <var>boxes</var> be the <code><a data-link-type="element" href="https://html.spec.whatwg.org/multipage/input.html#the-input-element" id="ref-for-the-input-element③">input</a></code> elements in <var>controls</var> whose <code><a data-link-type="element-sub" href="https://html.spec.whatwg.org/multipage/input.html#attr-input-type" id="ref-for-attr-input-type③">type</a></code> attribute is in the
+Checkbox state and that have a <code><a data-link-type="element-sub" href="https://html.spec.whatwg.org/multipage/input.html#attr-input-value" id="ref-for-attr-input-value③">value</a></code> attribute.</p>
      <li data-md>
-      <p>If <var>value</var> is a Boolean, <var>boxes</var> is not <a data-link-type="dfn" href="https://infra.spec.whatwg.org/#list-is-empty" id="ref-for-list-is-empty①">empty</a>, and none of <var>boxes</var> has <var>value</var>’s <a data-link-type="dfn" href="#control-string" id="ref-for-control-string①">control string</a> as its value, then set the <a data-link-type="dfn" href="https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#concept-fe-checked" id="ref-for-concept-fe-checked②">checkedness</a> of each of <var>boxes</var> to <var>value</var>, and empty
-<var>items</var>.</p>
+      <p>Let <var>booleans</var> be the <code><a data-link-type="element" href="https://html.spec.whatwg.org/multipage/input.html#the-input-element" id="ref-for-the-input-element④">input</a></code> elements in <var>controls</var> whose <code><a data-link-type="element-sub" href="https://html.spec.whatwg.org/multipage/input.html#attr-input-type" id="ref-for-attr-input-type④">type</a></code> attribute is in the
+Checkbox state and that have no <code><a data-link-type="element-sub" href="https://html.spec.whatwg.org/multipage/input.html#attr-input-value" id="ref-for-attr-input-value④">value</a></code> attribute.</p>
+     <li data-md>
+      <p>If <var>value</var> is a Boolean, <var>boxes</var> and <var>booleans</var> are not both <a data-link-type="dfn" href="https://infra.spec.whatwg.org/#list-is-empty" id="ref-for-list-is-empty①">empty</a>, and none of <var>boxes</var> has
+<var>value</var>’s <a data-link-type="dfn" href="#control-string" id="ref-for-control-string①">control string</a> as its value, then set the <a data-link-type="dfn" href="https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#concept-fe-checked" id="ref-for-concept-fe-checked②">checkedness</a> of each of <var>boxes</var> and <var>booleans</var> to
+<var>value</var>, empty <var>items</var>, and empty <var>booleans</var>.</p>
      <li data-md>
       <p>Otherwise, <a data-link-type="dfn" href="https://infra.spec.whatwg.org/#list-iterate" id="ref-for-list-iterate④">for each</a> <var>box</var> of <var>boxes</var>, set <var>box</var>’s <a data-link-type="dfn" href="https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#concept-fe-checked" id="ref-for-concept-fe-checked③">checkedness</a> to true if its
 value can be <a data-link-type="dfn" href="#take" id="ref-for-take①">taken</a> from <var>items</var>, and false otherwise.</p>
@@ -2643,17 +2678,18 @@ set to the empty string.</p>
 can be <a data-link-type="dfn" href="#take" id="ref-for-take③">taken</a> from <var>items</var>. If there is none, leave <var>select</var> as it is.</p>
       </ol>
      <li data-md>
-      <p><a data-link-type="dfn" href="https://infra.spec.whatwg.org/#list-iterate" id="ref-for-list-iterate⑥">For each</a> <var>control</var> of <var>controls</var> that the steps above didn’t cover:</p>
+      <p><a data-link-type="dfn" href="https://infra.spec.whatwg.org/#list-iterate" id="ref-for-list-iterate⑥">For each</a> <var>control</var> of <var>controls</var> that is in <var>booleans</var>, or is neither a <code><a data-link-type="element" href="https://html.spec.whatwg.org/multipage/form-elements.html#the-select-element" id="ref-for-the-select-element④">select</a></code> element nor an
+<code><a data-link-type="element" href="https://html.spec.whatwg.org/multipage/input.html#the-input-element" id="ref-for-the-input-element⑤">input</a></code> element whose <code><a data-link-type="element-sub" href="https://html.spec.whatwg.org/multipage/input.html#attr-input-type" id="ref-for-attr-input-type⑤">type</a></code> attribute is in the Checkbox or Radio Button state:</p>
       <ol>
        <li data-md>
-        <p>Let <var>item</var> be the first item of <var>items</var>, <a data-link-type="dfn" href="https://infra.spec.whatwg.org/#list-remove" id="ref-for-list-remove①">removed</a> from it, or null if <var>items</var>
+        <p>If <var>control</var> is a <a data-link-type="dfn" href="#placeholder-control" id="ref-for-placeholder-control">placeholder control</a>, then <a data-link-type="dfn" href="https://infra.spec.whatwg.org/#list-remove" id="ref-for-list-remove③">remove</a> the first item of <var>items</var>, if there is
+one. If <var>control</var> is an <code><a data-link-type="element" href="https://html.spec.whatwg.org/multipage/input.html#the-input-element" id="ref-for-the-input-element⑥">input</a></code> element with more than one of its <a data-link-type="dfn" href="https://html.spec.whatwg.org/multipage/input.html#concept-input-type-file-selected" id="ref-for-concept-input-type-file-selected">selected files</a>, do so once
+for each file. <a data-link-type="dfn" href="https://infra.spec.whatwg.org/#iteration-continue" id="ref-for-iteration-continue①">Continue</a>.</p>
+       <li data-md>
+        <p>Let <var>item</var> be the first item of <var>items</var>, <a data-link-type="dfn" href="https://infra.spec.whatwg.org/#list-remove" id="ref-for-list-remove④">removed</a> from it, or null if <var>items</var>
 <a data-link-type="dfn" href="https://infra.spec.whatwg.org/#list-is-empty" id="ref-for-list-is-empty③">is empty</a>.</p>
        <li data-md>
-        <p>If <var>control</var> is an <code><a data-link-type="element" href="https://html.spec.whatwg.org/multipage/input.html#the-input-element" id="ref-for-the-input-element③">input</a></code> element whose <code><a data-link-type="element-sub" href="https://html.spec.whatwg.org/multipage/input.html#attr-input-type" id="ref-for-attr-input-type③">type</a></code> attribute is in the Hidden
-state, then <a data-link-type="dfn" href="https://infra.spec.whatwg.org/#iteration-continue" id="ref-for-iteration-continue①">continue</a>.</p>
-       <li data-md>
-        <p>If <var>control</var> is an <code><a data-link-type="element" href="https://html.spec.whatwg.org/multipage/input.html#the-input-element" id="ref-for-the-input-element④">input</a></code> element whose <code><a data-link-type="element-sub" href="https://html.spec.whatwg.org/multipage/input.html#attr-input-type" id="ref-for-attr-input-type④">type</a></code> attribute is in the Checkbox
-state, then set its <a data-link-type="dfn" href="https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#concept-fe-checked" id="ref-for-concept-fe-checked④">checkedness</a> to <var>item</var> if <var>item</var> is a Boolean, and to false if
+        <p>If <var>control</var> is in <var>booleans</var>, then set its <a data-link-type="dfn" href="https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#concept-fe-checked" id="ref-for-concept-fe-checked④">checkedness</a> to <var>item</var> if <var>item</var> is a Boolean, and to false if
 <var>item</var> is null. <a data-link-type="dfn" href="https://infra.spec.whatwg.org/#iteration-continue" id="ref-for-iteration-continue②">Continue</a>.</p>
        <li data-md>
         <p>If <var>item</var> is null, then <a data-link-type="dfn" href="#set-the-value-of-a-control" id="ref-for-set-the-value-of-a-control">set the value of a control</a> given <var>control</var> and the empty string.</p>
@@ -2668,7 +2704,7 @@ attribute’s setter does. Setting <a data-link-type="dfn" href="https://html.sp
 the <code class="idl"><a data-link-type="idl" href="https://html.spec.whatwg.org/multipage/input.html#dom-input-checked" id="ref-for-dom-input-checked">checked</a></code> and <code class="idl"><a data-link-type="idl" href="https://html.spec.whatwg.org/multipage/form-elements.html#dom-option-selected" id="ref-for-dom-option-selected">selected</a></code> IDL attributes does. So the controls
 become dirty, values are sanitized, and checking a radio button unchecks the others in its <a data-link-type="dfn" href="https://html.spec.whatwg.org/multipage/input.html#radio-button-group" id="ref-for-radio-button-group">radio button group</a>.</p>
    <p>A control <dfn class="dfn-paneled" data-dfn-type="dfn" data-noexport id="can-hold">can hold</dfn> a <a data-link-type="dfn" href="https://infra.spec.whatwg.org/#string" id="ref-for-string②">string</a> unless the string is not empty, and the control is an
-<code><a data-link-type="element" href="https://html.spec.whatwg.org/multipage/input.html#the-input-element" id="ref-for-the-input-element⑤">input</a></code> element whose <code><a data-link-type="element-sub" href="https://html.spec.whatwg.org/multipage/input.html#attr-input-type" id="ref-for-attr-input-type⑤">type</a></code> attribute is in one of these states:</p>
+<code><a data-link-type="element" href="https://html.spec.whatwg.org/multipage/input.html#the-input-element" id="ref-for-the-input-element⑦">input</a></code> element whose <code><a data-link-type="element-sub" href="https://html.spec.whatwg.org/multipage/input.html#attr-input-type" id="ref-for-attr-input-type⑥">type</a></code> attribute is in one of these states:</p>
    <ul>
     <li data-md>
      <p>Number or Range, and the string is not a <a data-link-type="dfn" href="https://html.spec.whatwg.org/multipage/common-microsyntaxes.html#valid-floating-point-number" id="ref-for-valid-floating-point-number">valid floating-point number</a> that the state’s
@@ -2677,7 +2713,8 @@ become dirty, values are sanitized, and checking a radio button unchecks the oth
      <p>Date, Month, Week, Time, or Local Date and Time, and the <a data-link-type="dfn" href="https://html.spec.whatwg.org/multipage/input.html#value-sanitization-algorithm" id="ref-for-value-sanitization-algorithm①">value sanitization algorithm</a> turns the string
 into the empty string;</p>
     <li data-md>
-     <p>Color, and the string can’t be parsed as a CSS color.</p>
+     <p>Color, and the string can’t be parsed as a CSS color. Keywords such as <code>inherit</code> aren’t
+colors.</p>
    </ul>
    <p class="note" role="note"><span class="marker">Note:</span> Setting such a value from script would blank the control, or set it to a default. A mistake in the
 data doesn’t erase what is in the form. A Range input still moves a number that is out of range to its
@@ -2730,7 +2767,12 @@ nearest end.</p>
             
       <tr>
        <td>Radio buttons "a" and "b"
-       <td><code>"z"</code>
+       <td><code>null</code> or <code>[]</code>
+       <td>None is checked
+            
+      <tr>
+       <td>Radio buttons "a" and "b"
+       <td><code>"z"</code> or <code>[null]</code>, which match no button
        <td>No change
             
       <tr>
@@ -2753,18 +2795,21 @@ nearest end.</p>
      <p><strong>Hidden inputs.</strong> They often hold a security token or a version number that the page needs as
 it is. An old draft would put an old one back. A script can still set one itself.</p>
     <li data-md>
-     <p><strong>Buttons and custom elements.</strong> See <a href="#later-custom-elements">Custom elements</a>.</p>
+     <p><strong>Buttons.</strong> Their value says what they do. It isn’t something that a user fills in.</p>
     <li data-md>
-     <p><strong><a data-link-type="dfn" href="https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#user-validity" id="ref-for-user-validity">User validity</a>.</strong> The user hasn’t edited the controls, so <code>:user-invalid</code> doesn’t
-start to match. Other validity is updated.</p>
+     <p><strong>Custom elements.</strong> See <a href="#later-custom-elements">Custom elements</a>.</p>
+    <li data-md>
+     <p><strong><a data-link-type="dfn" href="https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#user-validity" id="ref-for-user-validity">User validity</a>.</strong> Filling doesn’t count as an edit by the user, so it doesn’t make <code>:user-invalid</code> match a
+field that the user hasn’t edited. Other validity is updated.</p>
    </ul>
    <h2 class="heading settled" data-level="5" id="other-features"><span class="secno">5. </span><span class="content">Interaction with other features</span><a class="self-link" href="#other-features"></a></h2>
    <p><em>This section is non-normative.</em></p>
    <dl>
     <dt data-md>JSON form submission <a data-link-type="biblio" href="#biblio-json-enctype" title="JSON Form Submission">[JSON-ENCTYPE]</a>
     <dd data-md>
-     <p>The names and types are the same. The object differs in two ways: files are <code class="idl"><a data-link-type="idl" href="https://w3c.github.io/FileAPI/#dfn-file" id="ref-for-dfn-file⑥">File</a></code> objects, where JSON
-has an object with the file’s contents in base64, and a file input with no file gives <code>null</code>.</p>
+     <p>The names and types are the same. The object differs in three ways. Files are <code class="idl"><a data-link-type="idl" href="https://w3c.github.io/FileAPI/#dfn-file" id="ref-for-dfn-file⑥">File</a></code> objects, where JSON
+has an object with the file’s contents in base64. A file input with no file gives <code>null</code>. And JavaScript
+puts keys that are integers, such as <code>1</code>, before the others, where JSON keeps the form’s order.</p>
     <dt data-md>The <code>autosave</code> attribute <a data-link-type="biblio" href="#biblio-autosave-attribute" title="The Autosave Attribute">[AUTOSAVE-ATTRIBUTE]</a>
     <dd data-md>
      <p>It keeps a draft with no script. Values that <code>fillFrom()</code> sets count as changed by a script,
@@ -2809,7 +2854,8 @@ throw instead of making it.</p>
    <h3 class="heading no-num settled" id="later-custom-elements"><span class="content">Custom elements</span><a class="self-link" href="#later-custom-elements"></a></h3>
    <p><code>toObject()</code> reads form-associated custom elements, since they submit entries, but
 <code>fillFrom()</code> doesn’t fill them. The user agent doesn’t know which property holds their value. A new callback,
-such as <code>formFillCallback(value)</code>, could hand them their part of the data.</p>
+such as <code>formFillCallback(value)</code>, could hand them their part of the data. Until then, a custom element
+takes one value of those for its name. One that submits several, or none, puts later controls with the same name out of step.</p>
    <h3 class="heading no-num settled" id="later-fieldset"><span class="content">Part of a form</span><a class="self-link" href="#later-fieldset"></a></h3>
    <p>The same methods on <code><a data-link-type="element" href="https://html.spec.whatwg.org/multipage/form-elements.html#the-fieldset-element" id="ref-for-the-fieldset-element">fieldset</a></code> could read and fill one section of a form. That needs a rule for names
 such as <code>address[city]</code>: whether the object starts at <code>address</code> or at <code>city</code>.</p>
@@ -2842,10 +2888,17 @@ unchecked checkboxes are already lost, and it has no form to fill.</p>
 listens for them, such as a running total, stays in step. But a listener that saves a draft on each
 <code>input</code> would save it again while restoring it, and setting <code>value</code> fires
 nothing.</p>
-   <h3 class="heading no-num settled" id="alt-disabled"><span class="content">Skipping disabled controls</span><a class="self-link" href="#alt-disabled"></a></h3>
-   <p><code>toObject()</code> leaves out disabled controls, so <code>fillFrom()</code> could too. But pages
-often disable a form while its data loads. The cost is that a disabled checkbox in a group is
-unchecked when the data, which came from <code>toObject()</code>, doesn’t list it.</p>
+   <h3 class="heading no-num settled" id="alt-disabled"><span class="content">Other rules for disabled controls</span><a class="self-link" href="#alt-disabled"></a></h3>
+   <dl>
+    <dt data-md>Never fill them
+    <dd data-md>
+     <p><code>toObject()</code> leaves them out, so <code>fillFrom()</code> could too. But pages often disable a form while its
+data loads.</p>
+    <dt data-md>Always fill them
+    <dd data-md>
+     <p>This is simpler, but when some of the controls with one name are disabled, an object from <code>toObject()</code>
+has no values for those. They would take the values of the controls after them.</p>
+   </dl>
    <h2 class="heading no-num settled" id="earlier-work"><span class="content">Earlier work</span><a class="self-link" href="#earlier-work"></a></h2>
    <p><em>This section is non-normative.</em></p>
    <ul>
@@ -2881,8 +2934,10 @@ Until this is settled, a script can add the empty groups itself, as <a href="#ex
 form.fillFrom({ tags: [], ...draft });
 </pre>
    </div>
-   <p class="issue" id="issue-fbc86a9f"><a class="self-link" href="#issue-fbc86a9f"></a> <strong>Arrays built in two ways.</strong> With both <code>a[0]</code> and <code>a</code> as names, the
-object has one array for the two, and filling gives its first item to both controls. Is it worth a rule?</p>
+   <p class="issue" id="issue-3188caa1"><a class="self-link" href="#issue-3188caa1"></a> <strong>Names that build one value in two ways.</strong> Some mixes of names can be read, but not filled
+back. With both <code>a[0]</code> and <code>a</code> as names, the object has one array for the two, and filling gives its first item to
+both controls. With two controls named <code>a</code> and one named <code>a[b]</code>, the object is
+<code>{"a": {"0": …, "1": …, "b": …}}</code>, and filling finds no value for <code>a</code>. Are these worth a rule?</p>
   </main>
   <div data-fill-with="conformance">
    <h2 class="heading no-num no-ref settled" id="conformance"><span class="content">
@@ -3058,6 +3113,7 @@ object has one array for the two, and filling gives its first item to both contr
    <li><a href="#dom-htmlformelement-fillfrom">fillFrom(data)</a><span>, in § 4.1</span>
    <li><a href="#look-up-a-path">look up a path</a><span>, in § 4.1</span>
    <li><a href="#path-of-a-name">path of a name</a><span>, in § 3.1</span>
+   <li><a href="#placeholder-control">placeholder control</a><span>, in § 4.1</span>
    <li><a href="#set-the-value-of-a-control">set the value of a control</a><span>, in § 4.2</span>
    <li><a href="#take">take</a><span>, in § 4.2</span>
    <li><a href="#take">taken</a><span>, in § 4.2</span>
@@ -3101,9 +3157,11 @@ object has one array for the two, and filling gives its first item to both contr
      <li><span class="dfn-paneled" id="dfc2dd10">checked</span>
      <li><span class="dfn-paneled" id="0a5b6d6a">checkedness</span>
      <li><span class="dfn-paneled" id="0f7b890e">constructing the entry list</span>
+     <li><span class="dfn-paneled" id="29312c18">disabled</span>
      <li><span class="dfn-paneled" id="5b914404">fieldset</span>
      <li><span class="dfn-paneled" id="946a9318">form</span>
-     <li><span class="dfn-paneled" id="1417e720">form owner</span>
+     <li><span class="dfn-paneled" id="917cf127">form owner</span>
+     <li><span class="dfn-paneled" id="856d9692">form-associated custom element</span>
      <li><span class="dfn-paneled" id="47593c13">formdata</span>
      <li><span class="dfn-paneled" id="d7d642a2">input</span>
      <li><span class="dfn-paneled" id="f7f2dc3c">list of options</span>
@@ -3116,6 +3174,7 @@ object has one array for the two, and filling gives its first item to both contr
      <li><span class="dfn-paneled" id="1c9f7020">reset()</span>
      <li><span class="dfn-paneled" id="85188fb3">select</span>
      <li><span class="dfn-paneled" id="cd8eeff2">selected</span>
+     <li><span class="dfn-paneled" id="9c8bd3bd">selected files</span>
      <li><span class="dfn-paneled" id="72cc882c">submit()</span>
      <li><span class="dfn-paneled" id="b009f57d">submittable element</span>
      <li><span class="dfn-paneled" id="fc736137">textarea</span>
@@ -3228,8 +3287,10 @@ The other choice is for <code>toObject()</code> to include the name, as <code>[]
 <code>[]</code> and for <code><a data-link-type="element-sub" href="https://html.spec.whatwg.org/multipage/form-elements.html#attr-select-multiple">multiple</a></code> selects, and <code>null</code> for the rest. A draft
 would then restore exactly, but the object would no longer match what the form submits as JSON.
 Until this is settled, a script can add the empty groups itself, as <a href="#example-nothing-chosen">this example</a> shows. <a class="issue-return" href="#issue-732d74b3" title="Jump to section">↵</a></div>
-   <div class="issue"> <strong>Arrays built in two ways.</strong> With both <code>a[0]</code> and <code>a</code> as names, the
-object has one array for the two, and filling gives its first item to both controls. Is it worth a rule? <a class="issue-return" href="#issue-fbc86a9f" title="Jump to section">↵</a></div>
+   <div class="issue"> <strong>Names that build one value in two ways.</strong> Some mixes of names can be read, but not filled
+back. With both <code>a[0]</code> and <code>a</code> as names, the object has one array for the two, and filling gives its first item to
+both controls. With two controls named <code>a</code> and one named <code>a[b]</code>, the object is
+<code>{"a": {"0": …, "1": …, "b": …}}</code>, and filling finds no value for <code>a</code>. Are these worth a rule? <a class="issue-return" href="#issue-3188caa1" title="Jump to section">↵</a></div>
   </div>
 <script>/* Boilerplate: script-dom-helper */
 "use strict";
@@ -3437,7 +3498,6 @@ let dfnPanelData = {
 "0e6b2056": {"dfnID":"0e6b2056","dfnText":"set","external":true,"refSections":[{"refs":[{"id":"ref-for-map-set"}],"title":"4.1. The fillFrom() method"}],"url":"https://infra.spec.whatwg.org/#map-set"},
 "0f7b890e": {"dfnID":"0f7b890e","dfnText":"constructing the entry list","external":true,"refSections":[{"refs":[{"id":"ref-for-constructing-the-form-data-set"}],"title":"3.1. The toObject() method"}],"url":"https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#constructing-the-form-data-set"},
 "1243a891": {"dfnID":"1243a891","dfnText":"exist","external":true,"refSections":[{"refs":[{"id":"ref-for-map-exists"}],"title":"4.1. The fillFrom() method"}],"url":"https://infra.spec.whatwg.org/#map-exists"},
-"1417e720": {"dfnID":"1417e720","dfnText":"form owner","external":true,"refSections":[{"refs":[{"id":"ref-for-form-owner"}],"title":"4.1. The fillFrom() method"}],"url":"https://html.spec.whatwg.org/multipage/forms.html#form-owner"},
 "16d07e10": {"dfnID":"16d07e10","dfnText":"for each (for list)","external":true,"refSections":[{"refs":[{"id":"ref-for-list-iterate"}],"title":"3.1. The toObject() method"},{"refs":[{"id":"ref-for-list-iterate①"},{"id":"ref-for-list-iterate②"},{"id":"ref-for-list-iterate③"}],"title":"4.1. The fillFrom() method"},{"refs":[{"id":"ref-for-list-iterate④"},{"id":"ref-for-list-iterate⑤"},{"id":"ref-for-list-iterate⑥"}],"title":"4.2. Filling the controls that share a name"}],"url":"https://infra.spec.whatwg.org/#list-iterate"},
 "18c65a7a": {"dfnID":"18c65a7a","dfnText":"HTMLFormElement","external":true,"refSections":[{"refs":[{"id":"ref-for-htmlformelement"}],"title":"2. The methods"}],"url":"https://html.spec.whatwg.org/multipage/forms.html#htmlformelement"},
 "192e00bf": {"dfnID":"192e00bf","dfnText":"Get","external":true,"refSections":[{"refs":[{"id":"ref-for-sec-get-o-p"},{"id":"ref-for-sec-get-o-p①"},{"id":"ref-for-sec-get-o-p②"}],"title":"4.1. The fillFrom() method"}],"url":"https://tc39.es/ecma262/#sec-get-o-p"},
@@ -3446,6 +3506,7 @@ let dfnPanelData = {
 "25538777": {"dfnID":"25538777","dfnText":"tree order","external":true,"refSections":[{"refs":[{"id":"ref-for-concept-tree-order"}],"title":"4.1. The fillFrom() method"}],"url":"https://dom.spec.whatwg.org/#concept-tree-order"},
 "2587a818": {"dfnID":"2587a818","dfnText":"valid floating-point number","external":true,"refSections":[{"refs":[{"id":"ref-for-valid-floating-point-number"}],"title":"4.2. Filling the controls that share a name"}],"url":"https://html.spec.whatwg.org/multipage/common-microsyntaxes.html#valid-floating-point-number"},
 "28728f58": {"dfnID":"28728f58","dfnText":"JSON value","external":true,"refSections":[{"refs":[{"id":"ref-for-entry-json-value"}],"title":"3.1. The toObject() method"}],"url":"https://arronei.github.io/HTML-Additions/json-enctype/spec/#entry-json-value"},
+"29312c18": {"dfnID":"29312c18","dfnText":"disabled","external":true,"refSections":[{"refs":[{"id":"ref-for-concept-fe-disabled"}],"title":"4.2. Filling the controls that share a name"}],"url":"https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#concept-fe-disabled"},
 "295b39b9": {"dfnID":"295b39b9","dfnText":"ArrayCreate","external":true,"refSections":[{"refs":[{"id":"ref-for-sec-arraycreate"}],"title":"3.1. The toObject() method"}],"url":"https://tc39.es/ecma262/#sec-arraycreate"},
 "2b619939": {"dfnID":"2b619939","dfnText":"change","external":true,"refSections":[{"refs":[{"id":"ref-for-event-change"}],"title":"4.3. What filling leaves alone"},{"refs":[{"id":"ref-for-event-change①"}],"title":"5. Interaction with other features"},{"refs":[{"id":"ref-for-event-change②"}],"title":"Firing events when filling"}],"url":"https://html.spec.whatwg.org/multipage/indices.html#event-change"},
 "37df405c": {"dfnID":"37df405c","dfnText":"value (for option)","external":true,"refSections":[{"refs":[{"id":"ref-for-concept-option-value"},{"id":"ref-for-concept-option-value①"}],"title":"4.2. Filling the controls that share a name"}],"url":"https://html.spec.whatwg.org/multipage/form-elements.html#concept-option-value"},
@@ -3462,21 +3523,24 @@ let dfnPanelData = {
 "616bb7d2": {"dfnID":"616bb7d2","dfnText":"value (for HTMLSelectElement)","external":true,"refSections":[{"refs":[{"id":"ref-for-dom-select-value"}],"title":"4.2. Filling the controls that share a name"}],"url":"https://html.spec.whatwg.org/multipage/form-elements.html#dom-select-value"},
 "61cd38cd": {"dfnID":"61cd38cd","dfnText":"FormData","external":true,"refSections":[{"refs":[{"id":"ref-for-formdata"}],"title":"7. Security and privacy considerations"},{"refs":[{"id":"ref-for-formdata①"}],"title":"Filling from a URL"},{"refs":[{"id":"ref-for-formdata②"},{"id":"ref-for-formdata③"}],"title":"Other places for the methods"},{"refs":[{"id":"ref-for-formdata④"},{"id":"ref-for-formdata⑤"}],"title":"Earlier work"}],"url":"https://xhr.spec.whatwg.org/#formdata"},
 "649608b9": {"dfnID":"649608b9","dfnText":"list","external":true,"refSections":[{"refs":[{"id":"ref-for-list"},{"id":"ref-for-list①"}],"title":"3.1. The toObject() method"},{"refs":[{"id":"ref-for-list②"},{"id":"ref-for-list③"},{"id":"ref-for-list④"},{"id":"ref-for-list⑤"},{"id":"ref-for-list⑥"}],"title":"4.1. The fillFrom() method"},{"refs":[{"id":"ref-for-list⑦"},{"id":"ref-for-list⑧"},{"id":"ref-for-list⑨"},{"id":"ref-for-list①⓪"}],"title":"4.2. Filling the controls that share a name"}],"url":"https://infra.spec.whatwg.org/#list"},
-"66aee777": {"dfnID":"66aee777","dfnText":"type","external":true,"refSections":[{"refs":[{"id":"ref-for-attr-input-type"}],"title":"4.1. The fillFrom() method"},{"refs":[{"id":"ref-for-attr-input-type①"},{"id":"ref-for-attr-input-type②"},{"id":"ref-for-attr-input-type③"},{"id":"ref-for-attr-input-type④"},{"id":"ref-for-attr-input-type⑤"}],"title":"4.2. Filling the controls that share a name"}],"url":"https://html.spec.whatwg.org/multipage/input.html#attr-input-type"},
+"66aee777": {"dfnID":"66aee777","dfnText":"type","external":true,"refSections":[{"refs":[{"id":"ref-for-attr-input-type"},{"id":"ref-for-attr-input-type①"}],"title":"4.1. The fillFrom() method"},{"refs":[{"id":"ref-for-attr-input-type②"},{"id":"ref-for-attr-input-type③"},{"id":"ref-for-attr-input-type④"},{"id":"ref-for-attr-input-type⑤"},{"id":"ref-for-attr-input-type⑥"}],"title":"4.2. Filling the controls that share a name"}],"url":"https://html.spec.whatwg.org/multipage/input.html#attr-input-type"},
 "6b815fdd": {"dfnID":"6b815fdd","dfnText":"is empty","external":true,"refSections":[{"refs":[{"id":"ref-for-list-is-empty"},{"id":"ref-for-list-is-empty①"},{"id":"ref-for-list-is-empty②"},{"id":"ref-for-list-is-empty③"}],"title":"4.2. Filling the controls that share a name"}],"url":"https://infra.spec.whatwg.org/#list-is-empty"},
-"6dea3465": {"dfnID":"6dea3465","dfnText":"name (for button)","external":true,"refSections":[{"refs":[{"id":"ref-for-attr-fe-name"}],"title":"4.1. The fillFrom() method"}],"url":"https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#attr-fe-name"},
+"6dea3465": {"dfnID":"6dea3465","dfnText":"name (for button)","external":true,"refSections":[{"refs":[{"id":"ref-for-attr-fe-name"}],"title":"4.1. The fillFrom() method"},{"refs":[{"id":"ref-for-attr-fe-name①"}],"title":"4.2. Filling the controls that share a name"}],"url":"https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#attr-fe-name"},
 "70a0054f": {"dfnID":"70a0054f","dfnText":"radio button group","external":true,"refSections":[{"refs":[{"id":"ref-for-radio-button-group"}],"title":"4.2. Filling the controls that share a name"}],"url":"https://html.spec.whatwg.org/multipage/input.html#radio-button-group"},
 "72cc882c": {"dfnID":"72cc882c","dfnText":"submit()","external":true,"refSections":[{"refs":[{"id":"ref-for-dom-form-submit"}],"title":"2. The methods"}],"url":"https://html.spec.whatwg.org/multipage/forms.html#dom-form-submit"},
 "7467326e": {"dfnID":"7467326e","dfnText":"empty","external":true,"refSections":[{"refs":[{"id":"ref-for-empty"}],"title":"3.1. The toObject() method"}],"url":"https://arronei.github.io/HTML-Additions/json-enctype/spec/#empty"},
 "797018a7": {"dfnID":"797018a7","dfnText":"InvalidStateError","external":true,"refSections":[{"refs":[{"id":"ref-for-invalidstateerror"}],"title":"3.1. The toObject() method"}],"url":"https://webidl.spec.whatwg.org/#invalidstateerror"},
 "84b454ff": {"dfnID":"84b454ff","dfnText":"ordered map","external":true,"refSections":[{"refs":[{"id":"ref-for-ordered-map"},{"id":"ref-for-ordered-map①"}],"title":"3.1. The toObject() method"},{"refs":[{"id":"ref-for-ordered-map②"}],"title":"4.1. The fillFrom() method"}],"url":"https://infra.spec.whatwg.org/#ordered-map"},
-"85188fb3": {"dfnID":"85188fb3","dfnText":"select","external":true,"refSections":[{"refs":[{"id":"ref-for-the-select-element"}],"title":"1. Introduction"},{"refs":[{"id":"ref-for-the-select-element①"}],"title":"3.2. What each control gives"},{"refs":[{"id":"ref-for-the-select-element②"}],"title":"4.1. The fillFrom() method"},{"refs":[{"id":"ref-for-the-select-element③"}],"title":"4.2. Filling the controls that share a name"}],"url":"https://html.spec.whatwg.org/multipage/form-elements.html#the-select-element"},
+"85188fb3": {"dfnID":"85188fb3","dfnText":"select","external":true,"refSections":[{"refs":[{"id":"ref-for-the-select-element"}],"title":"1. Introduction"},{"refs":[{"id":"ref-for-the-select-element①"}],"title":"3.2. What each control gives"},{"refs":[{"id":"ref-for-the-select-element②"}],"title":"4.1. The fillFrom() method"},{"refs":[{"id":"ref-for-the-select-element③"},{"id":"ref-for-the-select-element④"}],"title":"4.2. Filling the controls that share a name"}],"url":"https://html.spec.whatwg.org/multipage/form-elements.html#the-select-element"},
+"856d9692": {"dfnID":"856d9692","dfnText":"form-associated custom element","external":true,"refSections":[{"refs":[{"id":"ref-for-form-associated-custom-element"},{"id":"ref-for-form-associated-custom-element①"}],"title":"4.1. The fillFrom() method"}],"url":"https://html.spec.whatwg.org/multipage/custom-elements.html#form-associated-custom-element"},
 "87155156": {"dfnID":"87155156","dfnText":"OrdinaryObjectCreate","external":true,"refSections":[{"refs":[{"id":"ref-for-sec-ordinaryobjectcreate"}],"title":"3.1. The toObject() method"}],"url":"https://tc39.es/ecma262/#sec-ordinaryobjectcreate"},
 "8d2fa7ce": {"dfnID":"8d2fa7ce","dfnText":"parse a JSON path","external":true,"refSections":[{"refs":[{"id":"ref-for-parse-a-json-path"}],"title":"3.1. The toObject() method"}],"url":"https://arronei.github.io/HTML-Additions/json-enctype/spec/#parse-a-json-path"},
 "8f3fa597": {"dfnID":"8f3fa597","dfnText":"IsArray","external":true,"refSections":[{"refs":[{"id":"ref-for-sec-isarray"},{"id":"ref-for-sec-isarray①"},{"id":"ref-for-sec-isarray②"}],"title":"4.1. The fillFrom() method"}],"url":"https://tc39.es/ecma262/#sec-isarray"},
+"917cf127": {"dfnID":"917cf127","dfnText":"form owner","external":true,"refSections":[{"refs":[{"id":"ref-for-form-owner"}],"title":"4.1. The fillFrom() method"}],"url":"https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#form-owner"},
 "946a9318": {"dfnID":"946a9318","dfnText":"form","external":true,"refSections":[{"refs":[{"id":"ref-for-the-form-element"}],"title":"Unnumbered Section"}],"url":"https://html.spec.whatwg.org/multipage/forms.html#the-form-element"},
 "983ee83d": {"dfnID":"983ee83d","dfnText":"%Object.prototype%","external":true,"refSections":[{"refs":[{"id":"ref-for-sec-properties-of-the-object-prototype-object"}],"title":"3.1. The toObject() method"}],"url":"https://tc39.es/ecma262/#sec-properties-of-the-object-prototype-object"},
-"99c988d6": {"dfnID":"99c988d6","dfnText":"remove","external":true,"refSections":[{"refs":[{"id":"ref-for-list-remove"},{"id":"ref-for-list-remove①"}],"title":"4.2. Filling the controls that share a name"}],"url":"https://infra.spec.whatwg.org/#list-remove"},
+"99c988d6": {"dfnID":"99c988d6","dfnText":"remove","external":true,"refSections":[{"refs":[{"id":"ref-for-list-remove"},{"id":"ref-for-list-remove①"},{"id":"ref-for-list-remove②"},{"id":"ref-for-list-remove③"},{"id":"ref-for-list-remove④"}],"title":"4.2. Filling the controls that share a name"}],"url":"https://infra.spec.whatwg.org/#list-remove"},
+"9c8bd3bd": {"dfnID":"9c8bd3bd","dfnText":"selected files","external":true,"refSections":[{"refs":[{"id":"ref-for-concept-input-type-file-selected"}],"title":"4.2. Filling the controls that share a name"}],"url":"https://html.spec.whatwg.org/multipage/input.html#concept-input-type-file-selected"},
 "a3f2d95b": {"dfnID":"a3f2d95b","dfnText":"set a JSON value","external":true,"refSections":[{"refs":[{"id":"ref-for-set-a-json-value"}],"title":"3.1. The toObject() method"}],"url":"https://arronei.github.io/HTML-Additions/json-enctype/spec/#set-a-json-value"},
 "aa3312e8": {"dfnID":"aa3312e8","dfnText":"CreateDataPropertyOrThrow","external":true,"refSections":[{"refs":[{"id":"ref-for-sec-createdatapropertyorthrow"},{"id":"ref-for-sec-createdatapropertyorthrow①"}],"title":"3.1. The toObject() method"}],"url":"https://tc39.es/ecma262/#sec-createdatapropertyorthrow"},
 "adfe3014": {"dfnID":"adfe3014","dfnText":"URLSearchParams","external":true,"refSections":[{"refs":[{"id":"ref-for-urlsearchparams"}],"title":"Filling from a URL"}],"url":"https://url.spec.whatwg.org/#urlsearchparams"},
@@ -3493,7 +3557,7 @@ let dfnPanelData = {
 "control-string": {"dfnID":"control-string","dfnText":"control string","external":false,"refSections":[{"refs":[{"id":"ref-for-control-string"},{"id":"ref-for-control-string①"},{"id":"ref-for-control-string②"}],"title":"4.2. Filling the controls that share a name"}],"url":"#control-string"},
 "convert-a-form-value-to-javascript": {"dfnID":"convert-a-form-value-to-javascript","dfnText":"convert a form value to JavaScript","external":false,"refSections":[{"refs":[{"id":"ref-for-convert-a-form-value-to-javascript"},{"id":"ref-for-convert-a-form-value-to-javascript①"},{"id":"ref-for-convert-a-form-value-to-javascript②"}],"title":"3.1. The toObject() method"}],"url":"#convert-a-form-value-to-javascript"},
 "d6b2e163": {"dfnID":"d6b2e163","dfnText":"LengthOfArrayLike","external":true,"refSections":[{"refs":[{"id":"ref-for-sec-lengthofarraylike"}],"title":"4.1. The fillFrom() method"}],"url":"https://tc39.es/ecma262/#sec-lengthofarraylike"},
-"d7d642a2": {"dfnID":"d7d642a2","dfnText":"input","external":true,"refSections":[{"refs":[{"id":"ref-for-the-input-element"}],"title":"4.1. The fillFrom() method"},{"refs":[{"id":"ref-for-the-input-element①"},{"id":"ref-for-the-input-element②"},{"id":"ref-for-the-input-element③"},{"id":"ref-for-the-input-element④"},{"id":"ref-for-the-input-element⑤"}],"title":"4.2. Filling the controls that share a name"}],"url":"https://html.spec.whatwg.org/multipage/input.html#the-input-element"},
+"d7d642a2": {"dfnID":"d7d642a2","dfnText":"input","external":true,"refSections":[{"refs":[{"id":"ref-for-the-input-element"},{"id":"ref-for-the-input-element①"}],"title":"4.1. The fillFrom() method"},{"refs":[{"id":"ref-for-the-input-element②"},{"id":"ref-for-the-input-element③"},{"id":"ref-for-the-input-element④"},{"id":"ref-for-the-input-element⑤"},{"id":"ref-for-the-input-element⑥"},{"id":"ref-for-the-input-element⑦"}],"title":"4.2. Filling the controls that share a name"}],"url":"https://html.spec.whatwg.org/multipage/input.html#the-input-element"},
 "da4d2c3b": {"dfnID":"da4d2c3b","dfnText":"user validity","external":true,"refSections":[{"refs":[{"id":"ref-for-user-validity"}],"title":"4.3. What filling leaves alone"}],"url":"https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#user-validity"},
 "dca2de17": {"dfnID":"dca2de17","dfnText":"DOMException","external":true,"refSections":[{"refs":[{"id":"ref-for-idl-DOMException"}],"title":"3.1. The toObject() method"}],"url":"https://webidl.spec.whatwg.org/#idl-DOMException"},
 "dfc2dd10": {"dfnID":"dfc2dd10","dfnText":"checked","external":true,"refSections":[{"refs":[{"id":"ref-for-dom-input-checked"}],"title":"4.2. Filling the controls that share a name"}],"url":"https://html.spec.whatwg.org/multipage/input.html#dom-input-checked"},
@@ -3508,11 +3572,12 @@ let dfnPanelData = {
 "fae5b8b8": {"dfnID":"fae5b8b8","dfnText":"name (for entry)","external":true,"refSections":[{"refs":[{"id":"ref-for-form-entry-name"}],"title":"3.1. The toObject() method"}],"url":"https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#form-entry-name"},
 "fc736137": {"dfnID":"fc736137","dfnText":"textarea","external":true,"refSections":[{"refs":[{"id":"ref-for-the-textarea-element"}],"title":"3.2. What each control gives"},{"refs":[{"id":"ref-for-the-textarea-element①"}],"title":"4.1. The fillFrom() method"}],"url":"https://html.spec.whatwg.org/multipage/form-elements.html#the-textarea-element"},
 "fce02226": {"dfnID":"fce02226","dfnText":"key","external":true,"refSections":[{"refs":[{"id":"ref-for-path-step-key"}],"title":"3.1. The toObject() method"},{"refs":[{"id":"ref-for-path-step-key①"},{"id":"ref-for-path-step-key②"}],"title":"4.1. The fillFrom() method"}],"url":"https://arronei.github.io/HTML-Additions/json-enctype/spec/#path-step-key"},
-"fd7a9317": {"dfnID":"fd7a9317","dfnText":"value (for input)","external":true,"refSections":[{"refs":[{"id":"ref-for-attr-input-value"},{"id":"ref-for-attr-input-value①"}],"title":"3.2. What each control gives"},{"refs":[{"id":"ref-for-attr-input-value②"}],"title":"4.2. Filling the controls that share a name"}],"url":"https://html.spec.whatwg.org/multipage/input.html#attr-input-value"},
+"fd7a9317": {"dfnID":"fd7a9317","dfnText":"value (for input)","external":true,"refSections":[{"refs":[{"id":"ref-for-attr-input-value"}],"title":"3.1. The toObject() method"},{"refs":[{"id":"ref-for-attr-input-value①"},{"id":"ref-for-attr-input-value②"}],"title":"3.2. What each control gives"},{"refs":[{"id":"ref-for-attr-input-value③"},{"id":"ref-for-attr-input-value④"}],"title":"4.2. Filling the controls that share a name"}],"url":"https://html.spec.whatwg.org/multipage/input.html#attr-input-value"},
 "fill-a-group": {"dfnID":"fill-a-group","dfnText":"fill a group","external":false,"refSections":[{"refs":[{"id":"ref-for-fill-a-group"}],"title":"4.1. The fillFrom() method"}],"url":"#fill-a-group"},
-"fillable": {"dfnID":"fillable","dfnText":"fillable","external":false,"refSections":[{"refs":[{"id":"ref-for-fillable"}],"title":"4.1. The fillFrom() method"}],"url":"#fillable"},
+"fillable": {"dfnID":"fillable","dfnText":"fillable","external":false,"refSections":[{"refs":[{"id":"ref-for-fillable"}],"title":"4.1. The fillFrom() method"},{"refs":[{"id":"ref-for-fillable①"}],"title":"4.2. Filling the controls that share a name"}],"url":"#fillable"},
 "look-up-a-path": {"dfnID":"look-up-a-path","dfnText":"look up a path","external":false,"refSections":[{"refs":[{"id":"ref-for-look-up-a-path"}],"title":"4.1. The fillFrom() method"}],"url":"#look-up-a-path"},
 "path-of-a-name": {"dfnID":"path-of-a-name","dfnText":"path of a name","external":false,"refSections":[{"refs":[{"id":"ref-for-path-of-a-name"}],"title":"3.1. The toObject() method"},{"refs":[{"id":"ref-for-path-of-a-name①"}],"title":"4.1. The fillFrom() method"}],"url":"#path-of-a-name"},
+"placeholder-control": {"dfnID":"placeholder-control","dfnText":"placeholder control","external":false,"refSections":[{"refs":[{"id":"ref-for-placeholder-control"}],"title":"4.2. Filling the controls that share a name"}],"url":"#placeholder-control"},
 "set-the-value-of-a-control": {"dfnID":"set-the-value-of-a-control","dfnText":"set the value of a control","external":false,"refSections":[{"refs":[{"id":"ref-for-set-the-value-of-a-control"},{"id":"ref-for-set-the-value-of-a-control①"}],"title":"4.2. Filling the controls that share a name"}],"url":"#set-the-value-of-a-control"},
 "take": {"dfnID":"take","dfnText":"take","external":false,"refSections":[{"refs":[{"id":"ref-for-take"},{"id":"ref-for-take①"},{"id":"ref-for-take②"},{"id":"ref-for-take③"}],"title":"4.2. Filling the controls that share a name"}],"url":"#take"},
 };
@@ -4390,6 +4455,7 @@ let refsData = {
 "#fillable": {"displayText":"fillable","export":true,"for_":[],"level":"","normative":true,"shortname":"form-objects","spec":"form-objects","status":"local","text":"fillable","type":"dfn","url":"#fillable"},
 "#look-up-a-path": {"displayText":"look up a path","export":true,"for_":[],"level":"","normative":true,"shortname":"form-objects","spec":"form-objects","status":"local","text":"look up a path","type":"dfn","url":"#look-up-a-path"},
 "#path-of-a-name": {"displayText":"path of a name","export":true,"for_":[],"level":"","normative":true,"shortname":"form-objects","spec":"form-objects","status":"local","text":"path of a name","type":"dfn","url":"#path-of-a-name"},
+"#placeholder-control": {"displayText":"placeholder control","export":true,"for_":[],"level":"","normative":true,"shortname":"form-objects","spec":"form-objects","status":"local","text":"placeholder control","type":"dfn","url":"#placeholder-control"},
 "#set-the-value-of-a-control": {"displayText":"set the value of a control","export":true,"for_":[],"level":"","normative":true,"shortname":"form-objects","spec":"form-objects","status":"local","text":"set the value of a control","type":"dfn","url":"#set-the-value-of-a-control"},
 "#take": {"displayText":"taken","export":true,"for_":[],"level":"","normative":true,"shortname":"form-objects","spec":"form-objects","status":"local","text":"taken","type":"dfn","url":"#take"},
 "https://arronei.github.io/HTML-Additions/json-enctype/spec/#empty": {"displayText":"empty","export":true,"for_":[],"level":"","normative":true,"shortname":"json-enctype","spec":"json-enctype","status":"anchor-block","text":"empty","type":"dfn","url":"https://arronei.github.io/HTML-Additions/json-enctype/spec/#empty"},
@@ -4402,12 +4468,15 @@ let refsData = {
 "https://dom.spec.whatwg.org/#concept-tree-order": {"displayText":"tree order","export":true,"for_":[],"level":"1","normative":true,"shortname":"dom","spec":"dom","status":"current","text":"tree order","type":"dfn","url":"https://dom.spec.whatwg.org/#concept-tree-order"},
 "https://encoding.spec.whatwg.org/#utf-8": {"displayText":"UTF-8","export":true,"for_":[],"level":"1","normative":true,"shortname":"encoding","spec":"encoding","status":"current","text":"utf-8","type":"dfn","url":"https://encoding.spec.whatwg.org/#utf-8"},
 "https://html.spec.whatwg.org/multipage/common-microsyntaxes.html#valid-floating-point-number": {"displayText":"valid floating-point number","export":true,"for_":[],"level":"","normative":true,"shortname":"html","spec":"html","status":"anchor-block","text":"valid floating-point number","type":"dfn","url":"https://html.spec.whatwg.org/multipage/common-microsyntaxes.html#valid-floating-point-number"},
+"https://html.spec.whatwg.org/multipage/custom-elements.html#form-associated-custom-element": {"displayText":"form-associated custom element","export":true,"for_":[],"level":"","normative":true,"shortname":"html","spec":"html","status":"anchor-block","text":"form-associated custom element","type":"dfn","url":"https://html.spec.whatwg.org/multipage/custom-elements.html#form-associated-custom-element"},
 "https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#attr-fe-name": {"displayText":"name","export":true,"for_":["button","fieldset","input","output","select","textarea"],"level":"1","normative":true,"shortname":"html","spec":"html","status":"current","text":"name","type":"element-attr","url":"https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#attr-fe-name"},
 "https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#concept-fe-checked": {"displayText":"checkedness","export":true,"for_":[],"level":"","normative":true,"shortname":"html","spec":"html","status":"anchor-block","text":"checkedness","type":"dfn","url":"https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#concept-fe-checked"},
+"https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#concept-fe-disabled": {"displayText":"disabled","export":true,"for_":["form control"],"level":"","normative":true,"shortname":"html","spec":"html","status":"anchor-block","text":"disabled","type":"dfn","url":"https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#concept-fe-disabled"},
 "https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#concept-fe-value": {"displayText":"value","export":true,"for_":["form control"],"level":"","normative":true,"shortname":"html","spec":"html","status":"anchor-block","text":"value","type":"dfn","url":"https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#concept-fe-value"},
 "https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#constructing-the-form-data-set": {"displayText":"constructing the entry list","export":true,"for_":[],"level":"","normative":true,"shortname":"html","spec":"html","status":"anchor-block","text":"constructing the entry list","type":"dfn","url":"https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#constructing-the-form-data-set"},
 "https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#form-entry-name": {"displayText":"name","export":true,"for_":["entry"],"level":"","normative":true,"shortname":"html","spec":"html","status":"anchor-block","text":"name","type":"dfn","url":"https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#form-entry-name"},
 "https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#form-entry-value": {"displayText":"value","export":true,"for_":["entry"],"level":"","normative":true,"shortname":"html","spec":"html","status":"anchor-block","text":"value","type":"dfn","url":"https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#form-entry-value"},
+"https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#form-owner": {"displayText":"form owner","export":true,"for_":[],"level":"","normative":true,"shortname":"html","spec":"html","status":"anchor-block","text":"form owner","type":"dfn","url":"https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#form-owner"},
 "https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#user-validity": {"displayText":"user validity","export":true,"for_":[],"level":"","normative":true,"shortname":"html","spec":"html","status":"anchor-block","text":"user validity","type":"dfn","url":"https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#user-validity"},
 "https://html.spec.whatwg.org/multipage/form-elements.html#attr-select-multiple": {"displayText":"multiple","export":true,"for_":["select"],"level":"1","normative":true,"shortname":"html","spec":"html","status":"current","text":"multiple","type":"element-attr","url":"https://html.spec.whatwg.org/multipage/form-elements.html#attr-select-multiple"},
 "https://html.spec.whatwg.org/multipage/form-elements.html#concept-option-value": {"displayText":"value","export":true,"for_":["option"],"level":"","normative":true,"shortname":"html","spec":"html","status":"anchor-block","text":"value","type":"dfn","url":"https://html.spec.whatwg.org/multipage/form-elements.html#concept-option-value"},
@@ -4421,13 +4490,13 @@ let refsData = {
 "https://html.spec.whatwg.org/multipage/forms.html#category-submit": {"displayText":"submittable element","export":true,"for_":[],"level":"","normative":true,"shortname":"html","spec":"html","status":"anchor-block","text":"submittable element","type":"dfn","url":"https://html.spec.whatwg.org/multipage/forms.html#category-submit"},
 "https://html.spec.whatwg.org/multipage/forms.html#dom-form-reset": {"displayText":"reset()","export":true,"for_":["HTMLFormElement"],"level":"1","normative":true,"shortname":"html","spec":"html","status":"current","text":"reset()","type":"method","url":"https://html.spec.whatwg.org/multipage/forms.html#dom-form-reset"},
 "https://html.spec.whatwg.org/multipage/forms.html#dom-form-submit": {"displayText":"submit()","export":true,"for_":["HTMLFormElement"],"level":"1","normative":true,"shortname":"html","spec":"html","status":"current","text":"submit()","type":"method","url":"https://html.spec.whatwg.org/multipage/forms.html#dom-form-submit"},
-"https://html.spec.whatwg.org/multipage/forms.html#form-owner": {"displayText":"form owner","export":true,"for_":[],"level":"","normative":true,"shortname":"html","spec":"html","status":"anchor-block","text":"form owner","type":"dfn","url":"https://html.spec.whatwg.org/multipage/forms.html#form-owner"},
 "https://html.spec.whatwg.org/multipage/forms.html#htmlformelement": {"displayText":"HTMLFormElement","export":true,"for_":[],"level":"1","normative":true,"shortname":"html","spec":"html","status":"current","text":"HTMLFormElement","type":"interface","url":"https://html.spec.whatwg.org/multipage/forms.html#htmlformelement"},
 "https://html.spec.whatwg.org/multipage/forms.html#the-form-element": {"displayText":"form","export":true,"for_":[],"level":"1","normative":true,"shortname":"html","spec":"html","status":"current","text":"form","type":"element","url":"https://html.spec.whatwg.org/multipage/forms.html#the-form-element"},
 "https://html.spec.whatwg.org/multipage/indices.html#event-change": {"displayText":"change","export":true,"for_":["HTMLElement"],"level":"1","normative":true,"shortname":"html","spec":"html","status":"current","text":"change","type":"event","url":"https://html.spec.whatwg.org/multipage/indices.html#event-change"},
 "https://html.spec.whatwg.org/multipage/indices.html#event-formdata": {"displayText":"formdata","export":true,"for_":["HTMLElement"],"level":"1","normative":true,"shortname":"html","spec":"html","status":"current","text":"formdata","type":"event","url":"https://html.spec.whatwg.org/multipage/indices.html#event-formdata"},
 "https://html.spec.whatwg.org/multipage/input.html#attr-input-type": {"displayText":"type","export":true,"for_":["input"],"level":"1","normative":true,"shortname":"html","spec":"html","status":"current","text":"type","type":"element-attr","url":"https://html.spec.whatwg.org/multipage/input.html#attr-input-type"},
 "https://html.spec.whatwg.org/multipage/input.html#attr-input-value": {"displayText":"value","export":true,"for_":["input"],"level":"1","normative":true,"shortname":"html","spec":"html","status":"current","text":"value","type":"element-attr","url":"https://html.spec.whatwg.org/multipage/input.html#attr-input-value"},
+"https://html.spec.whatwg.org/multipage/input.html#concept-input-type-file-selected": {"displayText":"selected files","export":true,"for_":[],"level":"","normative":true,"shortname":"html","spec":"html","status":"anchor-block","text":"selected files","type":"dfn","url":"https://html.spec.whatwg.org/multipage/input.html#concept-input-type-file-selected"},
 "https://html.spec.whatwg.org/multipage/input.html#dom-input-checked": {"displayText":"checked","export":true,"for_":["HTMLInputElement"],"level":"1","normative":true,"shortname":"html","spec":"html","status":"current","text":"checked","type":"attribute","url":"https://html.spec.whatwg.org/multipage/input.html#dom-input-checked"},
 "https://html.spec.whatwg.org/multipage/input.html#radio-button-group": {"displayText":"radio button group","export":true,"for_":[],"level":"","normative":true,"shortname":"html","spec":"html","status":"anchor-block","text":"radio button group","type":"dfn","url":"https://html.spec.whatwg.org/multipage/input.html#radio-button-group"},
 "https://html.spec.whatwg.org/multipage/input.html#the-input-element": {"displayText":"input","export":true,"for_":[],"level":"1","normative":true,"shortname":"html","spec":"html","status":"current","text":"input","type":"element","url":"https://html.spec.whatwg.org/multipage/input.html#the-input-element"},

@@ -27,7 +27,7 @@ Open `test.html` in a browser, or run it headless from the repository's root:
 node tools/run-polyfill-tests.mjs form-objects
 ```
 
-The [conformance tests](../tests/) also run with the polyfill, and all of them pass:
+The [conformance tests](../tests/) also run with the polyfill, and 133 of the 134 subtests pass:
 
 ```sh
 node tools/run-tests.mjs --polyfill form-objects
@@ -41,23 +41,37 @@ node tools/run-tests.mjs --polyfill form-objects
 | 3.1 The `toObject()` method | `toObject`, `constructTheEntryList`, `expectedEntries`, `isNoFile`, `convertAFormValue` |
 | 3.1 Path of a name | `pathOf`, `parseAJSONPath` |
 | JSON Form Submission: set a JSON value | `setAJSONValue`, `List` |
-| 4.1 The `fillFrom()` method | `fillFrom`, `kindOf`, `lookUpAPath` |
-| 4.2 Filling the controls that share a name | `fillAGroup`, `toControlValue`, `canHold` |
+| 4.1 The `fillFrom()` method | `fillFrom`, `lookUpAPath` |
+| 4.2 Filling the controls that share a name | `fillAGroup`, `kindOf`, `toControlValue`, `canHold` |
 
 ## Where the polyfill differs from the spec
 
 1. **JSON values** are worked out from the controls, because a `FormData` object has only strings and files. Each
    control's entries are found in the `FormData` by name and value. An entry that a `formdata` listener changed keeps
-   its string. If a listener replaces an entry with an equal one, the polyfill can't tell, and gives it the control's type.
+   its string. If a listener replaces an entry with an equal one, the polyfill gives it the control's type.
 2. **Unchecked checkboxes** with no `value` aren't in the `FormData` that a `formdata` listener sees. With the spec, the
-   listener sees an entry with an empty value for each.
-3. **Custom elements** can make any entries, so the polyfill takes those up to the next control's as theirs. An
-   unchecked checkbox right after a custom element can come later in the object than the spec says when a listener
-   also adds entries.
-4. **Large arrays**: more than a million gaps in a form's arrays throw a `RangeError`. The spec lets each browser choose
-   its limit.
-5. **Colors**: a string that `CSS.supports()` accepts is given to the color input. A browser whose color input doesn't
+   listener sees an entry with an empty value for each, and can delete or replace it. With the polyfill, the `false` stays,
+   and a value that the listener sets is added to it.
+3. **Custom elements** can make any entries, so the polyfill takes those up to the next control's as theirs. If a custom
+   element submits the same name and value as a control after it, the control's type can go to the wrong one, and an
+   unchecked checkbox after a custom element can come later in the object than it should.
+4. **Text that the browser rewrites** in the entry list, such as a `<textarea wrap="hard">` or half of a surrogate pair,
+   isn't matched to its control. The value is right, but an unchecked checkbox after it can come before it in
+   the object. A number input whose name has half of a surrogate pair gives a string.
+5. **Limits**: more than a million gaps in a form's arrays throw a `RangeError`, which the spec allows. A name with
+   thousands of nested keys can also throw one, which it doesn't.
+6. **Colors**: a string that `CSS.supports()` accepts is given to the color input. A browser whose color input doesn't
    take every CSS color turns the others black.
+7. **Page scripts** can get in the way: the polyfill reads and sets properties such as `value`, which a script can replace on an
+   element.
+
+## Expected failures in the conformance tests
+
+[expected-failures.json](expected-failures.json) lists one subtest that fails with the polyfill, a limit of script:
+
+| Test | Subtest | Difference |
+| --- | --- | --- |
+| to-object.html | toObject(): a formdata listener can delete or set the entry of an unchecked checkbox | 2 |
 
 ## Notes for browser engines
 

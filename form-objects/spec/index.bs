@@ -48,13 +48,15 @@ spec: html; urlPrefix: https://html.spec.whatwg.org/multipage/
             text: checkedness; url: #concept-fe-checked
             text: value; for: form control; url: #concept-fe-value
             text: user validity; url: #user-validity
+            text: form owner; url: #form-owner
+            text: disabled; for: form control; url: #concept-fe-disabled
     urlPrefix: forms.html
         type: dfn
             text: submittable element; url: #category-submit
-            text: form owner; url: #form-owner
     urlPrefix: input.html
         type: dfn
             text: radio button group; url: #radio-button-group
+            text: selected files; url: #concept-input-type-file-selected
             text: value sanitization algorithm; url: #value-sanitization-algorithm
     urlPrefix: form-elements.html
         type: dfn
@@ -63,6 +65,9 @@ spec: html; urlPrefix: https://html.spec.whatwg.org/multipage/
     urlPrefix: common-microsyntaxes.html
         type: dfn
             text: valid floating-point number; url: #valid-floating-point-number
+    urlPrefix: custom-elements.html
+        type: dfn
+            text: form-associated custom element; url: #form-associated-custom-element
 spec: json-enctype; urlPrefix: https://arronei.github.io/HTML-Additions/json-enctype/spec/
     type: dfn
         text: JSON value; for: entry; url: #entry-json-value
@@ -208,7 +213,7 @@ partial interface HTMLFormElement {
 
     1. Replace every [=empty=] item of every [=list=] in |result|, at any depth, with null.
 
-    1. Return the result of [=converting a form value to JavaScript=] given |result|.
+    1. Return ? the result of [=converting a form value to JavaScript=] given |result|.
 </div>
 
 <div algorithm>
@@ -225,8 +230,11 @@ partial interface HTMLFormElement {
 
         1. Let |object| be [=OrdinaryObjectCreate=]([=%Object.prototype%=]).
 
-        1. [=map/For each=] |key| → |item| of |value|, perform ! [=CreateDataPropertyOrThrow=](|object|,
-            |key|, the result of [=converting a form value to JavaScript=] given |item|).
+        1. [=map/For each=] |key| → |item| of |value|:
+
+            1. Let |converted| be ? the result of [=converting a form value to JavaScript=] given |item|.
+
+            1. Perform ! [=CreateDataPropertyOrThrow=](|object|, |key|, |converted|).
 
         1. Return |object|.
 
@@ -235,8 +243,12 @@ partial interface HTMLFormElement {
         1. Let |array| be ? [=ArrayCreate=](|value|'s [=list/size=]). The user agent may instead
             [=exception/throw=] a {{RangeError}} if the array is larger than it is able or willing to make.
 
-        1. For each index |i| of |value|, perform ! [=CreateDataPropertyOrThrow=](|array|, |i| as a string,
-            the result of [=converting a form value to JavaScript=] given |value|[|i|]).
+        1. For each index |i| of |value|:
+
+            1. Let |converted| be ? the result of [=converting a form value to JavaScript=] given
+                |value|[|i|].
+
+            1. Perform ! [=CreateDataPropertyOrThrow=](|array|, |i| as a string, |converted|).
 
         1. Return |array|.
 
@@ -247,7 +259,8 @@ The object is a copy. Changing it doesn't change the form, and it doesn't follow
 form. Reading doesn't validate the form.
 
 Note: As with <code>new FormData(form)</code>, a {{HTMLElement/formdata}} event fires at the form, so
-entries that a listener adds are in the object. Calling <code>toObject()</code> inside such a listener
+entries that a listener adds are in the object. Unlike there, the listener also sees an entry with an
+empty value for each unchecked checkbox that has no <{input/value}> attribute, as in a JSON submission. It can delete or replace it. Calling <code>toObject()</code> inside such a listener
 throws.
 
 <h3 id=values>What each control gives</h3>
@@ -262,11 +275,13 @@ throws.
         <tr><td>A checkbox with no <{input/value}> attribute<td><code>true</code> or <code>false</code>
         <tr><td>A checkbox with a <{input/value}> attribute<td>Its value when checked. Nothing when not.
         <tr><td>A group of radio buttons<td>The value of the checked one. Nothing when none is.
-        <tr><td><{select}><td>The value of each selected option. Nothing when none is.
+        <tr><td><{select}><td>The value of each selected option that isn't disabled. Nothing when there is none.
         <tr><td>File inputs<td>A {{File}} for each file, or <code>null</code> when none is chosen
         <tr><td>Other inputs, and <{textarea}><td>A string, also for dates and hidden inputs
+        <tr><td>A hidden input named <code>_charset_</code><td><code>"UTF-8"</code>
+        <tr><td>Text controls with a <code>dirname</code> attribute<td>Also <code>"ltr"</code> or <code>"rtl"</code>, under the name that it gives
         <tr><td>Form-associated custom elements<td>What they submit: strings and {{File}} objects
-        <tr><td>Buttons, disabled controls, and controls with no name<td>Nothing
+        <tr><td>Buttons, disabled controls, controls with no name, and controls inside a <code>datalist</code><td>Nothing
 </table>
 
 Two values with one name become an array. A name that ends in <code>[]</code> always gives an array when it
@@ -295,8 +310,8 @@ arrays.
 
     1. [=list/For each=] [=submittable element=] |control| whose [=form owner=] is [=this=], in [=tree order=]:
 
-        1. If |control| has no <{input/name}> attribute, or its value is the empty string, or
-            |control| is not [=fillable=], then [=iteration/continue=].
+        1. If |control| has no <{input/name}> attribute, or its value is the empty string, then
+            [=iteration/continue=].
 
         1. Let |path| be the [=path step/keys=] of the [=path of a name|path=] of |control|'s name.
 
@@ -315,16 +330,22 @@ arrays.
     1. [=list/For each=] (|controls|, |value|) of |work|, [=fill a group=] given |controls| and |value|.
 </div>
 
-An element is <dfn>fillable</dfn> if it is a <{textarea}> element, a <{select}> element, or an
-<{input}> element whose <{input/type}> attribute is not in the File Upload, Submit Button, Image Button,
-Reset Button, or Button state.
+An element is <dfn>fillable</dfn> if it is a <{textarea}> element, a <{select}> element, a
+[=form-associated custom element=], or an <{input}> element whose <{input/type}> attribute is not in
+the Submit Button, Image Button, Reset Button, or Button state.
+
+A [=fillable=] element is a <dfn>placeholder control</dfn> if it is a [=form-associated custom element=], or
+an <{input}> element whose <{input/type}> attribute is in the Hidden or File Upload state. Filling never
+changes it, but it takes its share of the values for its name, so that the controls after it get theirs.
 
 Note: All of the data is read before any control changes. If a getter in the data throws, the form
-is left as it was.
+is left as it was. If a getter changes the controls, what counts is their type and state after all of the data is
+read, and the names and the form that they had before.
 
 Note: Only controls whose name is in the data change. An empty object changes nothing, and
-properties that match no control are ignored. Disabled and read-only controls are filled, as they are
-when a script sets their value, so a form can be disabled while its data loads.
+properties that match no control are ignored. Read-only controls are filled. So are disabled ones, which
+lets a page disable a form while its data loads. But a disabled control gives nothing when the form is read,
+so when it shares a name with one that isn't disabled, the values belong to the other and it is left alone.
 
 <div algorithm>
     To <dfn>look up a path</dfn> given a JavaScript object |data| and a [=list=] of [=path step/keys=]
@@ -364,8 +385,8 @@ when a script sets their value, so a form can be disabled while its data loads.
     1. Return nothing.
 </div>
 
-Note: The empty key is where a value goes when its name is also the start of another name, such as
-<code>mix</code> beside <code>mix[a]</code>. Only own properties count, so a control named
+Note: The empty key is where a single value goes when its name is also the start of another name, such as
+<code>mix</code> beside <code>mix[a]</code>. Several values can end up elsewhere; see [[#open-issues]]. Only own properties count, so a control named
 <code>constructor</code> isn't filled from every object.
 
 <h3 id=filling-a-group>Filling the controls that share a name</h3>
@@ -382,6 +403,11 @@ item whose [=control string=] is that string. It succeeds if there is such an it
 <div algorithm>
     To <dfn>fill a group</dfn> given a [=list=] of elements |controls| and |value|:
 
+    1. [=list/Remove=] from |controls| every element that is not [=fillable=].
+
+    1. If any of |controls| is not [=form control/disabled=], then [=list/remove=] from |controls| every
+        element that is.
+
     1. Let |items| be a copy of |value| if it is a [=list=], an empty [=list=] if |value| is null,
         and « |value| » otherwise.
 
@@ -390,16 +416,20 @@ item whose [=control string=] is that string. It succeeds if there is such an it
     1. Let |radios| be the <{input}> elements in |controls| whose <{input/type}> attribute is in the Radio
         Button state.
 
-    1. For the first of |radios| whose value can be [=taken=] from |items|, if any, set its
+    1. For each set of |radios| that have the same <{input/name}> attribute value, in the order of their first
+        elements: for the first of the set whose value can be [=taken=] from |items|, if any, set its
         [=checkedness=] to true. If there is none and |clear| is true, then set the [=checkedness=] of each of
-        |radios| to false.
+        the set to false.
 
     1. Let |boxes| be the <{input}> elements in |controls| whose <{input/type}> attribute is in the
         Checkbox state and that have a <{input/value}> attribute.
 
-    1. If |value| is a Boolean, |boxes| is not [=list/is empty|empty=], and none of |boxes| has |value|'s [=control
-        string=] as its value, then set the [=checkedness=] of each of |boxes| to |value|, and empty
-        |items|.
+    1. Let |booleans| be the <{input}> elements in |controls| whose <{input/type}> attribute is in the
+        Checkbox state and that have no <{input/value}> attribute.
+
+    1. If |value| is a Boolean, |boxes| and |booleans| are not both [=list/is empty|empty=], and none of |boxes| has
+        |value|'s [=control string=] as its value, then set the [=checkedness=] of each of |boxes| and |booleans| to
+        |value|, empty |items|, and empty |booleans|.
 
     1. Otherwise, [=list/for each=] |box| of |boxes|, set |box|'s [=checkedness=] to true if its
         value can be [=taken=] from |items|, and false otherwise.
@@ -416,16 +446,17 @@ item whose [=control string=] is that string. It succeeds if there is such an it
         1. Otherwise, select the first <{option}> in its [=list of options=] whose [=option/value=]
             can be [=taken=] from |items|. If there is none, leave |select| as it is.
 
-    1. [=list/For each=] |control| of |controls| that the steps above didn't cover:
+    1. [=list/For each=] |control| of |controls| that is in |booleans|, or is neither a <{select}> element nor an
+        <{input}> element whose <{input/type}> attribute is in the Checkbox or Radio Button state:
+
+        1. If |control| is a [=placeholder control=], then [=list/remove=] the first item of |items|, if there is
+            one. If |control| is an <{input}> element with more than one of its [=selected files=], do so once
+            for each file. [=iteration/Continue=].
 
         1. Let |item| be the first item of |items|, [=list/removed=] from it, or null if |items|
             [=list/is empty=].
 
-        1. If |control| is an <{input}> element whose <{input/type}> attribute is in the Hidden
-            state, then [=iteration/continue=].
-
-        1. If |control| is an <{input}> element whose <{input/type}> attribute is in the Checkbox
-            state, then set its [=checkedness=] to |item| if |item| is a Boolean, and to false if
+        1. If |control| is in |booleans|, then set its [=checkedness=] to |item| if |item| is a Boolean, and to false if
             |item| is null. [=iteration/Continue=].
 
         1. If |item| is null, then [=set the value of a control=] given |control| and the empty string.
@@ -446,7 +477,8 @@ A control <dfn>can hold</dfn> a [=string=] unless the string is not empty, and t
     [=value sanitization algorithm=] accepts;
 * Date, Month, Week, Time, or Local Date and Time, and the [=value sanitization algorithm=] turns the string
     into the empty string;
-* Color, and the string can't be parsed as a CSS color.
+* Color, and the string can't be parsed as a CSS color. Keywords such as <code>inherit</code> aren't
+    colors.
 
 Note: Setting such a value from script would blank the control, or set it to a default. A mistake in the
 data doesn't erase what is in the form. A Range input still moves a number that is out of range to its
@@ -464,7 +496,8 @@ nearest end.
             <tr><td>Checkboxes "a", "b", and "c"<td><code>[]</code> or <code>null</code><td>None is checked
             <tr><td>One checkbox with <code>value="1"</code><td><code>true</code><td>Checked
             <tr><td>Radio buttons "a" and "b"<td><code>"b"</code><td>"b" is checked
-            <tr><td>Radio buttons "a" and "b"<td><code>"z"</code><td>No change
+            <tr><td>Radio buttons "a" and "b"<td><code>null</code> or <code>[]</code><td>None is checked
+            <tr><td>Radio buttons "a" and "b"<td><code>"z"</code> or <code>[null]</code>, which match no button<td>No change
             <tr><td>Three text inputs with one name<td><code>["x", "y"]</code><td>"x", "y", and empty
     </table>
 </div>
@@ -479,9 +512,10 @@ nearest end.
     <code>fillFrom()</code> doesn't change that. It ignores {{File}} objects too.
 * **Hidden inputs.** They often hold a security token or a version number that the page needs as
     it is. An old draft would put an old one back. A script can still set one itself.
-* **Buttons and custom elements.** See [[#later-custom-elements]].
-* **[=User validity=].** The user hasn't edited the controls, so <code>:user-invalid</code> doesn't
-    start to match. Other validity is updated.
+* **Buttons.** Their value says what they do. It isn't something that a user fills in.
+* **Custom elements.** See [[#later-custom-elements]].
+* **[=User validity=].** Filling doesn't count as an edit by the user, so it doesn't make <code>:user-invalid</code> match a
+    field that the user hasn't edited. Other validity is updated.
 
 
 <h2 id=other-features>Interaction with other features</h2>
@@ -489,8 +523,9 @@ nearest end.
 *This section is non-normative.*
 
 : JSON form submission [[JSON-ENCTYPE]]
-:: The names and types are the same. The object differs in two ways: files are {{File}} objects, where JSON
-    has an object with the file's contents in base64, and a file input with no file gives <code>null</code>.
+:: The names and types are the same. The object differs in three ways. Files are {{File}} objects, where JSON
+    has an object with the file's contents in base64. A file input with no file gives <code>null</code>. And JavaScript
+    puts keys that are integers, such as <code>1</code>, before the others, where JSON keeps the form's order.
 : The <code>autosave</code> attribute [[AUTOSAVE-ATTRIBUTE]]
 :: It keeps a draft with no script. Values that <code>fillFrom()</code> sets count as changed by a script,
     so autosave saves them, and doesn't restore over them. It fires <code>input</code> and {{HTMLElement/change}}
@@ -537,7 +572,8 @@ loaded, for example with a draft, it should say so, such as in an element with
 
 <code>toObject()</code> reads form-associated custom elements, since they submit entries, but
 <code>fillFrom()</code> doesn't fill them. The user agent doesn't know which property holds their value. A new callback,
-such as <code>formFillCallback(value)</code>, could hand them their part of the data.
+such as <code>formFillCallback(value)</code>, could hand them their part of the data. Until then, a custom element
+takes one value of those for its name. One that submits several, or none, puts later controls with the same name out of step.
 
 <h3 id=later-fieldset class=no-num>Part of a form</h3>
 
@@ -576,11 +612,14 @@ listens for them, such as a running total, stays in step. But a listener that sa
 <code>input</code> would save it again while restoring it, and setting <code>value</code> fires
 nothing.
 
-<h3 id=alt-disabled class=no-num>Skipping disabled controls</h3>
+<h3 id=alt-disabled class=no-num>Other rules for disabled controls</h3>
 
-<code>toObject()</code> leaves out disabled controls, so <code>fillFrom()</code> could too. But pages
-often disable a form while its data loads. The cost is that a disabled checkbox in a group is
-unchecked when the data, which came from <code>toObject()</code>, doesn't list it.
+: Never fill them
+:: <code>toObject()</code> leaves them out, so <code>fillFrom()</code> could too. But pages often disable a form while its
+    data loads.
+: Always fill them
+:: This is simpler, but when some of the controls with one name are disabled, an object from <code>toObject()</code>
+    has no values for those. They would take the values of the controls after them.
 
 
 <h2 id=earlier-work class=no-num>Earlier work</h2>
@@ -617,8 +656,10 @@ Until this is settled, a script can add the empty groups itself, as <a href="#ex
     </xmp>
 </div>
 
-Issue: <strong>Arrays built in two ways.</strong> With both <code>a[0]</code> and <code>a</code> as names, the
-object has one array for the two, and filling gives its first item to both controls. Is it worth a rule?
+Issue: <strong>Names that build one value in two ways.</strong> Some mixes of names can be read, but not filled
+back. With both <code>a[0]</code> and <code>a</code> as names, the object has one array for the two, and filling gives its first item to
+both controls. With two controls named <code>a</code> and one named <code>a[b]</code>, the object is
+<code>{"a": {"0": …, "1": …, "b": …}}</code>, and filling finds no value for <code>a</code>. Are these worth a rule?
 
 <pre class=biblio>
 {

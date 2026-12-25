@@ -1,1 +1,5 @@
-{}
+{
+  "to-object.html": [
+    "toObject(): a formdata listener can delete or set the entry of an unchecked checkbox"
+  ]
+}

@@ -20,6 +20,7 @@
   .mode { padding: 0.5rem 0.75rem; border: 1px solid #d4a72c; border-radius: 6px; background: light-dark(#fff8c5, #3b2e0a); }
 </style>
 
+<main>
 <h1>Forms as objects: polyfill demo</h1>
 <p class="mode">
   <strong>This page runs the polyfill</strong> (<code>form-objects.js</code>), so it works in any browser. It doesn't
@@ -33,9 +34,10 @@
 
 <h2>Read and fill</h2>
 <p>Change the form, and the object follows. Or edit the object and press <strong>Fill the form</strong>. Fields that you
-  remove from the object keep their values.</p>
+  remove from the object keep their values. When no topic is checked, <code>tags</code> isn't in the object. Whether it
+  should be is an <a href="../spec/index.html#open-issues">open issue</a>.</p>
 <div class="pair">
-  <form id="profile">
+  <form id="profile" aria-label="Profile">
     <label>Name <input name="name" value="Ada"></label>
     <label>Age <input type="number" name="age" value="36"></label>
     <label>City <input name="address[city]" value="Paris"></label>
@@ -64,7 +66,7 @@
 <h2>Save a draft</h2>
 <p>Write something, save it, and reload the page or clear the form. Then restore it. The draft is one line each way, and the
   password is left out of it.</p>
-<form id="message">
+<form id="message" aria-label="Message">
   <label>To <input name="to"></label>
   <label>Message <textarea name="text" style="min-height: 5rem"></textarea></label>
   <label>Password <input type="password" name="password" autocomplete="off"></label>
@@ -76,9 +78,16 @@
   </div>
   <p role="status" id="draft-status"></p>
 </form>
+</main>
 
 <script>
   const $ = (id) => document.getElementById(id);
+
+  // Emptied first, so a screen reader announces the same message again.
+  const say = (id, text) => {
+    $(id).textContent = '';
+    setTimeout(() => { $(id).textContent = text; }, 50);
+  };
 
   const show = () => { $('data').value = JSON.stringify($('profile').toObject(), null, 2); };
   $('profile').addEventListener('input', show);
@@ -86,9 +95,10 @@
   $('fill').addEventListener('click', () => {
     try {
       $('profile').fillFrom(JSON.parse($('data').value));
-      $('fill-status').textContent = 'Filled.';
+      show(); // The form can differ from what was typed: a value that a field can't hold is skipped.
+      say('fill-status', 'Filled. The object shows what the form holds now.');
     } catch (error) {
-      $('fill-status').textContent = `Not filled: ${error.message}`;
+      say('fill-status', `Not filled: ${error.message}`);
     }
   });
 
@@ -96,13 +106,14 @@
   $('save').addEventListener('click', () => {
     const { password, ...draft } = $('message').toObject();
     localStorage.setItem(KEY, JSON.stringify(draft));
-    $('draft-status').textContent = `Saved ${JSON.stringify(draft)}`;
+    say('draft-status', `Saved ${JSON.stringify(draft)}`);
   });
   $('restore').addEventListener('click', () => {
     const draft = localStorage.getItem(KEY);
     if (draft) $('message').fillFrom(JSON.parse(draft));
-    $('draft-status').textContent = draft ? 'Draft restored.' : 'There is no draft yet.';
+    say('draft-status', draft ? 'Draft restored.' : 'There is no draft yet.');
   });
+  $('message').addEventListener('reset', () => say('draft-status', 'Cleared. A saved draft is still there.'));
   for (const form of [$('profile'), $('message')]) form.addEventListener('submit', (event) => event.preventDefault());
 </script>
 </html>

@@ -49,7 +49,7 @@
     ['choices take their items before text does', '<input name="r" value="0">' + RADIOS, { r: ['2', 'x'] }, ['x', false, true]],
     ['nested paths and indexes', '<input name="p[0][n]"><input name="p[1][n]"><input name="q[r][s]"><input name="p[01][m]">', { p: [{ n: 1 }, { n: 2, m: 4 }], q: { r: { s: 3 } } }, ['1', '2', '3', '4']],
     ['an object with index keys', '<input name="p[0]"><input name="p[k]">', { p: { 0: 'x', k: 'y' } }, ['x', 'y']],
-    ['a key of an array that isn\'t an index is ignored', '<input name="p[length]" value="1">', { p: ['x'] }, ['1']],
+    ['a key of an array that isn\'t an index is ignored', '<input name="p[length]" value="start">', { p: ['x'] }, ['start']],
     ['a value under the empty key', '<input name="a"><input name="a[b]">', { a: { '': 'x', b: 'y' } }, ['x', 'y']],
     ['a path through a value that isn\'t an object is ignored', '<input name="a[b]" value="1"><input name="c[length]" value="1"><input name="d[e]" value="1">', { a: 1, c: 'text', d: null }, ['1', '1', '1']],
     ['a name that isn\'t a path is one key', '<input name="a[b"><input name="[c]">', { 'a[b': 'x', '[c]': 'y' }, ['x', 'y']],
@@ -57,6 +57,29 @@
     ['disabled and read-only controls are filled', '<input name="a" disabled><input name="b" readonly>', { a: 'x', b: 'y' }, ['x', 'y']],
     ['hidden inputs are not filled', '<input type="hidden" name="a" value="1">', { a: 'x' }, ['1']],
     ['null doesn\'t clear a hidden input', '<input type="hidden" name="a" value="1">', { a: null }, ['1']],
+    ['a file input takes its item, so the next control gets its own', '<input type="file" name="a"><input name="a">', { a: [null, 'x'] }, ['', 'x']],
+    ['a boolean goes to the checkbox, not to a hidden input before it', '<input type="hidden" name="a" value="0"><input type="checkbox" name="a">', { a: true }, ['0', true]],
+    ['disabled controls are left alone when an enabled one has the same name', '<input name="a" value="1" disabled><input name="a"><input name="a"><input type="checkbox" name="b" value="x" checked disabled><input type="checkbox" name="b" value="y">', { a: ['x', 'y'], b: ['y'] }, ['1', 'x', 'y', true, true]],
+    ['controls that share a name and are all disabled are filled', '<fieldset disabled><input name="a"><input name="a"></fieldset>', { a: ['x', 'y'] }, [undefined, 'x', 'y']],
+    ['radio buttons named r and r[] are two groups', '<input type="radio" name="r" value="1"><input type="radio" name="r" value="2"><input type="radio" name="r[]" value="1"><input type="radio" name="r[]" value="2">', { r: ['1', '2'] }, [true, false, false, true]],
+    ['an empty key that is inherited is ignored', '<input name="a" value="1">', { a: Object.create({ '': 'x' }) }, ['1']],
+    ['null in an array clears its control, also as the last item', '<input name="a" value="1"><input name="a" value="2"><input name="a" value="3"><input name="b" value="1"><input name="b" value="2">', { a: ['x', null, 'z'], b: ['x', null] }, ['x', '', 'z', 'x', '']],
+    ['null in an array matches no choice', RADIOS + SELECT, { r: [null], s: [null] }, [true, false, '1']],
+    ['a month, week, or local date and time that isn\'t valid is skipped', '<input type="month" name="a" value="2026-12"><input type="week" name="b" value="2026-W10"><input type="datetime-local" name="c" value="2026-12-25T10:00">', { a: 'December', b: '2026-W99', c: 'soon' }, ['2026-12', '2026-W10', '2026-12-25T10:00']],
+    ['a string that isn\'t a valid floating-point number is skipped', '<input type="number" name="a" value="9">'.repeat(5), { a: ['0x10', ' 1', NaN, Infinity, '+1'] }, ['9', '9', '9', '9', '9']],
+    ['black is a color, and null clears to it', '<input type="color" name="a" value="#ff0000"><input type="color" name="b" value="#ff0000">', { a: '#000000', b: null }, ['#000000', '#000000']],
+    ['keywords and functions that aren\'t colors are skipped', '<input type="color" name="a" value="#ff0000"><input type="color" name="b" value="#ff0000">', { a: 'inherit', b: 'var(--x)' }, ['#ff0000', '#ff0000']],
+    ['names with one path share a value', '<input name="a"><input name="a[]">', { a: ['x', 'y'] }, ['x', 'y']],
+    ['a dot isn\'t part of a path', '<input name="a.b"><input name="a[b]">', { 'a.b': 'x', a: { b: 'y' } }, ['x', 'y']],
+    ['an index keeps all its digits', '<input name="a[9007199254740993]">', { a: { '9007199254740993': 'x' } }, ['x']],
+    ['strings and numbers aren\'t booleans', '<input type="checkbox" name="a"><input type="checkbox" name="b"><input type="checkbox" name="c" checked>', { a: 'true', b: 1, c: 0 }, [false, false, true]],
+    ['each item checks one checkbox', '<input type="checkbox" name="t" value="a"><input type="checkbox" name="t" value="a">', { t: ['a'] }, [true, false]],
+    ['a boolean sets every checkbox with the name', '<input type="checkbox" name="a" value="1"><input type="checkbox" name="a" value="2">', { a: true }, [true, true]],
+    ['a function can be the data', '<input name="a">', Object.assign(() => {}, { a: 'x' }), ['x']],
+    ['an array can be the data, but has no names', '<input name="0" value="1">', ['x'], ['1']],
+    ['objects in an array are ignored', TWO, { a: [{}, ['q']] }, ['1', '2']],
+    ['a disabled option can be selected', '<select name="s"><option selected>1<option disabled>2</select>', { s: '2' }, ['2']],
+    ['controls inside a datalist are filled', '<datalist><input name="a"></datalist>', { a: 'x' }, ['x']],
     ['a hidden input takes its item, so the next control gets its own', '<input type="hidden" name="a" value="0"><input name="a">', { a: ['5', 'x'] }, ['0', 'x']],
     ['a hidden input before a checkbox of the same name', '<input type="hidden" name="a" value="0"><input type="checkbox" name="a" value="1">', { a: ['0', '1'] }, ['0', true]],
     ['buttons and output are not filled', '<button name="a" value="1"></button><input type="submit" name="a" value="1"><input type="button" name="a" value="1"><output name="a">1</output><input name="b">', { a: 'x', b: 'y' }, ['1', '1', '1', '1', 'y']],
@@ -68,6 +91,71 @@
       assert_equals(JSON.stringify(state(form)), JSON.stringify(expected));
     }, `fillFrom(): ${name}`);
   }
+
+  test((t) => {
+    const form = fixture(t, '<select name="s"><option selected>1<option>2</select>');
+    form.fillFrom({ s: null });
+    assert_equals(form.elements.s.selectedIndex, -1);
+  }, 'fillFrom(): null selects nothing in a select with no empty option');
+
+  test((t) => {
+    const form = fixture(t, '<input type="color" name="a">');
+    form.elements.a.value = 'red';
+    if (form.elements.a.value === '#000000') return; // This browser's color inputs take only #rrggbb.
+    form.elements.a.value = '#00ff00';
+    form.fillFrom({ a: 'red' });
+    assert_equals(form.elements.a.value, '#ff0000');
+  }, 'fillFrom() takes the colors that the color input takes');
+
+  test((t) => {
+    const form = fixture(t, '<input type="file" name="a" multiple><input name="a">');
+    setFiles(form.elements[0], new File(['1'], '1.txt'), new File(['2'], '2.txt'));
+    form.elements[1].value = 'x';
+    const data = form.toObject();
+    form.elements[1].value = '';
+    form.fillFrom(data);
+    assert_equals(form.elements[1].value, 'x');
+  }, 'fillFrom(): a file input takes an item for each of its files');
+
+  test((t) => {
+    const array = ['x', 'y'];
+    array[Symbol.iterator] = () => { throw new Error('the iterator is not used'); };
+    const form = fixture(t, TWO);
+    form.fillFrom({ a: array });
+    assert_array_equals(state(form), ['x', 'y']);
+    const growing = [];
+    Object.defineProperty(growing, 0, { get() { growing.push('late'); return 'x'; } });
+    form.fillFrom({ a: growing });
+    assert_array_equals(state(form), ['x', '']);
+  }, 'fillFrom() reads arrays by index, up to the length they start with');
+
+  test((t) => {
+    const form = fixture(t, TWO);
+    let count = 0;
+    form.fillFrom({ get a() { count++; return 'x'; } });
+    assert_equals(count, 1);
+  }, 'fillFrom() reads each property once');
+
+  test((t) => {
+    const form = fixture(t, '<input name="a" value="1"><input name="b" value="2"><input name="c" value="3"><input name="d" value="4"><input type="radio" name="e" value="1">');
+    const [a, b, c, d, e] = form.elements;
+    form.fillFrom({ a: 'x', c: 'z', d: null, e: '1', get b() { b.type = 'file'; c.type = 'hidden'; d.remove(); e.remove(); return 'y'; } });
+    assert_equals(a.value, 'x', 'the rest is filled');
+    assert_equals(b.value, '', 'a file input now');
+    assert_equals(c.value, '3', 'hidden now');
+    assert_equals(d.value, '', 'a control that has left the form is filled');
+    assert_true(e.checked, 'and so is a radio button');
+  }, 'fillFrom() goes by what each control is after the data is read');
+
+  test((t) => {
+    const frame = document.createElement('iframe');
+    document.body.append(frame);
+    t.add_cleanup(() => frame.remove());
+    const form = frame.contentDocument.createElement('form');
+    form.innerHTML = '<input type="number" name="a" value="1"><input type="checkbox" name="b"><input name="c">';
+    HTMLFormElement.prototype.fillFrom.call(form, { c: 'x' });
+    assert_equals(JSON.stringify(HTMLFormElement.prototype.toObject.call(form)), '{"a":1,"b":false,"c":"x"}');
+  }, 'the methods work on a form from another window');
 
   test((t) => {
     const form = fixture(t, '<input type="file" name="a"><input name="b">');
@@ -95,6 +183,16 @@
     assert_throws_exactly(RangeError.prototype, () => form.fillFrom({ a: 'x', get b() { throw RangeError.prototype; } }));
     assert_array_equals(state(form), ['1', '2']);
   }, 'fillFrom() changes nothing when reading the data throws');
+
+  test((t) => {
+    const form = fixture(t, '<input name="a" value="1"><textarea name="b">1</textarea><input type="radio" name="c" value="1"><select name="d"><option selected>1<option>2</select><select name="e" multiple><option>1</select><input type="checkbox" name="f"><input type="checkbox" name="g" value="1">');
+    const markup = form.innerHTML;
+    form.fillFrom({ a: 'x', b: 'x', c: '1', d: '2', e: ['1'], f: true, g: '1' });
+    assert_equals(JSON.stringify(state(form)), '["x","x",true,"2",["1"],true,true]', 'the form is filled');
+    assert_equals(form.innerHTML, markup, 'the markup, which has the defaults, is unchanged');
+    form.reset();
+    assert_equals(JSON.stringify(state(form)), '["1","1",false,"1",[],false,false]', 'reset() goes back to the defaults');
+  }, 'fillFrom() doesn\'t change the defaults');
 
   test((t) => {
     const form = fixture(t, '<input name="a" value="1"><input type="checkbox" name="b"><select name="c"><option>1<option>2</select>');

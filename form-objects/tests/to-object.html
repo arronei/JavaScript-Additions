@@ -26,6 +26,15 @@
     'unchecked checkboxes keep their place': ['<input name="a" value="1"><input type="checkbox" name="b"><input name="c" value="1"><input type="checkbox" name="a">', '{"a":["1",false],"b":false,"c":"1"}'],
     'dirname gives an entry of its own': ['<input name="a" value="1" dirname="a.dir"><input type="checkbox" name="b">', '{"a":"1","a.dir":"ltr","b":false}'],
     'a file input keeps its place': ['<input type="file" name="a"><input type="checkbox" name="b"><input name="c">', '{"a":null,"b":false,"c":""}'],
+    'dirname does nothing on a type that has no direction': ['<input type="date" name="a" dirname="d"><input type="checkbox" name="c"><input name="d" value="ltr">', '{"a":"","c":false,"d":"ltr"}'],
+    'a _charset_ field gives the encoding': ['<input type="hidden" name="_charset_"><input type="checkbox" name="b">', '{"_charset_":"UTF-8","b":false}'],
+    'disabled options give nothing': ['<select name="a"><option disabled selected>1</select><select name="b" multiple><option selected>1<optgroup disabled><option selected>2</optgroup></select>', '{"b":"1"}'],
+    'controls inside a datalist are left out': ['<datalist><input type="number" name="a" value="1"><input name="b" value="1"></datalist><input name="a" value="1">', '{"a":"1"}'],
+    'a telephone number is a string': ['<input type="tel" name="a" value="5">', '{"a":"5"}'],
+    'null is a value': ['<input type="number" name="a"><input type="number" name="a" value="1"><input type="number" name="b"><input name="b[c]" value="2">', '{"a":[null,1],"b":{"":null,"c":"2"}}'],
+    'a plain name appends after a gap': ['<input name="a[2]" value="1"><input name="a" value="2">', '{"a":[null,null,"1","2"]}'],
+    'gaps are left out when an array becomes an object': ['<input name="a[2]" value="1"><input name="a[b]" value="2">', '{"a":{"2":"1","b":"2"}}'],
+    'a file beside an object makes an array': ['<input name="a[b]" value="1"><input type="file" name="a">', '{"a":[{"b":"1"},null]}'],
     'a repeated name gives an array': ['<input name="a" value="1"><input type="number" name="a" value="1"><input name="a" value="1">', '{"a":["1",1,"1"]}'],
     'a name that ends in [] always gives an array': ['<input name="a[]" value="1">', '{"a":["1"]}'],
     'names are paths': ['<input name="p[0][n]" value="1"><input name="p[1][n]" value="2"><input name="q[r][s]" value="3">', '{"p":[{"n":"1"},{"n":"2"}],"q":{"r":{"s":"3"}}}'],
@@ -40,6 +49,32 @@
       assert_equals(JSON.stringify(fixture(t, html).toObject()), expected);
     }, `toObject(): ${name}`);
   }
+
+  test((t) => {
+    const { a, b } = fixture(t, '<input name="a[1]" value="1"><input type="number" name="b" value="-0">').toObject();
+    assert_true(0 in a, 'not a hole');
+    assert_equals(a[0], null, 'null, not undefined');
+    assert_true(Object.is(b, 0), 'a number is never -0');
+  }, 'toObject(): a gap is an item that is null, and -0 is 0');
+
+  test((t) => {
+    const form = fixture(t, '<input type="number" name="a" value="1"><input type="checkbox" name="b"><input type="checkbox" name="c" checked>');
+    form.addEventListener('formdata', () => {
+      form.elements.a.value = '2';
+      form.elements.b.checked = true;
+      form.elements.c.disabled = true;
+    });
+    assert_equals(JSON.stringify(form.toObject()), '{"a":1,"b":false,"c":true}');
+  }, 'toObject() reads the controls before formdata listeners change them');
+
+  test((t) => {
+    const form = fixture(t, '<input name="a" value="1"><input type="checkbox" name="b"><input type="checkbox" name="c">');
+    form.addEventListener('formdata', ({ formData }) => {
+      formData.delete('b');
+      formData.set('c', 'no');
+    });
+    assert_equals(JSON.stringify(form.toObject()), '{"a":"1","c":"no"}');
+  }, 'toObject(): a formdata listener can delete or set the entry of an unchecked checkbox');
 
   test((t) => {
     const form = fixture(t, '<input name="a" value="1">');
@@ -86,6 +121,11 @@
     assert_true(object.one instanceof File, 'a File');
     assert_equals(object.one.name, 'a.txt');
     assert_equals(object.none, null, 'no file chosen');
+    setFiles(form.elements.one, new File([], 'empty.txt'));
+    setFiles(form.elements.none, new File(['x'], ''));
+    const again = form.toObject();
+    assert_equals(again.one.name, 'empty.txt', 'an empty file is a file');
+    assert_equals(again.none.size, 1, 'a file with no name is a file');
     assert_array_equals(object.two.map((file) => file.name), ['b.txt', 'c.txt']);
   }, 'toObject() gives File objects, and null when no file is chosen');
 
@@ -121,6 +161,10 @@
     assert_equals(JSON.stringify(form.toObject()), '{"a":1,"b":"5","c":false}');
     form.fillFrom({ a: 2, b: '1' });
     assert_equals(JSON.stringify(form.toObject()), '{"a":2,"b":"5","c":false}', 'fillFrom() leaves the element alone');
+    form.children[0].name = 'b';
+    form.append(form.children[0]);
+    form.fillFrom({ b: ['5', '7'] });
+    assert_equals(JSON.stringify(form.toObject()), '{"b":["5",7],"c":false}', 'the element takes its item');
   }, 'toObject() reads form-associated custom elements, and fillFrom() doesn\'t fill them');
 
   test((t) => {

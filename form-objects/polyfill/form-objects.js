@@ -18,6 +18,12 @@
   const elementsGetter = Object.getOwnPropertyDescriptor(proto, 'elements').get;
   const elementsOf = (form) => [...elementsGetter.call(form)];
 
+  // Controls and files can come from another window, whose interfaces aren't this one's, so check names, not instanceof.
+  // form.elements holds only HTML elements, and a custom element is the only kind whose name has a hyphen.
+  const nameOf = (control) => control.getAttribute('name') ?? '';
+  const isCustom = (control) => control.localName.includes('-');
+  const isFile = (value) => Object.prototype.toString.call(value) === '[object File]';
+
   // Parse a JSON path, from JSON Form Submission. Returns a list of {key, isIndex}, or null for failure. An index's
   // key has no leading zeros, so a[7] and a[007] are one path. A trailing [] sets append on the last step.
   function parseAJSONPath(name) {
@@ -44,44 +50,58 @@
 
   const isCheckboxWithoutValue = (control) => control.type === 'checkbox' && !control.hasAttribute('value');
 
+  const HAS_DIRNAME = new Set(['hidden', 'text', 'search', 'tel', 'url', 'email', 'password']);
+
   // The entries a control makes, in order, as { name, value, json }, where json is the entry's JSON value. An unchecked
   // checkbox with no value attribute makes no entry in a FormData, so it is { unchecked: true }. What a custom element
   // makes can't be known, so it is { unknown: true }.
   function expectedEntries(control) {
-    const { name, type, value } = control;
+    const { localName, type, value } = control;
+    const name = nameOf(control);
     if (control.matches(':disabled')) return [];
-    if (control.constructor.formAssociated) return [{ unknown: true }];
+    if (isCustom(control)) return [{ unknown: true }];
     if (!name) return [];
     const entry = (json = value) => ({ name, value, json });
-    const direction = control.dirName ? [{ name: control.dirName, value: control.matches(':dir(rtl)') ? 'rtl' : 'ltr' }] : [];
-    if (control instanceof HTMLSelectElement) {
+    const direction = control.dirName && (localName === 'textarea' || HAS_DIRNAME.has(type)) ? [{ name: control.dirName, value: control.matches(':dir(rtl)') ? 'rtl' : 'ltr' }] : [];
+    if (localName === 'select') {
       return [...control.selectedOptions].filter((option) => !option.matches(':disabled')).map((option) => ({ name, value: option.value }));
     }
-    if (control instanceof HTMLTextAreaElement) return [entry(), ...direction];
-    if (!(control instanceof HTMLInputElement)) return [];
+    if (localName === 'textarea') return [entry(), ...direction];
+    if (localName !== 'input') return [];
     switch (type) {
       case 'checkbox':
         if (control.checked) return [entry(isCheckboxWithoutValue(control) ? true : value)];
-        return isCheckboxWithoutValue(control) && !control.closest('datalist') ? [{ name, unchecked: true }] : [];
+        return isCheckboxWithoutValue(control) ? [{ name, unchecked: true }] : [];
       case 'radio': return control.checked ? [entry()] : [];
-      case 'number': case 'range': return [entry(value === '' ? null : parseFloat(value))];
+      case 'number': case 'range': return [entry(value === '' ? null : parseFloat(value) + 0)]; // Adding 0 turns -0 into 0.
       case 'file': return Array(Math.max(1, control.files.length)).fill({ name, file: true });
       case 'submit': case 'image': case 'reset': case 'button': return [];
+      case 'hidden': if (name.toLowerCase() === '_charset_') return [{ name, value: 'UTF-8' }]; // Falls through.
       default: return [entry(), ...direction];
     }
+  }
+
+  // HTML leaves out controls inside a <datalist>, but Chrome submits them. Where the browser does, their entries are
+  // looked for, to be dropped.
+  const SUBMITS_DATALIST = new FormData(Object.assign(document.createElement('form'),
+    { innerHTML: '<datalist><input name="a"></datalist>' })).has('a');
+  function expectedEntriesInForm(control) {
+    const entries = expectedEntries(control);
+    if (!control.closest('datalist')) return entries;
+    return SUBMITS_DATALIST ? entries.filter((item) => !item.unchecked).map((item) => ({ ...item, drop: true })) : [];
   }
 
   // Construct the entry list with JSON values. FormData gives the entries, after the page's formdata listeners have
   // run; each control's own entries are then found in it, in order, to give them their JSON values. An entry that
   // no control explains, such as one a listener added or changed, keeps its value.
   function constructTheEntryList(form) {
+    const expected = elementsOf(form).flatMap(expectedEntriesInForm); // First, since a listener can change the controls.
     const entries = [...new FormData(form)]; // Throws an InvalidStateError inside a formdata listener.
-    const expected = elementsOf(form).flatMap(expectedEntries);
     const result = [];
     let position = 0;
     const find = ({ name, value, file }) => {
       for (let i = position; i < entries.length; i++) {
-        if (entries[i][0] === name && (file ? entries[i][1] instanceof File : entries[i][1] === value)) return i;
+        if (entries[i][0] === name && (file ? isFile(entries[i][1]) : entries[i][1] === value)) return i;
       }
       return -1;
     };
@@ -100,7 +120,7 @@
         const index = find(item);
         if (index === -1) continue;
         passTo(index);
-        result.push([item.name, item.json === undefined ? entries[index][1] : item.json]);
+        if (!item.drop) result.push([item.name, item.json === undefined ? entries[index][1] : item.json]);
         position++;
       }
     }
@@ -128,7 +148,7 @@
   }
 
   // Set a JSON value, from JSON Form Submission.
-  function setAJSONValue(result, path, value, isFile) {
+  function setAJSONValue(result, path, value, valueIsFile) {
     let container = result;
     for (let i = 0; i < path.length - 1; i++) {
       const nextIsIndex = path[i + 1].isIndex;
@@ -141,7 +161,7 @@
     }
     let { key, append } = path.at(-1);
     let existing = container.get(key);
-    if (existing instanceof Map && !isFile) {
+    if (existing instanceof Map && !valueIsFile) {
       [container, key, append] = [existing, '', false];
       existing = container.get(key);
     }
@@ -158,7 +178,7 @@
       const object = {};
       for (const [key, item] of value) {
         // Not an assignment, which would run the setter of a key such as "__proto__".
-        Object.defineProperty(object, key, { value: convertAFormValue(item, budget), writable: true, enumerable: true, configurable: true });
+        Object.defineProperty(object, key, { __proto__: null, value: convertAFormValue(item, budget), writable: true, enumerable: true, configurable: true });
       }
       return object;
     }
@@ -186,7 +206,12 @@
     }
     // A name that is also the start of another name, such as "a" and "a[b]", has its value under the empty key.
     if (isObject(value) && !Array.isArray(value)) value = hasOwn(value, '') ? value[''] : undefined;
-    return Array.isArray(value) || toControlValue(value) !== undefined ? value : undefined;
+    if (Array.isArray(value)) {
+      const items = []; // Not Array.from(), which would run the array's iterator.
+      for (let i = 0, { length } = value; i < length; i++) items.push(value[i]);
+      return items;
+    }
+    return toControlValue(value) !== undefined ? value : undefined;
   }
 
   // Convert to a control value: a string, null to clear the control, or undefined to leave it alone.
@@ -197,31 +222,41 @@
 
   const FORMATTED = new Set(['date', 'month', 'week', 'time', 'datetime-local', 'number', 'range', 'color']);
   const FLOAT = /^-?(?:\d+(?:\.\d+)?|\.\d+)(?:[eE][-+]?\d+)?$/;
+  // CSS.supports() also accepts keywords and functions that aren't colors themselves.
+  const isCSSColor = (string) => CSS.supports('color', string) &&
+    !/^\s*(?:inherit|initial|unset|revert|revert-layer|revert-rule)\s*$|\b(?:var|env|attr|if|inherit)\(|(?:^|[^\w-])--/i.test(string);
   function canHold(control, string) {
     if (string === '' || !FORMATTED.has(control.type)) return true;
     if (control.type === 'range') return FLOAT.test(string) && Number.isFinite(Number(string));
     const probe = document.createElement('input');
     probe.type = control.type;
     probe.value = string;
-    if (control.type === 'color') return probe.value !== '#000000' || CSS.supports('color', string);
+    if (control.type === 'color') return probe.value !== '#000000' || isCSSColor(string);
     return probe.value !== '';
   }
 
+  // What a control does when its group is filled, or null when it isn't fillable. "holder" takes items without changing.
   const kindOf = (control) => {
-    if (control instanceof HTMLSelectElement) return control.multiple ? 'select-multiple' : 'select-one';
-    if (control instanceof HTMLTextAreaElement) return 'text';
-    if (!(control instanceof HTMLInputElement)) return null; // Buttons, fieldsets, outputs, objects, custom elements.
+    if (isCustom(control)) return 'holder';
+    if (control.localName === 'select') return control.multiple ? 'select-multiple' : 'select-one';
+    if (control.localName === 'textarea') return 'text';
+    if (control.localName !== 'input') return null; // Buttons, fieldsets, outputs, and objects.
     switch (control.type) {
-      case 'submit': case 'image': case 'reset': case 'button': case 'file': return null;
+      case 'submit': case 'image': case 'reset': case 'button': return null;
       case 'checkbox': return isCheckboxWithoutValue(control) ? 'boolean' : 'checkbox';
       case 'radio': return 'radio';
-      case 'hidden': return 'hidden';
+      case 'hidden': case 'file': return 'holder';
       default: return 'text';
     }
   };
 
   // Fill the controls of one path. |value| is a primitive, or an array that has already been copied.
-  function fillAGroup(group, value) {
+  function fillAGroup(controls, value) {
+    // Reading the data can have run script, so what each control is now is what counts.
+    let group = controls.map((control) => ({ control, kind: kindOf(control) })).filter(({ kind }) => kind);
+    const enabled = group.filter(({ control }) => !control.matches(':disabled'));
+    if (enabled.length) group = enabled;
+
     const items = Array.isArray(value) ? [...value] : value === null ? [] : [value];
     const clear = items.length === 0;
     const take = (string) => {
@@ -231,17 +266,27 @@
     };
 
     // First the controls that offer choices, which take the items that match them.
-    const radios = group.filter(({ kind }) => kind === 'radio').map(({ control }) => control);
-    const chosen = radios.find((radio) => take(radio.value));
-    if (chosen) chosen.checked = true;
-    else if (clear) for (const radio of radios) radio.checked = false;
+    const ofKind = (wanted) => group.filter(({ kind }) => kind === wanted).map(({ control }) => control);
+    const radioGroups = new Map(); // name -> radio buttons: "a" and "a[]" are one path, but two radio button groups
+    for (const radio of ofKind('radio')) {
+      if (!radioGroups.has(radio.name)) radioGroups.set(radio.name, []);
+      radioGroups.get(radio.name).push(radio);
+    }
+    for (const radios of radioGroups.values()) {
+      const chosen = radios.find((radio) => take(radio.value));
+      if (chosen) chosen.checked = true;
+      else if (clear) for (const radio of radios) radio.checked = false;
+    }
 
-    const checkboxes = group.filter(({ kind }) => kind === 'checkbox').map(({ control }) => control);
-    if (typeof value === 'boolean' && checkboxes.length && !checkboxes.some((box) => box.value === String(value))) {
-      for (const box of checkboxes) box.checked = value;
+    const boxes = ofKind('checkbox');
+    const booleans = ofKind('boolean');
+    const setsAll = typeof value === 'boolean' && boxes.length + booleans.length > 0 &&
+      !boxes.some((box) => box.value === String(value));
+    if (setsAll) {
+      for (const box of [...boxes, ...booleans]) box.checked = value;
       items.length = 0;
     } else {
-      for (const box of checkboxes) box.checked = take(box.value);
+      for (const box of boxes) box.checked = take(box.value);
     }
 
     for (const { control, kind } of group) {
@@ -258,7 +303,11 @@
 
     // Then the others, which take the items that are left, in order.
     for (const { control, kind } of group) {
-      if (!['text', 'boolean', 'hidden'].includes(kind)) continue;
+      if (kind === 'holder') {
+        items.splice(0, control.type === 'file' ? Math.max(1, control.files.length) : 1);
+        continue;
+      }
+      if (kind !== 'text' && (kind !== 'boolean' || setsAll)) continue;
       const item = items.length ? items.shift() : null;
       if (kind === 'boolean') {
         if (item === null) control.checked = false;
@@ -276,8 +325,7 @@
     toObject() {
       const result = new Map();
       for (const [name, value] of constructTheEntryList(this)) {
-        const isFile = value instanceof File;
-        setAJSONValue(result, pathOf(name), isFile && isNoFile(value) ? null : value, isFile);
+        setAJSONValue(result, pathOf(name), isFile(value) && isNoFile(value) ? null : value, isFile(value));
       }
       return convertAFormValue(result, { gaps: MOST_GAPS });
     },
@@ -288,23 +336,23 @@
       if (!isObject(data)) throw new TypeError("Failed to execute 'fillFrom' on 'HTMLFormElement': parameter 1 is not of type 'object'.");
       const groups = new Map(); // path, as a string -> { path, members }
       for (const control of controls) {
-        const kind = control.name ? kindOf(control) : null;
-        if (!kind) continue;
-        const path = pathOf(control.name);
+        const name = nameOf(control);
+        if (!name) continue;
+        const path = pathOf(name);
         const id = JSON.stringify(path.map(({ key }) => key));
         if (!groups.has(id)) groups.set(id, { path, members: [] });
-        groups.get(id).members.push({ control, kind });
+        groups.get(id).members.push(control);
       }
       // Read everything before changing anything, so data that throws leaves the form as it was.
       const work = [];
       for (const { path, members } of groups.values()) {
         const value = lookUpAPath(data, path);
-        if (value !== undefined) work.push([members, Array.isArray(value) ? Array.from(value) : value]);
+        if (value !== undefined) work.push([members, value]);
       }
       for (const [members, value] of work) fillAGroup(members, value);
     },
   };
   for (const name of ['toObject', 'fillFrom']) {
-    Object.defineProperty(proto, name, { value: methods[name], writable: true, enumerable: true, configurable: true });
+    Object.defineProperty(proto, name, { __proto__: null, value: methods[name], writable: true, enumerable: true, configurable: true });
   }
 })();
