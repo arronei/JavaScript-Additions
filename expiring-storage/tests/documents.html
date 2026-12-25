@@ -1,0 +1,63 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Expiring storage: limits in other documents</title>
+<link rel="help" href="https://arronei.github.io/JavaScript-Additions/expiring-storage/spec/#limits">
+<link rel="help" href="https://arronei.github.io/JavaScript-Additions/expiring-storage/spec/#changes">
+<script src="/resources/testharness.js"></script>
+<script src="/resources/testharnessreport.js"></script>
+<script src="/resources/testdriver.js"></script>
+<script src="/resources/testdriver-vendor.js"></script>
+<script src="resources/storage.js"></script>
+<body>
+<script>
+  'use strict';
+  for (const name of ['localStorage', 'sessionStorage']) {
+    promise_test(async (t) => {
+      const win = await openFrame(t);
+      const key = uniqueKey(t);
+      const expires = storeShort(window[name], key);
+      assert_equals(win[name].getItem(key), 'value', 'the other document has the item');
+      await waitUntil(expires);
+      assert_equals(win[name].getItem(key), null, 'it is gone there, before this document looks');
+      assert_equals(window[name].getItem(key), null, 'and here');
+    }, `${name}: an item expires in every document of the origin`);
+
+    promise_test(async (t) => {
+      const win = await openFrame(t);
+      const key = uniqueKey(t);
+      const expires = Date.now() + SHORT;
+      win[name].setItem(key, 'value', { expires });
+      win.frameElement.remove();
+      assert_equals(window[name].getItem(key), 'value', 'the item outlives the document that stored it');
+      await waitForExpiry(window[name], key, expires);
+    }, `${name}: a limit outlives the document that set it`);
+
+    promise_test(async (t) => {
+      const win = await openFrame(t);
+      const control = uniqueKey(t, 'control');
+      const key = uniqueKey(t);
+      window[name].setItem(key, 'value', { expires: Date.now() + SHORT });
+      win[name].setItem(key, 'value');
+      await waitForExpiry(window[name], control, storeShort(window[name], control));
+      assert_equals(window[name].getItem(key), 'value');
+    }, `${name}: another document can remove a limit`);
+  }
+
+  promise_test(async (t) => {
+    const key = uniqueKey(t);
+    const kept = uniqueKey(t);
+    await test_driver.bless('open a window'); // Popup blockers let a click open one.
+    const expires = Date.now() + 1500;
+    sessionStorage.setItem(key, 'value', { expires });
+    sessionStorage.setItem(kept, 'value', { expires });
+    const popup = window.open(`resources/frame.html${location.search.includes('polyfill') ? '?polyfill' : ''}`);
+    t.add_cleanup(() => popup?.close());
+    await t.step_wait(() => popup?.events, 'the new window to load', 3000, 10);
+    assert_equals(popup.sessionStorage.getItem(key), 'value', 'the new window gets a copy of the item');
+    popup.sessionStorage.setItem(kept, 'value');
+    await waitUntil(expires);
+    assert_equals(popup.sessionStorage.getItem(key), null, 'the copy expires at the same moment');
+    assert_equals(popup.sessionStorage.getItem(kept), 'value', 'a limit that the new window removed is gone there');
+    assert_equals(sessionStorage.getItem(kept), null, 'but not here');
+  }, 'a new window\'s copy of sessionStorage has the limits too, and they are its own');
+</script>

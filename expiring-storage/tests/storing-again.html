@@ -1,0 +1,102 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Expiring storage: storing an item again</title>
+<link rel="help" href="https://arronei.github.io/JavaScript-Additions/expiring-storage/spec/#storing-again">
+<link rel="help" href="https://arronei.github.io/JavaScript-Additions/expiring-storage/spec/#setting">
+<script src="/resources/testharness.js"></script>
+<script src="/resources/testharnessreport.js"></script>
+<script src="resources/storage.js"></script>
+<body>
+<script>
+  'use strict';
+  promise_test(async (t) => {
+    const control = uniqueKey(t, 'control');
+    const changed = uniqueKey(t);
+    const same = uniqueKey(t);
+    const property = uniqueKey(t);
+    for (const key of [changed, same, property]) localStorage.setItem(key, 'value', { expires: Date.now() + SHORT });
+    localStorage.setItem(changed, 'new value');
+    localStorage.setItem(same, 'value');
+    localStorage[property] = 'new value';
+    const expires = storeShort(localStorage, control);
+    await waitForExpiry(localStorage, control, expires);
+    assert_equals(localStorage.getItem(changed), 'new value', 'stored with another value');
+    assert_equals(localStorage.getItem(same), 'value', 'stored with the same value');
+    assert_equals(localStorage.getItem(property), 'new value', 'stored through a property');
+  }, 'storing an item with no limit removes its limit');
+
+  promise_test(async (t) => {
+    const control = uniqueKey(t, 'control');
+    const keys = ['value', 'new value'].map((value) => {
+      const key = uniqueKey(t);
+      localStorage.setItem(key, 'value', { expires: Date.now() + SHORT });
+      localStorage.setItem(key, value, { maxAge: 3600 });
+      return [key, value];
+    });
+    await waitForExpiry(localStorage, control, storeShort(localStorage, control));
+    for (const [key, value] of keys) assert_equals(localStorage.getItem(key), value, `stored again with "${value}"`);
+  }, 'storing an item with a later limit keeps it longer, also with the same value');
+
+  promise_test(async (t) => {
+    const same = uniqueKey(t);
+    const changed = uniqueKey(t);
+    localStorage.setItem(same, 'value', { maxAge: 3600 });
+    localStorage.setItem(changed, 'value', { maxAge: 3600 });
+    const expires = Date.now() + SHORT;
+    localStorage.setItem(same, 'value', { expires });
+    localStorage.setItem(changed, 'new value', { expires });
+    await waitForExpiry(localStorage, same, expires);
+    await waitForExpiry(localStorage, changed, expires);
+  }, 'storing an item with a sooner limit drops it sooner, also with the same value');
+
+  promise_test(async (t) => {
+    const key = uniqueKey(t);
+    localStorage.setItem(key, 'value');
+    await waitForExpiry(localStorage, key, storeShort(localStorage, key));
+  }, 'an item that had no limit can get one');
+
+  promise_test(async (t) => {
+    const control = uniqueKey(t, 'control');
+    const removed = uniqueKey(t);
+    localStorage.setItem(removed, 'value', { expires: Date.now() + SHORT });
+    localStorage.removeItem(removed);
+    localStorage.setItem(removed, 'again');
+    await waitForExpiry(localStorage, control, storeShort(localStorage, control));
+    assert_equals(localStorage.getItem(removed), 'again');
+  }, 'removing an item removes its limit');
+
+  promise_test(async (t) => {
+    const control = uniqueKey(t, 'control');
+    const cleared = uniqueKey(t);
+    sessionStorage.setItem(cleared, 'value', { expires: Date.now() + SHORT });
+    sessionStorage.clear();
+    sessionStorage.setItem(cleared, 'again');
+    await waitForExpiry(sessionStorage, control, storeShort(sessionStorage, control));
+    assert_equals(sessionStorage.getItem(cleared), 'again');
+  }, 'clear() removes the limits');
+
+  promise_test(async (t) => {
+    const key = uniqueKey(t);
+    await waitForExpiry(localStorage, key, storeShort(localStorage, key));
+    localStorage.setItem(key, 'again');
+    assert_equals(localStorage.getItem(key), 'again', 'stored after it expired');
+    await new Promise((resolve) => step_timeout(resolve, 50));
+    assert_equals(localStorage.getItem(key), 'again', 'and it stays');
+  }, 'an item stored after it expired has no old limit');
+
+  promise_test(async (t) => {
+    const key = uniqueKey(t);
+    const big = uniqueKey(t, 'big');
+    const expires = Date.now() + SHORT;
+    localStorage.setItem(key, 'value', { expires });
+    let size = 1024 * 1024;
+    let threw = false;
+    // Doubles the value until it doesn't fit.
+    while (!threw && size < 2 ** 28) {
+      try { localStorage.setItem(key, 'x'.repeat(size), { maxAge: 3600 }); localStorage.setItem(key, 'value', { expires }); size *= 2; }
+      catch (error) { assert_equals(error.name, 'QuotaExceededError'); threw = true; }
+    }
+    assert_true(threw, 'precondition: a value that is too big throws');
+    await waitForExpiry(localStorage, key, expires);
+  }, 'a value that doesn\'t fit leaves the item\'s limit as it was');
+</script>

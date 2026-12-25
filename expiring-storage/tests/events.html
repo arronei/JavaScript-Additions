@@ -1,0 +1,105 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Expiring storage: storage events</title>
+<link rel="help" href="https://arronei.github.io/JavaScript-Additions/expiring-storage/spec/#no-event">
+<link rel="help" href="https://arronei.github.io/JavaScript-Additions/expiring-storage/spec/#setting">
+<link rel="help" href="https://arronei.github.io/JavaScript-Additions/expiring-storage/spec/#other-methods">
+<script src="/resources/testharness.js"></script>
+<script src="/resources/testharnessreport.js"></script>
+<script src="resources/storage.js"></script>
+<body>
+<script>
+  'use strict';
+  promise_test(async (t) => {
+    const win = await openFrame(t);
+    const key = uniqueKey(t);
+    await waitForExpiry(localStorage, key, storeShort(localStorage, key));
+    const events = (await settle(t, win, localStorage)).filter((event) => event.key === key);
+    assert_equals(events.length, 1, 'only the event for storing it');
+    assert_equals(events[0].newValue, 'value');
+    assert_equals(win.localStorage.getItem(key), null, 'it is gone there too');
+  }, 'no event fires when an item expires');
+
+  promise_test(async (t) => {
+    const win = await openFrame(t);
+    const key = uniqueKey(t);
+    localStorage.setItem(key, 'value', { maxAge: 3600 });
+    const events = await settle(t, win, localStorage);
+    assert_equals(events.length, 1, 'one event, for the item alone');
+    assert_equals(events[0].key, key);
+    assert_equals(events[0].oldValue, null, 'oldValue');
+    assert_equals(events[0].newValue, 'value', 'newValue');
+    assert_true(events[0].sameArea, 'storageArea is the document\'s own object');
+    localStorage.setItem(key, 'value', { maxAge: 0 });
+    assert_equals(localStorage.getItem(key), null, 'precondition: the options are supported');
+  }, 'storing an item with a limit fires one event, as without one');
+
+  promise_test(async (t) => {
+    const win = await openFrame(t);
+    const key = uniqueKey(t);
+    const expires = Date.now() + SHORT;
+    localStorage.setItem(key, 'value');
+    localStorage.setItem(key, 'value', { maxAge: 60 });
+    localStorage.setItem(key, 'value', { expires });
+    const events = await settle(t, win, localStorage);
+    assert_equals(events.length, 1, 'the value didn\'t change after the first time');
+    await waitForExpiry(localStorage, key, expires);
+  }, 'changing only an item\'s limit fires no event');
+
+  promise_test(async (t) => {
+    const win = await openFrame(t);
+    const key = uniqueKey(t);
+    localStorage.setItem(key, 'value');
+    localStorage.setItem(key, 'new', { maxAge: 0 });
+    localStorage.setItem(key, 'new', { maxAge: 0 });
+    const events = (await settle(t, win, localStorage)).map(({ oldValue, newValue }) => [oldValue, newValue]);
+    assert_equals(JSON.stringify(events), JSON.stringify([[null, 'value'], ['value', null]]),
+      'one event for the item that was removed, and none when there was nothing to remove');
+  }, 'a limit that has already passed fires the event for removing the item');
+
+  promise_test(async (t) => {
+    const win = await openFrame(t);
+    const key = uniqueKey(t);
+    const expires = storeShort(localStorage, key, 'old');
+    await waitUntil(expires);
+    localStorage.setItem(key, 'new');
+    const events = (await settle(t, win, localStorage)).filter((event) => event.key === key);
+    assert_equals(events.length, 2);
+    assert_equals(events[1].oldValue, null, 'oldValue is null: the old item was gone');
+    assert_equals(events[1].newValue, 'new');
+  }, 'storing over an expired item gives null as the old value');
+
+  promise_test(async (t) => {
+    const win = await openFrame(t);
+    const key = uniqueKey(t);
+    const expires = storeShort(localStorage, key, 'same');
+    await waitUntil(expires);
+    localStorage.setItem(key, 'same');
+    const events = (await settle(t, win, localStorage)).filter((event) => event.key === key);
+    assert_equals(events.length, 2, 'the item is new again, so there is an event');
+    assert_equals(events[1].oldValue, null);
+    assert_equals(events[1].newValue, 'same');
+  }, 'storing an expired item\'s value again fires an event');
+
+  promise_test(async (t) => {
+    const win = await openFrame(t);
+    const key = uniqueKey(t);
+    const expires = storeShort(localStorage, key);
+    await waitUntil(expires);
+    localStorage.removeItem(key);
+    const events = (await settle(t, win, localStorage)).filter((event) => event.key === key);
+    assert_equals(events.length, 1, 'only the event for storing it');
+  }, 'removing an expired item fires no event');
+
+  promise_test(async (t) => {
+    const win = await openFrame(t);
+    sessionStorage.clear();
+    const key = uniqueKey(t);
+    const expires = storeShort(sessionStorage, key);
+    await waitUntil(expires);
+    sessionStorage.clear();
+    const events = await settle(t, win, sessionStorage);
+    assert_equals(events.filter((event) => event.key === null && event.oldValue === null).length, 0,
+      'no event for clear(): nothing was left to clear');
+  }, 'clearing a storage whose items have all expired fires no event');
+</script>

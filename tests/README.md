@@ -62,3 +62,9 @@ requirement in the spec, and which requirements have no test.
 | Proposal | Tests | Requirements |
 | --- | --- | --- |
 | [Forms as objects](../form-objects/) | [Tests](../form-objects/tests/) | [What the spec requires](../form-objects/tests/REQUIREMENTS.md) |
+
+### Storage
+
+| Proposal | Tests | Requirements |
+| --- | --- | --- |
+| [Expiring storage](../expiring-storage/) | [Tests](../expiring-storage/tests/) | [What the spec requires](../expiring-storage/tests/REQUIREMENTS.md) |

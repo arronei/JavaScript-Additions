@@ -1,0 +1,605 @@
+<pre class=metadata>
+Title: Expiring Web Storage
+Shortname: expiring-storage
+Level: none
+Status: LD
+ED: https://arronei.github.io/JavaScript-Additions/expiring-storage/spec/
+Repository: arronei/JavaScript-Additions
+Editor: Arron Eicholz
+Local Boilerplate: copyright yes
+Abstract: This specification extends Web Storage with a time limit for each item. A page passes
+    <code>maxAge</code> or <code>expires</code> to <code>setItem()</code>, on
+    <code>localStorage</code> or <code>sessionStorage</code>, and once that time has passed the item
+    is gone, in every tab.
+Markup Shorthands: markdown yes, css no
+Complain About: accidental-2119 no, missing-example-ids yes
+Assume Explicit For: yes
+</pre>
+
+<pre class=link-defaults>
+spec:html; type:interface; text:Storage
+spec:html; type:interface; text:StorageEvent
+spec:infra; type:dfn; text:list
+spec:infra; type:dfn; text:string
+</pre>
+
+<pre class=anchors>
+spec: html; urlPrefix: https://html.spec.whatwg.org/multipage/webstorage.html
+    type: dfn
+        text: map; for: Storage; url: #concept-storage-map
+        text: reorder; for: Storage; url: #concept-storage-reorder
+        text: broadcast; for: Storage; url: #concept-storage-broadcast
+    type: event; for: Window
+        text: storage; url: https://html.spec.whatwg.org/multipage/indices.html#event-storage
+spec: storage; urlPrefix: https://storage.spec.whatwg.org/
+    type: dfn
+        text: storage bottle; url: #storage-bottle
+        text: storage proxy map; url: #storage-proxy-map
+        text: legacy-clone a traversable storage shed; url: #legacy-clone-a-traversable-storage-shed
+spec: hr-time; urlPrefix: https://w3c.github.io/hr-time/
+    type: dfn
+        text: current wall time; url: #dfn-eso-current-wall-time
+        text: Unix epoch; url: #dfn-unix-epoch
+</pre>
+
+
+<h2 id=intro>Introduction</h2>
+
+*This section is non-normative.*
+
+A cookie can say when it stops being useful. An item in {{WindowLocalStorage/localStorage}} can't:
+it stays until a script removes it or the user clears the site's data. Pages that keep drafts,
+cached responses, or dismissed banners there each write the same wrapper, which stores a date next
+to the value, compares it on every read, and removes what is stale. The wrapper only runs while the
+site is open, so data for a page that the user never visits again is never removed.
+
+This specification lets a page say how long to keep an item when it stores it.
+
+<div class=example id=example-intro>
+    <xmp highlight=js>
+    // Keep the draft for an hour.
+    localStorage.setItem("draft", text, { maxAge: 3600 });
+
+    // Keep the banner's state until the sale ends.
+    localStorage.setItem("sale-banner", "closed", { expires: new Date("2027-01-01") });
+
+    localStorage.getItem("draft"); // the text, and null after an hour
+    </xmp>
+</div>
+
+The names and units are those that <code>cookieStore.set()</code> uses: <code>maxAge</code> is in
+seconds, and <code>expires</code> is a moment, in milliseconds since the [=Unix epoch=].
+
+<h3 id=fallback>In user agents without this specification</h3>
+
+User agents that don't support this specification ignore the third argument, so the item is stored
+**with no limit**. That is harmless for a cache. For data that must not stay, a page has to check
+for support first, and choose another way when there is none.
+
+<div class=example id=example-detection>
+    A user agent that supports the option reads <code>maxAge</code> from the object it is given. A
+    limit of zero stores nothing, and the last line cleans up in a user agent without support.
+
+    <xmp highlight=js>
+    function supportsExpiringStorage() {
+      let supported = false;
+      sessionStorage.setItem("expiry-test", "", {
+        get maxAge() { supported = true; return 0; }
+      });
+      sessionStorage.removeItem("expiry-test");
+      return supported;
+    }
+    </xmp>
+</div>
+
+
+<h2 id=time-limits>Items with a time limit</h2>
+
+<h3 id=limits>Expiry times</h3>
+
+The [=map=] of each [=storage bottle=] that backs a {{Storage}} object's [=Storage/map=] has
+associated <dfn export>expiry times</dfn>: a [=map=] from [=strings=] to numbers, initially empty.
+An entry's key is the key of an item, and its value is the moment that item expires, in milliseconds
+since the [=Unix epoch=]. An item whose key isn't there has no limit.
+
+The [=expiry times=] of a {{Storage}} object are those of the map that backs its [=Storage/map=]. As
+with the items themselves, every {{Storage}} object with the same backing map shares them, so a
+limit set in one tab applies in all of them.
+
+[=Expiry times=] are kept as long as the items are. In particular, the limits on
+{{WindowLocalStorage/localStorage}} items must survive the user agent exiting, and time passes while
+it isn't running. Anything that removes an item, such as the user clearing the site's data, removes
+its entry in the [=expiry times=] too.
+
+An expiry time does not count toward the storage quota.
+
+<div algorithm>
+    The <dfn>current time</dfn> for a {{Storage}} object |storage| is the number of milliseconds
+    from the [=Unix epoch=] to |storage|'s [=relevant settings object=]'s [=current wall time=].
+</div>
+
+Note: This is the clock that <code>Date.now()</code> reads. It has to be, because a limit can outlast
+the page, the process, and a restart of the device. If the user changes the clock, limits move with
+it.
+
+<h3 id=removing-expired-items>Removing expired items</h3>
+
+<div algorithm>
+    To <dfn export>remove expired items</dfn> from a {{Storage}} object |storage|:
+
+    1. Let |now| be the [=current time=] for |storage|.
+
+    1. Let |expiryTimes| be |storage|'s [=expiry times=].
+
+    1. Let |removed| be false.
+
+    1. [=map/For each=] |key| → |time| of a [=map/clone=] of |expiryTimes|:
+
+        1. If |time| is greater than |now|, then [=iteration/continue=].
+
+        1. [=map/Remove=] |storage|'s [=Storage/map=][|key|].
+
+        1. [=map/Remove=] |expiryTimes|[|key|].
+
+        1. Set |removed| to true.
+
+    1. If |removed| is true, then [=Storage/reorder=] |storage|.
+</div>
+
+This doesn't [=Storage/broadcast=], so no {{Window/storage}} event fires when an item expires. See
+[[#no-event]].
+
+The methods of {{Storage}} run these steps before they do anything else, so an expired item is never
+seen, even if the user agent hasn't removed it from the disk yet.
+
+Note: User agents don't have to search every item each time. For {{Storage/getItem()}}, comparing one
+expiry time is enough. For the rest, a user agent can remember the soonest expiry time in the map,
+and search only once that has passed.
+
+A user agent should remove an expired item from its underlying storage soon after it expires, even if
+no page of the site is open. If the item expired while the user agent wasn't running, it should do so
+soon after it starts. It must not wait for the site to be visited again.
+
+A limit is the longest an item is kept, not a promise to keep it that long. A user agent may remove
+an item sooner, as it may remove one with no limit.
+
+<h3 id=no-event>Expiry is silent</h3>
+
+*This section is non-normative.*
+
+No event tells a page that an item has expired. The user agent may not have been running at that
+moment, so a page that relied on an event would miss some, and an event that is only sometimes sent
+is easy to rely on by mistake.
+
+A page that shows something from storage, and wants to stop showing it when it expires, has to look
+again: with a timer, or when the page becomes visible.
+
+<div class=example id=example-look-again>
+    <xmp highlight=js>
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) banner.hidden = localStorage.getItem("sale-banner") !== null;
+    });
+    </xmp>
+</div>
+
+An item can expire between two lines of script. Read it once and keep the result, instead of reading
+it to check and again to use it.
+
+<div class=example id=example-read-once>
+    <xmp highlight=js>
+    // Risky: the second getItem() can return null.
+    if (localStorage.getItem("draft") !== null) show(localStorage.getItem("draft"));
+
+    // Safe.
+    const draft = localStorage.getItem("draft");
+    if (draft !== null) show(draft);
+    </xmp>
+</div>
+
+
+<h2 id=api>The API</h2>
+
+<h3 id=idl>The <code>options</code> argument</h3>
+
+<xmp class=idl>
+dictionary StorageItemOptions {
+  [EnforceRange] long long? maxAge = null;
+  DOMHighResTimeStamp? expires = null;
+};
+
+partial interface Storage {
+  undefined setItem(DOMString key, DOMString value, optional StorageItemOptions options = {});
+  setter undefined (DOMString key, DOMString value);
+};
+</xmp>
+
+These two members replace the <code>setItem()</code> that {{Storage}} has today, which is both a
+method and the interface's named property setter. Web IDL allows a named property setter exactly two
+arguments, so the two are now declared apart.
+
+: <dfn dict-member for=StorageItemOptions>maxAge</dfn>
+:: How long to keep the item, in seconds from now. Zero or less means that the item has already
+    expired.
+: <dfn dict-member for=StorageItemOptions>expires</dfn>
+:: The moment the item expires, in milliseconds since the [=Unix epoch=], as <code>Date.now()</code>
+    counts. A <code>Date</code> object works too, because it converts to that number.
+
+A page gives one or the other. With neither, or with null, the item has no limit.
+
+Note: Values that can't be a limit, such as <code>NaN</code>, <code>Infinity</code>, or an invalid
+<code>Date</code>, throw a {{TypeError}} when Web IDL converts them. A third argument that is neither
+an object nor null or undefined, such as <code>setItem("a", "b", 60)</code>, throws one as well.
+
+<h3 id=setting>Setting an item</h3>
+
+<div algorithm="setItem(key, value, options)">
+    The <dfn method for=Storage lt="setItem(key, value, options)|setItem(key, value)">setItem(|key|, |value|, |options|)</dfn> method steps are:
+
+    1. If |options|["{{StorageItemOptions/maxAge}}"] and |options|["{{StorageItemOptions/expires}}"]
+        are both non-null, then [=exception/throw=] a {{TypeError}}.
+
+    1. Let |expiryTime| be |options|["{{StorageItemOptions/expires}}"].
+
+    1. If |options|["{{StorageItemOptions/maxAge}}"] is not null, then set |expiryTime| to the
+        [=current time=] for [=this=] plus |options|["{{StorageItemOptions/maxAge}}"] × 1000.
+
+    1. [=Store an item=] in [=this=] given |key|, |value|, and |expiryTime|.
+</div>
+
+<div algorithm="named setter">
+    To [=set the value of a new named property=] or [=set the value of an existing named property=]
+    of a {{Storage}} object |storage|, given |key| and |value|, [=store an item=] in |storage| given
+    |key|, |value|, and null.
+</div>
+
+<div algorithm>
+    To <dfn>store an item</dfn> in a {{Storage}} object |storage|, given [=strings=] |key| and
+    |value|, and a number or null |expiryTime|:
+
+    1. [=Remove expired items=] from |storage|.
+
+    1. If |expiryTime| is not null, and is less than or equal to the [=current time=] for |storage|,
+        then [=remove an item=] from |storage| given |key|, and return.
+
+    1. Let |map| be |storage|'s [=Storage/map=].
+
+    1. Let |oldValue| be null.
+
+    1. Let |reorder| be true.
+
+    1. If |map|[|key|] [=map/exists=]:
+
+        1. Set |oldValue| to |map|[|key|].
+
+        1. If |oldValue| is |value|, then [=set the limit=] of |key| in |storage| to |expiryTime|, and
+            return.
+
+        1. Set |reorder| to false.
+
+    1. If |value| cannot be stored, then [=exception/throw=] a {{QuotaExceededError}}.
+
+    1. [=map/Set=] |map|[|key|] to |value|.
+
+    1. [=Set the limit=] of |key| in |storage| to |expiryTime|.
+
+    1. If |reorder| is true, then [=Storage/reorder=] |storage|.
+
+    1. [=Storage/Broadcast=] |storage| with |key|, |oldValue|, and |value|.
+</div>
+
+<div algorithm>
+    To <dfn lt="set the limit">set the limit</dfn> of a [=string=] |key| in a {{Storage}} object
+    |storage| to a number or null |expiryTime|:
+
+    1. If |expiryTime| is null, then [=map/remove=] |storage|'s [=expiry times=][|key|].
+
+    1. Otherwise, [=map/set=] |storage|'s [=expiry times=][|key|] to |expiryTime|.
+</div>
+
+The value and its limit are stored together: user agents must not store one without the other, even if
+they exit in between.
+
+<h3 id=storing-again>Storing an item again</h3>
+
+*This section is non-normative.*
+
+Each time an item is stored, its limit is replaced. Storing it with a limit starts that limit from
+now, and storing it without one removes the limit. This is also what setting a cookie again does.
+
+<div class=example id=example-storing-again>
+    <xmp highlight=js>
+    localStorage.setItem("draft", "one", { maxAge: 60 });
+    localStorage.setItem("draft", "two", { maxAge: 60 }); // a new minute starts now
+    localStorage.setItem("draft", "three");               // no limit any more
+    localStorage.draft = "four";                          // no limit either
+    </xmp>
+</div>
+
+Storing the value that is already there still replaces its limit, so a page can keep an item alive
+while it is in use. As today, no {{Window/storage}} event fires, because the value didn't change.
+
+<div class=example id=example-renew>
+    <xmp highlight=js>
+    // Forget the filter after a week without a visit.
+    const filter = localStorage.getItem("filter");
+    if (filter !== null) localStorage.setItem("filter", filter, { maxAge: 7 * 24 * 60 * 60 });
+    </xmp>
+</div>
+
+<h3 id=other-methods>The other methods</h3>
+
+<div algorithm="length">
+    The <code>length</code> getter steps are:
+
+    1. <ins>[=Remove expired items=] from [=this=].</ins>
+
+    1. Return [=this=]'s [=Storage/map=]'s [=map/size=].
+</div>
+
+<div algorithm="key(index)">
+    Before the first step of <code>key(<var ignore>index</var>)</code>, insert:
+
+    1. <ins>[=Remove expired items=] from [=this=]. The index then counts
+        only the items that are left.</ins>
+</div>
+
+<div algorithm="getItem(key)">
+    Before the first step of <code>getItem(<var ignore>key</var>)</code>, insert:
+
+    1. <ins>[=Remove expired items=] from [=this=].</ins>
+</div>
+
+The [=supported property names=] of a {{Storage}} object are found the same way: <ins>[=remove expired
+items=] from the object first,</ins> then [=map/get the keys=] of its [=Storage/map=]. So an expired
+item is also missing from <code>localStorage.draft</code>, <code>"draft" in localStorage</code>, and
+<code>Object.keys(localStorage)</code>.
+
+<div algorithm="removeItem(key)">
+    The <code>removeItem(|key|)</code> method steps are to [=remove an item=] from [=this=] given
+    |key|.
+</div>
+
+<div algorithm>
+    To <dfn>remove an item</dfn> from a {{Storage}} object |storage|, given a [=string=] |key|:
+
+    1. <ins>[=Remove expired items=] from |storage|.</ins>
+
+    1. If |storage|'s [=Storage/map=][|key|] does not [=map/exist=], then return.
+
+    1. Let |oldValue| be |storage|'s [=Storage/map=][|key|].
+
+    1. [=map/Remove=] |storage|'s [=Storage/map=][|key|].
+
+    1. <ins>[=map/Remove=] |storage|'s [=expiry times=][|key|].</ins>
+
+    1. [=Storage/Reorder=] |storage|.
+
+    1. [=Storage/Broadcast=] |storage| with |key|, |oldValue|, and null.
+</div>
+
+<div algorithm="clear()">
+    The <code>clear()</code> method steps are:
+
+    1. <ins>[=Remove expired items=] from [=this=].</ins>
+
+    1. If [=this=]'s [=Storage/map=] [=map/is empty=], then return.
+
+    1. [=map/Clear=] [=this=]'s [=Storage/map=].
+
+    1. <ins>[=map/Clear=] [=this=]'s [=expiry times=].</ins>
+
+    1. [=Storage/Broadcast=] [=this=] with null, null, and null.
+</div>
+
+Note: Removing an item, or clearing the storage, fires no event for items that had already expired. For
+every other script, they were gone.
+
+
+<h2 id=changes>Changes to other standards</h2>
+
+To integrate this specification into the HTML Standard [[!HTML]], make these changes:
+
+1. In <a href="https://html.spec.whatwg.org/multipage/webstorage.html#the-storage-interface">the
+    <code>Storage</code> interface</a>, replace <code>setItem()</code> with the members in [[#idl]],
+    and add {{StorageItemOptions}}.
+1. Add [[#time-limits]] before the definitions of the interface's members.
+1. Replace the steps of <code>setItem()</code> with those in [[#setting]], and change the other
+    members as [[#other-methods]] says.
+
+In the Storage Standard [[!STORAGE]], [=legacy-clone a traversable storage shed=] copies the items of
+{{WindowSessionStorage/sessionStorage}} to a new window that a page opens. <ins>It also copies their
+[=expiry times=].</ins> The copies expire at the same moment as the originals, and from then on each
+window's items and limits are its own.
+
+
+<h2 id=a11y>Accessibility considerations</h2>
+
+A time limit on what a user typed is a time limit on the user. People who type slowly, use assistive
+technology, or need breaks are the most likely to come back after it has passed. Authors who put a
+limit on a user's work should choose a generous one, renew it while the user is active, and say how
+long the work is kept. [[WCAG22]] covers this in Success Criterion 2.2.1, Timing Adjustable, and Success
+Criterion 2.2.6, Timeouts.
+
+Because expiry is silent, a page that removes content when an item expires should tell the user, for
+example in an element with <code>role="status"</code>.
+
+
+<h2 id=security-privacy>Security and privacy considerations</h2>
+
+* **Less is kept.** Sites can leave less behind on the user's device, and what they leave goes away
+    without another visit. Nothing new can be stored, so this adds no way to track users.
+* **Not a security boundary.** A limit is not a way to protect a secret. Until it passes, any script of
+    the origin can read the item, copy it, or store it again with no limit. A user can move the clock back.
+    Copies may stay in backups, or on the disk until it is overwritten. Session credentials belong
+    in cookies with <code>HttpOnly</code>, and servers must check expiry themselves.
+* **Older user agents keep everything.** See [[#fallback]]. Pages must not rely on a limit for sensitive
+    data without checking for support.
+* **Clocks.** The [=current time=] is the coarsened clock that pages can already read, so an expiry
+    time reveals nothing that <code>Date.now()</code> doesn't.
+* **Existing policies.** User agents that limit how long sites can keep data, or that partition or block
+    storage, still do. A limit can't make an item last longer than those policies allow.
+
+
+<h2 id=more-examples>More examples</h2>
+
+*This section is non-normative.*
+
+<div class=example id=example-cache>
+    A page keeps a response for ten minutes, so that moving between pages doesn't fetch it again.
+
+    <xmp highlight=js>
+    async function getRates() {
+      const cached = localStorage.getItem("rates");
+      if (cached !== null) return JSON.parse(cached);
+      const rates = await (await fetch("/rates.json")).json();
+      localStorage.setItem("rates", JSON.stringify(rates), { maxAge: 600 });
+      return rates;
+    }
+    </xmp>
+</div>
+
+<div class=example id=example-session>
+    A form in several steps is kept for the tab, and dropped after half an hour without a change, for a
+    shared computer where the tab might be left open.
+
+    <xmp highlight=js>
+    form.addEventListener("input", () => {
+      sessionStorage.setItem("application", serialize(form), { maxAge: 30 * 60 });
+    });
+    </xmp>
+</div>
+
+<div class=example id=example-server-time>
+    A server says when a price stops being valid, and the page uses that moment as it is.
+
+    <xmp highlight=js>
+    const { price, validUntil } = await response.json(); // "2027-01-01T00:00:00Z"
+    localStorage.setItem("price", price, { expires: Date.parse(validUntil) });
+    </xmp>
+</div>
+
+
+<h2 id=later class=no-num>For later</h2>
+
+*This section is non-normative.*
+
+These ideas are left for a later version. None changes what this version defines, and the names used
+here are placeholders.
+
+<h3 id=later-reading class=no-num>Reading a limit</h3>
+
+A page can't ask when an item expires. A method could say:
+
+<xmp highlight=js>
+localStorage.getExpiry("draft"); // 1798761600000, or null
+</xmp>
+
+A new member on {{Storage}} has a cost: by Web IDL's rules, it hides an item with the same name from
+pages that read the item as a property, such as <code>localStorage.getExpiry</code>. Until there is a method, a page that needs the moment can
+store it in the value.
+
+<h3 id=later-sliding class=no-num>Limits that restart on each read</h3>
+
+A cache often wants to drop what hasn't been used for a while. Today a page can store an item again
+when it reads it, as in [[#storing-again]]. An option could do it:
+
+<xmp highlight=js>
+localStorage.setItem("filter", value, { maxAge: 604800, renew: "on-read" });
+</xmp>
+
+Every read would then also be a write.
+
+<h3 id=later-other-storage class=no-num>Other kinds of storage</h3>
+
+IndexedDB and the Cache API hold far more than Web Storage, and have the same problem. A limit for each
+record is a different design there, because those APIs are asynchronous and have transactions.
+
+
+<h2 id=alternate-proposals>Alternate proposals</h2>
+
+*This section is non-normative.*
+
+<h3 id=alt-prior-art>What came before</h3>
+
+* **A <code>ttl</code> argument (2010).** Nicholas Zakas
+    <a href="https://lists.w3.org/Archives/Public/public-whatwg-archive/2010Jul/0492.html">proposed</a>
+    <code>setItem(key, value, ttl)</code>, in milliseconds. The editor of HTML
+    <a href="https://lists.w3.org/Archives/Public/public-whatwg-archive/2010Aug/0641.html">put it
+    off</a>, because browsers had too much else to implement, and expected it to be added one day. One
+    <a href="https://lists.w3.org/Archives/Public/public-whatwg-archive/2010Jul/0532.html">objection</a>
+    was the cost of searching a large store for items to remove, which [[#removing-expired-items]]
+    avoids.
+* **An HTML issue (2019).** <a href="https://github.com/whatwg/html/issues/5155">A request</a> for the
+    same thing was closed. An editor answered that Web Storage isn't an API to encourage further.
+    This proposal takes the other view: it is in wide use and isn't going away, and a limit makes
+    what is stored there smaller and shorter-lived.
+* **Any storage (2015).** <a href="https://github.com/whatwg/storage/issues/11">An open
+    issue</a> asks for expiry in every kind of storage. A Wikimedia developer asked there for a limit on
+    each <code>localStorage</code> key.
+* **Storage Buckets.** <a href="https://wicg.github.io/storage-buckets/">A bucket</a> can expire, with
+    everything in it. Its specification doesn't cover <code>localStorage</code>, and a bucket for each
+    item would be a lot of buckets.
+
+<h3 id=alt-shape>Other shapes</h3>
+
+* **A method of its own.** Older user agents would throw instead of keeping the item with no limit, which
+    is the safer way to fail. But it adds a name that hides an item with that name, and every library
+    that wraps <code>setItem()</code> would need a second path.
+
+    <xmp highlight=js>
+    localStorage.setExpiringItem("draft", text, 3600);
+    </xmp>
+* **Changing the limit alone.** A method like <code>setExpiry(key, time)</code> would separate the
+    limit from the value. There would then be a moment when the item is stored without its limit.
+* **A new kind of storage.** A new asynchronous store could have limits from the start, and wouldn't
+    block the page while it reads. It would do nothing for the pages that use Web Storage now.
+
+<h3 id=alt-names>Other names and units</h3>
+
+* **<code>ttl</code>, in milliseconds.** Timers count in milliseconds, but cookies and
+    <code>Cache-Control</code> count this kind of limit in seconds, and call it "max-age".
+* **One option that takes either.** <code>{ expires: 3600 }</code> can't be told apart from a moment
+    in 1970.
+* **Letting <code>maxAge</code> win when both are given.** This is what the <code>Set-Cookie</code> header
+    does. <code>cookieStore.set()</code> refuses both, which finds the mistake sooner.
+
+<h3 id=alt-invalid>Other ways to treat values that make no sense</h3>
+
+* **As <code>cookieStore.set()</code> does.** Its <code>maxAge</code> has no <code>[EnforceRange]</code>, so
+    <code>NaN</code> and <code>Infinity</code> become 0, and the cookie is removed at once. For
+    <code>Infinity</code> that is the opposite of what the author meant, so this specification throws.
+* **Ignoring zero and less.** The 2010 proposal did. A page that computes a limit from a moment that has
+    just passed would then keep the item forever.
+
+<h3 id=alt-keep-limit>Keeping the limit when an item is stored again</h3>
+
+The 2010 proposal kept the old limit when an item was stored without one, and a page had to remove the
+item to drop its limit. New data would then vanish at a moment that some other script chose for the old
+data.
+
+<h3 id=alt-event>An event when an item expires</h3>
+
+A {{Window/storage}} event, or one of its own, could fire in open pages. Cookies do it that
+way: in Chromium, <code>cookieStore</code> fires a <code>change</code> event once the browser notices that a
+cookie has expired. It would save
+pages a timer. But it would make each limit a timer in the user agent, and pages would still have to
+check when they load.
+
+
+<h2 id=open-issues>Open issues</h2>
+
+Issue: <strong>Pages that already pass a third argument.</strong> It is ignored today. A page that
+passes a number or a string would start to throw, and one that passes an object with
+<code>maxAge</code> or <code>expires</code>, perhaps written for a cookie library, would start to lose
+items. Use counters should measure both before this ships.
+
+Issue: <strong>Easier feature detection.</strong> The check in [[#fallback]] works, but few authors will
+write it, and the ones who don't will keep data forever in older user agents without knowing. Is there
+a better signal that doesn't add a name to {{Storage}}?
+
+Issue: <strong>A clock that goes back.</strong> If the clock is wrong when an item is stored, and is
+then corrected, the item can last much longer than the page asked for. Should the user agent also keep
+the time an item was stored, and treat an item stored in the future as expired?
+
+Issue: <strong>A longest limit.</strong> Some user agents cap the life of cookies at 400 days. An item
+with no limit has no cap, so a cap here would only push pages to leave the limit out.

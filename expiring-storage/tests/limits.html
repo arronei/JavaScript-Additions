@@ -1,0 +1,64 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Expiring storage: limits on items</title>
+<link rel="help" href="https://arronei.github.io/JavaScript-Additions/expiring-storage/spec/#limits">
+<link rel="help" href="https://arronei.github.io/JavaScript-Additions/expiring-storage/spec/#setting">
+<link rel="help" href="https://arronei.github.io/JavaScript-Additions/expiring-storage/spec/#removing-expired-items">
+<script src="/resources/testharness.js"></script>
+<script src="/resources/testharnessreport.js"></script>
+<script src="resources/storage.js"></script>
+<body>
+<script>
+  'use strict';
+  for (const [name, storage] of STORAGES) {
+    promise_test(async (t) => {
+      const key = uniqueKey(t);
+      const before = Date.now();
+      storage.setItem(key, 'value', { maxAge: 1 });
+      const after = Date.now();
+      assert_equals(storage.getItem(key), 'value', 'the item is there before its limit');
+      await waitUntil(before + 700);
+      const value = storage.getItem(key);
+      if (Date.now() < before + 1000) assert_equals(value, 'value', 'maxAge is in seconds, so the item is still there after 0.7 seconds');
+      await waitForExpiry(storage, key, after + 1000);
+    }, `${name}: an item with maxAge: 1 is gone after one second`);
+
+    promise_test(async (t) => {
+      const key = uniqueKey(t);
+      await waitForExpiry(storage, key, storeShort(storage, key));
+    }, `${name}: an item with expires is gone at that moment`);
+
+    promise_test(async (t) => {
+      const key = uniqueKey(t);
+      const expires = Date.now() + SHORT;
+      storage.setItem(key, 'value', { expires: new Date(expires) });
+      assert_equals(storage.getItem(key), 'value', 'the item is there before its limit');
+      await waitForExpiry(storage, key, expires);
+    }, `${name}: expires can be a Date`);
+
+    promise_test(async (t) => {
+      const short = uniqueKey(t, 'short');
+      const long = uniqueKey(t, 'long');
+      const none = uniqueKey(t, 'none');
+      storage.setItem(long, 'long', { maxAge: 3600 });
+      storage.setItem(none, 'none');
+      await waitForExpiry(storage, short, storeShort(storage, short));
+      assert_equals(storage.getItem(long), 'long', 'an item with a longer limit stays');
+      assert_equals(storage.getItem(none), 'none', 'an item with no limit stays');
+    }, `${name}: each item has its own limit`);
+  }
+
+  promise_test(async (t) => {
+    const key = uniqueKey(t);
+    const expires = storeShort(localStorage, key, 'local');
+    sessionStorage.setItem(key, 'session');
+    await waitForExpiry(localStorage, key, expires);
+    assert_equals(sessionStorage.getItem(key), 'session', 'the session item with the same key has no limit');
+  }, 'limits in localStorage and sessionStorage are apart');
+
+  promise_test(async (t) => {
+    const key = uniqueKey(t);
+    const expires = storeShort(localStorage, key, '');
+    await waitForExpiry(localStorage, key, expires);
+  }, 'an item whose value is the empty string expires');
+</script>

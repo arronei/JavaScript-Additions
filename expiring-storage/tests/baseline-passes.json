@@ -1,0 +1,7 @@
+{
+  "idl.html": {
+    "setItem() has two required arguments": "No-regression guard: the options are optional, so the method's length stays 2, as it is without the feature (#idl).",
+    "setItem() still needs a key, a value, and a Storage object": "No-regression guard: the new argument doesn't change what setItem() requires (#idl).",
+    "items still work as properties": "No-regression guard: the named property setter is declared apart from setItem(), and must work as before (#idl)."
+  }
+}

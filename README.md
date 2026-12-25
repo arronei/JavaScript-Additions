@@ -7,14 +7,22 @@ Ideas for new JavaScript features, each with a spec, tests, a polyfill, and a de
 **These are ideas, not finished designs.** Every proposal starts at [stage 0](process/), before any standards group is
 considering it.
 
+[See them with pictures and search](https://arronei.github.io/JavaScript-Additions/)
+
+For proposals in the same style, see
+[HTML Additions](https://github.com/arronei/HTML-Additions) and [CSS Additions](https://github.com/arronei/CSS-Additions).
+
 ## Forms
 
 | Proposal | What it adds | Try it |
 | --- | --- | --- |
 | [Forms as objects](form-objects/) | Reads a form into a plain object, and fills it back in. | [Demo](form-objects/polyfill/demo.html) |
 
-For proposals in the same style, see
-[HTML Additions](https://github.com/arronei/HTML-Additions) and [CSS Additions](https://github.com/arronei/CSS-Additions).
+## Storage
+
+| Proposal | What it adds | Try it |
+| --- | --- | --- |
+| [Expiring storage](expiring-storage/) | A time limit for items in `localStorage` and `sessionStorage`. | [Demo](expiring-storage/polyfill/demo.html) |
 
 ## Patches are provided as is
 

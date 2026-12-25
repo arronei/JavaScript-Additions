@@ -15,3 +15,10 @@
       folder: form-objects
       text: >-
         Reads a form into a plain object, and fills it back in.
+- group: Storage
+  id: storage
+  proposals:
+    - name: Expiring storage
+      folder: expiring-storage
+      text: >-
+        A time limit for items in `localStorage` and `sessionStorage`.

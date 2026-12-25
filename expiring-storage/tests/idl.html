@@ -1,0 +1,47 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Expiring storage: IDL</title>
+<link rel="help" href="https://arronei.github.io/JavaScript-Additions/expiring-storage/spec/#idl">
+<link rel="help" href="https://arronei.github.io/JavaScript-Additions/expiring-storage/spec/#example-detection">
+<script src="/resources/testharness.js"></script>
+<script src="/resources/testharnessreport.js"></script>
+<script src="resources/storage.js"></script>
+<body>
+<script>
+  'use strict';
+  test((t) => {
+    const key = uniqueKey(t);
+    let reads = 0;
+    sessionStorage.setItem(key, '', { get maxAge() { reads++; return 0; } });
+    assert_equals(reads, 1, 'maxAge is read once');
+    assert_equals(sessionStorage.getItem(key), null, 'and nothing is stored');
+  }, 'the feature can be detected with a getter, as the spec\'s example does');
+
+  test(() => {
+    const descriptor = Object.getOwnPropertyDescriptor(Storage.prototype, 'setItem');
+    assert_equals(descriptor.value.name, 'setItem', 'name');
+    assert_equals(descriptor.value.length, 2, 'length counts only the required arguments');
+    assert_true(descriptor.writable && descriptor.enumerable && descriptor.configurable, 'writable, enumerable, and configurable');
+  }, 'setItem() has two required arguments');
+
+  test((t) => {
+    const key = uniqueKey(t);
+    assert_throws_js(TypeError, () => localStorage.setItem(), 'no arguments');
+    assert_throws_js(TypeError, () => localStorage.setItem(key), 'one argument');
+    assert_equals(localStorage.setItem(key, 'value', { maxAge: 60 }), undefined, 'returns undefined');
+    assert_throws_js(TypeError, () => Storage.prototype.setItem.call({}, key, 'value', { maxAge: 60 }), 'not a Storage object');
+  }, 'setItem() still needs a key, a value, and a Storage object');
+
+  test((t) => {
+    const key = uniqueKey(t);
+    localStorage[key] = 'a property';
+    assert_equals(localStorage.getItem(key), 'a property', 'set');
+    assert_equals(localStorage[key], 'a property', 'get');
+    assert_true(Object.keys(localStorage).includes(key), 'listed');
+    delete localStorage[key];
+    assert_equals(localStorage.getItem(key), null, 'deleted');
+    assert_true(localStorage instanceof Storage, 'instanceof');
+    assert_equals(Object.prototype.toString.call(localStorage), '[object Storage]', 'class string');
+    assert_equals(window.localStorage, window.localStorage, 'the same object each time');
+  }, 'items still work as properties');
+</script>

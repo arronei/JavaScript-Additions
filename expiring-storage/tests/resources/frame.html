@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>A document that records its storage events</title>
+<script>
+  // In a web-platform-tests checkout, this does nothing.
+  if (location.search.includes('polyfill')) document.write('<script src="../../polyfill/expiring-storage.js"><\/script>');
+</script>
+<script>
+  window.events = [];
+  addEventListener('storage', (event) => {
+    const { key, oldValue, newValue } = event;
+    events.push({ key, oldValue, newValue, sameArea: event.storageArea === localStorage || event.storageArea === sessionStorage });
+  });
+</script>

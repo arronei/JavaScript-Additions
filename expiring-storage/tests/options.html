@@ -1,0 +1,100 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Expiring storage: the options argument</title>
+<link rel="help" href="https://arronei.github.io/JavaScript-Additions/expiring-storage/spec/#idl">
+<link rel="help" href="https://arronei.github.io/JavaScript-Additions/expiring-storage/spec/#setting">
+<script src="/resources/testharness.js"></script>
+<script src="/resources/testharnessreport.js"></script>
+<script src="resources/storage.js"></script>
+<body>
+<script>
+  'use strict';
+  for (const [what, options] of [
+    ['maxAge: 0', () => ({ maxAge: 0 })],
+    ['a negative maxAge', () => ({ maxAge: -5 })],
+    ['a maxAge that truncates to 0', () => ({ maxAge: 0.9 })],
+    ['expires in the past', () => ({ expires: Date.now() - 1000 })],
+    ['expires: 0', () => ({ expires: 0 })],
+    ['expires now', () => ({ expires: Date.now() })],
+  ]) {
+    test((t) => {
+      const key = uniqueKey(t);
+      localStorage.setItem(key, 'new', options());
+      assert_equals(localStorage.getItem(key), null, 'a new item isn\'t stored');
+      localStorage.setItem(key, 'old');
+      localStorage.setItem(key, 'new', options());
+      assert_equals(localStorage.getItem(key), null, 'the item that was there is removed');
+    }, `${what} stores nothing, and removes the item that was there`);
+  }
+
+  for (const [what, options] of [
+    ['both maxAge and expires', { maxAge: 60, expires: 4102444800000 }],
+    ['both, when both are zero', { maxAge: 0, expires: 0 }],
+    ['maxAge: NaN', { maxAge: NaN }],
+    ['maxAge: Infinity', { maxAge: Infinity }],
+    ['a maxAge that isn\'t a number', { maxAge: '1 hour' }],
+    ['a maxAge over 2^53 - 1', { maxAge: 2 ** 53 }],
+    ['a BigInt maxAge', { maxAge: 60n }],
+    ['expires: NaN', { expires: NaN }],
+    ['expires: Infinity', { expires: Infinity }],
+    ['an invalid Date', { expires: new Date('not a date') }],
+    ['a number in place of the options', 60],
+    ['a string in place of the options', '60'],
+    ['a boolean in place of the options', true],
+  ]) {
+    test((t) => {
+      const key = uniqueKey(t);
+      localStorage.setItem(key, 'old');
+      assert_throws_js(TypeError, () => localStorage.setItem(key, 'new', options));
+      assert_equals(localStorage.getItem(key), 'old', 'the item is as it was');
+    }, `${what} throws a TypeError, and stores nothing`);
+  }
+
+  promise_test(async (t) => {
+    const control = uniqueKey(t, 'control');
+    const cases = [undefined, null, {}, { maxAge: undefined }, { maxAge: null, expires: null }, { other: 1 }, []];
+    const keys = cases.map(() => uniqueKey(t));
+    const expires = storeShort(localStorage, control);
+    cases.forEach((options, i) => localStorage.setItem(keys[i], 'value', options));
+    await waitForExpiry(localStorage, control, expires);
+    cases.forEach((options, i) => assert_equals(localStorage.getItem(keys[i]), 'value', `case ${i}`));
+  }, 'with no options, or null ones, an item has no limit');
+
+  promise_test(async (t) => {
+    const nullMaxAge = uniqueKey(t);
+    const nullExpires = uniqueKey(t);
+    const expires = Date.now() + SHORT;
+    localStorage.setItem(nullMaxAge, 'value', { maxAge: null, expires });
+    localStorage.setItem(nullExpires, 'value', { maxAge: 0, expires: null });
+    assert_equals(localStorage.getItem(nullExpires), null, 'maxAge applies when expires is null');
+    await waitForExpiry(localStorage, nullMaxAge, expires);
+  }, 'one option applies when the other is null');
+
+  test((t) => {
+    const key = uniqueKey(t);
+    localStorage.setItem(key, 'value', { maxAge: '3600' });
+    assert_equals(localStorage.getItem(key), 'value', 'a string of digits converts to a number');
+    localStorage.setItem(key, 'value', { maxAge: '0' });
+    assert_equals(localStorage.getItem(key), null, 'and so does "0"');
+  }, 'maxAge is converted to a number');
+
+  test((t) => {
+    const key = uniqueKey(t);
+    localStorage.setItem(key, 'value', { maxAge: 0 });
+    assert_equals(localStorage.getItem(key), null, 'precondition: the options are supported');
+    localStorage.setItem(key, 'value', { maxAge: Number.MAX_SAFE_INTEGER });
+    assert_equals(localStorage.getItem(key), 'value', 'the longest maxAge');
+    localStorage.setItem(key, 'value', { expires: Number.MAX_VALUE });
+    assert_equals(localStorage.getItem(key), 'value', 'the latest expires');
+  }, 'very long limits work');
+
+  test((t) => {
+    const log = [];
+    const spy = (name, result) => ({ toString() { log.push(name); return result; } });
+    localStorage.setItem(spy('key', uniqueKey(t)), spy('value', 'value'), {
+      get maxAge() { log.push('maxAge'); return null; },
+      get expires() { log.push('expires'); return null; },
+    });
+    assert_array_equals(log, ['key', 'value', 'expires', 'maxAge']);
+  }, 'the arguments are converted in order, and the options in alphabetical order');
+</script>

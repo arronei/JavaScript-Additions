@@ -1,0 +1,133 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Expiring storage polyfill: tests</title>
+<script src="expiring-storage.js"></script>
+<pre id="log"></pre>
+<script>
+  'use strict';
+  const log = document.getElementById('log');
+  const PREFIX = 'expiring-storage:';
+  let failed = 0;
+  const tests = [];
+  const test = (name, body) => tests.push([name, body]);
+
+  function assertEqual(actual, expected, label) {
+    const a = JSON.stringify(actual);
+    const e = JSON.stringify(expected);
+    if (a !== e) throw new Error(`${label}: expected ${e}, got ${a}`);
+  }
+  function assertThrows(body, label) {
+    try { body(); } catch (error) {
+      if (error instanceof TypeError) return;
+      throw new Error(`${label}: threw ${error.name}`);
+    }
+    throw new Error(`${label}: didn't throw`);
+  }
+  const sleep = (time) => new Promise((resolve) => setTimeout(resolve, time));
+
+  // The storage as a page without the polyfill sees it, companions and all.
+  const frame = document.createElement('iframe');
+  document.documentElement.append(frame);
+  const raw = frame.contentWindow.localStorage;
+
+  test('maxAge is in seconds, and expires is a moment', async () => {
+    localStorage.setItem('age', 'a', { maxAge: 1 });
+    localStorage.setItem('date', 'd', { expires: new Date(Date.now() + 300) });
+    assertEqual([localStorage.getItem('age'), localStorage.getItem('date')], ['a', 'd'], 'at first');
+    await sleep(350);
+    assertEqual([localStorage.getItem('age'), localStorage.getItem('date')], ['a', null], 'after 0.35 seconds');
+    await sleep(700);
+    assertEqual(localStorage.getItem('age'), null, 'after a second');
+  });
+
+  test('a limit in the past removes the item', () => {
+    localStorage.setItem('gone', 'old');
+    localStorage.setItem('gone', 'new', { maxAge: 0 });
+    assertEqual(localStorage.getItem('gone'), null, 'item');
+  });
+
+  test('both options, or a value that is no number, throw', () => {
+    assertThrows(() => localStorage.setItem('x', 'x', { maxAge: 1, expires: 1 }), 'both');
+    assertThrows(() => localStorage.setItem('x', 'x', { maxAge: Infinity }), 'Infinity');
+    assertThrows(() => localStorage.setItem('x', 'x', { expires: new Date(NaN) }), 'invalid Date');
+    assertEqual(localStorage.getItem('x'), null, 'nothing is stored');
+  });
+
+  test('storing an item with no limit removes its limit, by setItem() and as a property', async () => {
+    localStorage.setItem('a', '1', { expires: Date.now() + 100 });
+    localStorage.setItem('b', '1', { expires: Date.now() + 100 });
+    localStorage.setItem('a', '1');
+    localStorage.b = '1';
+    await sleep(150);
+    assertEqual([localStorage.a, localStorage.b], ['1', '1'], 'items');
+  });
+
+  test('companions are hidden from the page', () => {
+    localStorage.setItem('shown', '1', { maxAge: 60 });
+    assertEqual([localStorage.length, localStorage.key(0), localStorage.key(1)], [1, 'shown', null], 'length and key()');
+    assertEqual(Object.keys(localStorage), ['shown'], 'Object.keys()');
+    assertEqual(JSON.stringify(localStorage), '{"shown":"1"}', 'JSON.stringify()');
+    assertEqual(raw.length, 2, 'both are stored');
+  });
+
+  test('an expired item and its companion are removed from the storage', async () => {
+    localStorage.setItem('old', '1', { expires: Date.now() + 50 });
+    await sleep(100);
+    assertEqual(raw.length, 2, 'before anything looks');
+    assertEqual(localStorage.length, 0, 'length');
+    assertEqual(raw.length, 0, 'after');
+  });
+
+  test('removeItem(), delete, and clear() remove the companions', () => {
+    for (const key of ['a', 'b', 'c']) localStorage.setItem(key, '1', { maxAge: 60 });
+    localStorage.removeItem('a');
+    delete localStorage.b;
+    assertEqual(Object.keys(raw).sort(), ['c', `${PREFIX}c`], 'what is left');
+    localStorage.clear();
+    assertEqual(raw.length, 0, 'after clear()');
+  });
+
+  test('an item stored before the polyfill was in use has no limit', () => {
+    raw.setItem('plain', '1');
+    assertEqual(localStorage.getItem('plain'), '1', 'item');
+  });
+
+  test('a document hears about the item, and not about its companion or its expiry', async () => {
+    const other = document.createElement('iframe');
+    other.srcdoc = '<script src="expiring-storage.js"><\/script><script>window.heard = [];' +
+      'addEventListener("storage", (event) => heard.push([event.key, event.newValue, event.storageArea === localStorage]));<\/script>';
+    const loaded = new Promise((resolve) => other.addEventListener('load', resolve, { once: true }));
+    document.documentElement.append(other);
+    await loaded;
+    localStorage.setItem('news', '1', { expires: Date.now() + 100 });
+    await sleep(150);
+    localStorage.getItem('news');
+    localStorage.setItem('last', '1');
+    await sleep(100);
+    assertEqual(other.contentWindow.heard, [['news', '1', true], ['last', '1', true]], 'events');
+    other.remove();
+  });
+
+  test('localStorage is still a Storage object', () => {
+    assertEqual(localStorage instanceof Storage, true, 'instanceof');
+    assertEqual(localStorage === window.localStorage, true, 'one object');
+    localStorage.toString = 'an item';
+    assertEqual(localStorage.getItem('toString'), 'an item', 'an item named like a method');
+    assertThrows(() => Storage.prototype.getItem.call({}, 'x'), 'wrong this');
+  });
+
+  (async () => {
+    for (const [name, body] of tests) {
+      localStorage.clear();
+      try {
+        await body();
+        log.append(`PASS ${name}\n`);
+      } catch (error) {
+        failed++;
+        log.append(`FAIL ${name}: ${error.message}\n`);
+      }
+    }
+    localStorage.clear();
+    log.append(`${tests.length - failed} of ${tests.length} passed\n`);
+  })();
+</script>

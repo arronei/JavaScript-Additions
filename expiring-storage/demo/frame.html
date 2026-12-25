@@ -1,0 +1,8 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>A second page of the site, for the native demo's checks</title>
+<!-- This page tests the browser's own implementation. It must never load the polyfill. -->
+<script>
+  window.events = [];
+  addEventListener('storage', ({ key, oldValue, newValue }) => events.push({ key, oldValue, newValue }));
+</script>

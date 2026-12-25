@@ -1,0 +1,76 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Expiring storage: the other members of Storage</title>
+<link rel="help" href="https://arronei.github.io/JavaScript-Additions/expiring-storage/spec/#other-methods">
+<link rel="help" href="https://arronei.github.io/JavaScript-Additions/expiring-storage/spec/#removing-expired-items">
+<script src="/resources/testharness.js"></script>
+<script src="/resources/testharnessreport.js"></script>
+<script src="resources/storage.js"></script>
+<body>
+<script>
+  'use strict';
+  // Each test starts with an empty sessionStorage, stores three items, and looks once the middle one has expired,
+  // without calling getItem() for it first.
+  async function threeItems(t) {
+    sessionStorage.clear();
+    t.add_cleanup(() => sessionStorage.clear());
+    const [a, b, c] = ['a', 'b', 'c'].map((name) => uniqueKey(t, name));
+    const expires = Date.now() + SHORT;
+    sessionStorage.setItem(a, 'a');
+    sessionStorage.setItem(b, 'b', { expires });
+    sessionStorage.setItem(c, 'c', { maxAge: 3600 });
+    assert_equals(sessionStorage.length, 3, 'three items before the limit');
+    await waitUntil(expires);
+    return [a, b, c];
+  }
+
+  promise_test(async (t) => {
+    await threeItems(t);
+    assert_equals(sessionStorage.length, 2);
+  }, 'length leaves out expired items');
+
+  promise_test(async (t) => {
+    const [a, , c] = await threeItems(t);
+    assert_array_equals([sessionStorage.key(0), sessionStorage.key(1)].sort(), [a, c].sort());
+    assert_equals(sessionStorage.key(2), null, 'there is no third key');
+  }, 'key() leaves out expired items');
+
+  promise_test(async (t) => {
+    const [a, , c] = await threeItems(t);
+    assert_array_equals(Object.keys(sessionStorage).sort(), [a, c].sort());
+  }, 'Object.keys() leaves out expired items');
+
+  promise_test(async (t) => {
+    const [a, , c] = await threeItems(t);
+    const seen = [];
+    for (const key in sessionStorage) if (Object.hasOwn(sessionStorage, key)) seen.push(key);
+    assert_array_equals(seen.sort(), [a, c].sort());
+  }, 'a for-in loop leaves out expired items');
+
+  promise_test(async (t) => {
+    const [, b] = await threeItems(t);
+    assert_equals(sessionStorage[b], undefined);
+  }, 'an expired item is undefined as a property');
+
+  promise_test(async (t) => {
+    const [a, b] = await threeItems(t);
+    assert_false(b in sessionStorage, 'the expired item');
+    assert_true(a in sessionStorage, 'the item with no limit');
+  }, 'the in operator doesn\'t find an expired item');
+
+  promise_test(async (t) => {
+    const [, b] = await threeItems(t);
+    assert_equals(Object.getOwnPropertyDescriptor(sessionStorage, b), undefined);
+  }, 'an expired item has no property descriptor');
+
+  promise_test(async (t) => {
+    const key = uniqueKey(t);
+    const control = uniqueKey(t, 'control');
+    localStorage.setItem(key, 'value', { expires: Date.now() + SHORT });
+    delete localStorage[key];
+    assert_equals(localStorage.getItem(key), null, 'deleted');
+    localStorage.setItem(key, 'again');
+    await waitForExpiry(localStorage, control, storeShort(localStorage, control));
+    assert_equals(localStorage.getItem(key), 'again', 'the limit is gone too');
+  }, 'the delete operator removes an item and its limit');
+</script>

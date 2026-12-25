@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Expiring storage: native implementation demo</title>
+<!-- This page tests the browser's own implementation. It must never load the polyfill. -->
+<link rel="stylesheet" href="../../resources/native-demo.css">
+<script src="../../resources/native-demo.js"
+        data-feature="time limits in Web Storage"
+        data-native="(() => { let read = false; sessionStorage.setItem('expiry-test', '', { get maxAge() { read = true; return 0; } }); sessionStorage.removeItem('expiry-test'); return read; })()"
+        data-flag="Enable JavaScript Additions"
+        data-banner-note="There is no Chromium patch for this proposal yet, so no browser build supports it."
+        data-polyfill-demo="../polyfill/demo.html"></script>
+<style>
+  :root { color-scheme: light dark; font-family: system-ui, sans-serif; line-height: 1.5; }
+  body { max-width: 56rem; margin: 0 auto; padding: 1rem; }
+  button { font: inherit; }
+  code { font-family: ui-monospace, monospace; }
+  h2 { margin-top: 2.5rem; padding-top: 1rem; border-top: 1px solid light-dark(#d1d9e0, #3d444d); }
+  .spec { color: light-dark(#59636e, #9198a1); }
+  .example { padding: 0.75rem 1rem; border: 1px solid light-dark(#d1d9e0, #3d444d); border-radius: 0.375rem; }
+</style>
+
+<div id="native-demo-banner"></div>
+
+<header>
+  <h1>Expiring storage: native implementation demo</h1>
+  <p>
+    This page checks the browser’s own implementation of <code>maxAge</code> and <code>expires</code> in
+    <code>setItem()</code> against the <a href="../spec/index.html">Expiring Web Storage spec</a>. It loads
+    <strong>no polyfill</strong>. In a browser without the feature, every check of the feature reads
+    <strong>NOT SUPPORTED</strong>, the checks of behavior the feature must not change read <strong>UNCHANGED</strong>,
+    and the checks by eye are disabled. To see the behavior in any browser, use the
+    <a href="../polyfill/demo.html">polyfill demo</a>.
+  </p>
+</header>
+
+<main id="main">
+  <section aria-labelledby="limits-heading">
+    <h2 id="limits-heading">Items with a time limit</h2>
+    <p class="spec"><code>maxAge</code> is a number of seconds from now, and <code>expires</code> is a moment. Once it
+      has passed, the item is gone from every member of <code>localStorage</code> and <code>sessionStorage</code>.</p>
+    <div id="limits-checks"></div>
+  </section>
+
+  <section aria-labelledby="again-heading">
+    <h2 id="again-heading">Storing an item again</h2>
+    <p class="spec">Each time an item is stored, its limit is replaced. Storing it without one removes the limit.</p>
+    <div id="again-checks"></div>
+  </section>
+
+  <section aria-labelledby="options-heading">
+    <h2 id="options-heading">The options</h2>
+    <p class="spec">Giving both options, or one that isn’t a finite number, throws. A limit that has already passed
+      removes the item.</p>
+    <div id="options-checks"></div>
+  </section>
+
+  <section aria-labelledby="pages-heading">
+    <h2 id="pages-heading">Other pages, and events</h2>
+    <p class="spec">A limit applies in every page of the origin. Expiry is silent: no <code>storage</code> event
+      fires.</p>
+    <div id="pages-checks"></div>
+  </section>
+
+  <section aria-labelledby="restart-heading">
+    <h2 id="restart-heading">When the browser isn’t running</h2>
+    <p class="spec">Limits survive quitting the browser, and time passes while it is closed.</p>
+    <div class="example">
+      <p><button type="button" id="restart-store">Store two items</button> <span role="status" id="restart-status"></span></p>
+    </div>
+    <div id="restart-checks"></div>
+  </section>
+</main>
+
+<script>
+  'use strict';
+  const D = NativeDemo;
+  const spec = (anchor) => `../spec/index.html#${anchor}`;
+  const SHORT = 300;
+  const show = (value) => JSON.stringify(value);
+
+  // Runs a check with keys of its own, and removes them.
+  async function withKeys(count, fn) {
+    const keys = Array.from({ length: count }, () => `native-demo-${Math.random().toString(36).slice(2)}`);
+    try { return await fn(...keys); } finally {
+      for (const key of keys) { localStorage.removeItem(key); sessionStorage.removeItem(key); }
+    }
+  }
+  async function waitUntil(moment) {
+    while (Date.now() <= moment) await new Promise((resolve) => setTimeout(resolve, moment - Date.now() + 5));
+  }
+  async function withFrame(fn) {
+    const frame = document.createElement('iframe');
+    frame.hidden = true;
+    frame.src = 'frame.html';
+    const loaded = new Promise((resolve) => frame.addEventListener('load', resolve, { once: true }));
+    document.body.append(frame);
+    await loaded;
+    try { return await fn(frame.contentWindow); } finally { frame.remove(); }
+  }
+  const outcome = (fn) => { try { fn(); return 'no error'; } catch (error) { return error.name; } };
+
+  for (const [name, storage] of [['localStorage', localStorage], ['sessionStorage', sessionStorage]]) {
+    D.check(`${name}: an item with maxAge: 1 is gone after a second`, spec('setting'), () => withKeys(1, async (key) => {
+      storage.setItem(key, 'value', { maxAge: 1 });
+      const stored = Date.now();
+      const before = storage.getItem(key);
+      await waitUntil(stored + 1000);
+      return D.same('"value", then null', `${show(before)}, then ${show(storage.getItem(key))}`);
+    }), { in: '#limits-checks' });
+  }
+  D.check('An item with expires, as a number or a Date, is gone at that moment', spec('setting'), () => withKeys(2, async (a, b) => {
+    const expires = Date.now() + SHORT;
+    localStorage.setItem(a, 'a', { expires });
+    localStorage.setItem(b, 'b', { expires: new Date(expires) });
+    const before = [localStorage.getItem(a), localStorage.getItem(b)];
+    await waitUntil(expires);
+    return D.same('["a","b"], then [null,null]', `${show(before)}, then ${show([localStorage.getItem(a), localStorage.getItem(b)])}`);
+  }), { in: '#limits-checks' });
+  D.check('An expired item is missing from length, key(), Object.keys(), in, and properties', spec('other-methods'), () => withKeys(1, async (key) => {
+    const expires = Date.now() + SHORT;
+    const { length } = localStorage;
+    localStorage.setItem(key, 'value', { expires });
+    await waitUntil(expires);
+    const added = localStorage.length - length;
+    const byIndex = Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i)).includes(key);
+    return D.same('length +0, key() false, Object.keys() false, in false, property undefined',
+      `length +${added}, key() ${byIndex}, Object.keys() ${Object.keys(localStorage).includes(key)}, in ${key in localStorage}, property ${localStorage[key]}`);
+  }), { in: '#limits-checks' });
+
+  D.check('Storing an item without a limit, by setItem() or as a property, removes its limit', spec('storing-again'), () => withKeys(3, async (a, b, control) => {
+    const expires = Date.now() + SHORT;
+    for (const key of [a, b, control]) localStorage.setItem(key, 'value', { expires });
+    localStorage.setItem(a, 'value');
+    localStorage[b] = 'value';
+    await waitUntil(expires);
+    return D.same('["value","value"], and one left alone null', `${show([localStorage.getItem(a), localStorage.getItem(b)])}, and one left alone ${show(localStorage.getItem(control))}`);
+  }), { in: '#again-checks' });
+  D.check('Storing the same value with a later limit keeps the item longer', spec('storing-again'), () => withKeys(2, async (renewed, control) => {
+    const expires = Date.now() + SHORT;
+    for (const key of [renewed, control]) localStorage.setItem(key, 'value', { expires });
+    localStorage.setItem(renewed, 'value', { maxAge: 60 });
+    await waitUntil(expires);
+    return D.same('"value", and one left alone null', `${show(localStorage.getItem(renewed))}, and one left alone ${show(localStorage.getItem(control))}`);
+  }), { in: '#again-checks' });
+
+  D.check('A limit that has passed removes the item', spec('setting'), () => withKeys(2, async (a, b) => {
+    localStorage.setItem(a, 'old');
+    localStorage.setItem(b, 'old');
+    localStorage.setItem(a, 'new', { maxAge: 0 });
+    localStorage.setItem(b, 'new', { expires: Date.now() - 1000 });
+    return D.same('[null,null]', show([localStorage.getItem(a), localStorage.getItem(b)]));
+  }), { in: '#options-checks' });
+  D.check('Both options, NaN, Infinity, an invalid Date, and a number in place of the options throw a TypeError', spec('idl'), () => withKeys(1, async (key) => {
+    const bad = [{ maxAge: 1, expires: 1 }, { maxAge: NaN }, { maxAge: Infinity }, { expires: new Date(NaN) }, 60];
+    return D.same(bad.map(() => 'TypeError').join(', '), bad.map((options) => outcome(() => localStorage.setItem(key, 'x', options))).join(', '));
+  }), { in: '#options-checks' });
+  D.check('With no options, or null, an item is stored as before', spec('idl'), () => withKeys(3, async (a, b, c) => {
+    localStorage.setItem(a, 'a');
+    localStorage.setItem(b, 'b', null);
+    localStorage.setItem(c, 'c', {});
+    return D.same('["a","b","c"], length 2', `${show([a, b, c].map((key) => localStorage.getItem(key)))}, length ${localStorage.setItem.length}`);
+  }), { in: '#options-checks', unchanged: true });
+
+  D.check('An item expires in another page too, and no storage event says so', spec('no-event'), () => withKeys(2, (key, marker) => withFrame(async (win) => {
+    const expires = Date.now() + SHORT;
+    localStorage.setItem(key, 'value', { expires });
+    const before = win.localStorage.getItem(key);
+    await waitUntil(expires);
+    const after = win.localStorage.getItem(key);
+    localStorage.setItem(marker, 'marker');
+    while (!win.events.some((event) => event.key === marker)) await new Promise((resolve) => setTimeout(resolve, 10));
+    const events = win.events.filter((event) => event.key === key).map((event) => event.newValue);
+    return D.same('"value", then null; events: ["value"]', `${show(before)}, then ${show(after)}; events: ${show(events)}`);
+  })), { in: '#pages-checks' });
+  D.check('Storing over an expired item gives other pages null as the old value', spec('setting'), () => withKeys(1, (key) => withFrame(async (win) => {
+    const expires = Date.now() + SHORT;
+    localStorage.setItem(key, 'old', { expires });
+    await waitUntil(expires);
+    localStorage.setItem(key, 'new');
+    while (!win.events.some((event) => event.newValue === 'new')) await new Promise((resolve) => setTimeout(resolve, 10));
+    return D.same('null', show(win.events.find((event) => event.newValue === 'new').oldValue));
+  })), { in: '#pages-checks' });
+
+  // The check by eye: one item for a minute, and one for a day.
+  const status = document.getElementById('restart-status');
+  const showRestart = () => {
+    const have = (key) => (localStorage.getItem(key) === null ? 'gone' : 'there');
+    status.textContent = `The one-minute item is ${have('native-demo-minute')}. The one-day item is ${have('native-demo-day')}.`;
+  };
+  document.getElementById('restart-store').addEventListener('click', () => {
+    localStorage.setItem('native-demo-minute', 'x', { maxAge: 60 });
+    localStorage.setItem('native-demo-day', 'x', { maxAge: 24 * 60 * 60 });
+    showRestart();
+  });
+  showRestart();
+  setInterval(showRestart, 1000);
+  D.look('Limits survive quitting the browser, and time passes while it is closed', spec('limits'), {
+    in: '#restart-checks',
+    precondition: () => D.supported === true || 'This browser doesn’t read the maxAge option.',
+    instruction: '<p>Press Store two items: both should be there. Quit the browser completely, wait more than a minute, ' +
+      'start it, and open this page. The one-minute item should be gone, and the one-day item should be there.</p>',
+  });
+</script>

@@ -1,0 +1,61 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Expiring storage: limits survive a restart (manual)</title>
+<link rel="help" href="https://arronei.github.io/JavaScript-Additions/expiring-storage/spec/#limits">
+<script src="/resources/testharness.js"></script>
+<script>setup({ explicit_timeout: true });</script>
+<script src="/resources/testharnessreport.js"></script>
+<style>
+  button { font: inherit; margin-inline-end: 0.5em; }
+  .precondition { font-weight: bold; color: #a40e26; }
+</style>
+<body>
+<h1>Limits survive a restart</h1>
+<p>
+  No web-exposed API can quit the browser, so a person runs this test. "The limits on localStorage items must survive
+  the user agent exiting, and time passes while it isn't running" (#limits).
+</p>
+<ol>
+  <li>Press "Store two items". Both should be there.
+  <li>Quit the browser completely (every window), and wait for more than a minute.
+  <li>Start the browser, and open this page again.
+  <li>Pass if the one-minute item is gone and the one-day item is there.
+</ol>
+<p><button id="store">Store two items</button></p>
+<p role="status" id="status"></p>
+<p><button id="pass">Pass</button><button id="fail">Fail</button></p>
+
+<script>
+  'use strict';
+  // Without the feature, both items stay forever, so the buttons are disabled and the test fails at once.
+  let supported = false;
+  sessionStorage.setItem('wpt-manual', '', { get maxAge() { supported = true; return 0; } });
+  sessionStorage.removeItem('wpt-manual');
+
+  const [store, status, pass, fail] = ['store', 'status', 'pass', 'fail'].map((id) => document.getElementById(id));
+  const have = (key) => (localStorage.getItem(key) === null ? 'gone' : 'there');
+  const show = () => {
+    status.textContent = `The one-minute item is ${have('wpt-manual-minute')}. The one-day item is ${have('wpt-manual-day')}.`;
+  };
+  store.onclick = () => {
+    localStorage.setItem('wpt-manual-minute', 'x', { maxAge: 60 });
+    localStorage.setItem('wpt-manual-day', 'x', { maxAge: 24 * 60 * 60 });
+    show();
+  };
+  show();
+  if (!supported) {
+    pass.disabled = fail.disabled = store.disabled = true;
+    const note = document.createElement('p');
+    note.className = 'precondition';
+    note.textContent = 'Failed before you could check it: this browser doesn\'t read the maxAge option of setItem().';
+    document.body.append(note);
+  }
+
+  promise_test(() => {
+    assert_true(supported, 'precondition: the browser supports the options (#idl)');
+    return new Promise((resolve, reject) => {
+      pass.onclick = () => resolve();
+      fail.onclick = () => reject(new Error('the tester saw a different result than the page describes'));
+    });
+  }, 'limits on localStorage items survive a restart, and time passes while the browser is closed');
+</script>

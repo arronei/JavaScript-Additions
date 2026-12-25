@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Expiring storage: polyfill demo</title>
+<script src="../../resources/demo-polyfill.js" data-polyfill="expiring-storage.js"
+        data-native="(() => { let read = false; sessionStorage.setItem('expiry-test', '', { get maxAge() { read = true; return 0; } }); sessionStorage.removeItem('expiry-test'); return read; })()"></script>
+<style>
+  :root { color-scheme: light dark; font-family: system-ui, sans-serif; line-height: 1.5; }
+  body { max-width: 46rem; margin: 0 auto; padding: 1rem 1rem 5rem; }
+  input, select, button { font: inherit; }
+  code, pre { font-family: ui-monospace, monospace; }
+  pre { padding: 0.75rem; border-radius: 0.5rem; background: #8881; overflow-x: auto; }
+  label { display: block; margin: 0.5rem 0; }
+  label > input, label > select { display: block; width: 100%; box-sizing: border-box; }
+  .mode { padding: 0.5rem 0.75rem; border: 1px solid #d4a72c; border-radius: 6px; background: light-dark(#fff8c5, #3b2e0a); }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { padding: 0.375rem 0.5rem; border-bottom: 1px solid #8884; text-align: start; }
+  td:nth-child(2) { overflow-wrap: anywhere; }
+  td:last-child { font-variant-numeric: tabular-nums; }
+  [role=status] { min-height: 1.5em; }
+</style>
+
+<h1>Expiring storage: polyfill demo</h1>
+<p class="mode">
+  <strong>This page runs the polyfill</strong> (<code>expiring-storage.js</code>), so it works in any browser. It
+  doesn't check a browser's own implementation: for that, with no polyfill and a pass or fail for each behavior, open
+  the <a href="../demo/">native demo</a>.
+</p>
+<p>
+  Store something in <code>localStorage</code> with a time limit from the
+  <a href="../spec/index.html">Expiring Web Storage spec</a>, and watch it go. Reload the page, or open it in a second
+  tab: the time keeps running. Store the same name again to start its limit over, or with no limit to keep it.
+</p>
+
+<form id="store">
+  <label>Name <input name="key" value="draft" required></label>
+  <label>Value <input name="value" value="Dear Ada, thank you for"></label>
+  <label>Keep it for
+    <select name="limit">
+      <option value="10">10 seconds</option>
+      <option value="60">1 minute</option>
+      <option value="3600">1 hour</option>
+      <option value="">No limit</option>
+    </select>
+  </label>
+  <button>Store it</button>
+</form>
+<pre id="code"></pre>
+
+<h2>What is stored</h2>
+<table id="items">
+  <thead><tr><th scope="col">Name<th scope="col">Value<th scope="col">Time left
+  <tbody></tbody>
+</table>
+<p role="status" id="notice"></p>
+
+<script>
+  // Only this demo's items are shown, so their names start with PREFIX. A page can't ask for an item's limit, so the
+  // demo keeps the moment with the value, to show the time that is left. The item itself goes without any of that.
+  const PREFIX = 'expiring-demo:';
+  const form = document.getElementById('store');
+  const code = document.getElementById('code');
+  const rows = document.querySelector('#items tbody');
+  const notice = document.getElementById('notice');
+  let shown = [];
+
+  function showCode() {
+    const { key, value, limit } = form.elements;
+    const options = limit.value ? `, { maxAge: ${limit.value} }` : '';
+    code.textContent = `localStorage.setItem(${JSON.stringify(key.value)}, ${JSON.stringify(value.value)}${options});`;
+  }
+
+  function showItems() {
+    const names = Object.keys(localStorage).filter((name) => name.startsWith(PREFIX)).sort();
+    const gone = shown.filter((name) => !names.includes(name));
+    if (gone.length) notice.textContent = `${gone.map((name) => `“${name.slice(PREFIX.length)}”`).join(', ')} expired.`;
+    shown = names;
+    rows.replaceChildren(...names.flatMap((name) => {
+      const item = localStorage.getItem(name);
+      if (item === null) return []; // It expired since the names were read.
+      const { value, until } = JSON.parse(item);
+      const row = document.createElement('tr');
+      const left = until === null ? 'No limit' : `${Math.ceil((until - Date.now()) / 1000)} s`;
+      for (const text of [name.slice(PREFIX.length), value, left]) row.insertCell().textContent = text;
+      return [row];
+    }));
+    if (!rows.rows.length) rows.insertRow().insertCell().textContent = 'Nothing';
+  }
+
+  form.addEventListener('input', showCode);
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const { key, value, limit } = form.elements;
+    const maxAge = limit.value ? Number(limit.value) : null;
+    const until = maxAge === null ? null : Date.now() + maxAge * 1000;
+    localStorage.setItem(PREFIX + key.value, JSON.stringify({ value: value.value, until }), { maxAge });
+    notice.textContent = '';
+    showItems();
+  });
+  showCode();
+  showItems();
+  setInterval(showItems, 250);
+</script>
