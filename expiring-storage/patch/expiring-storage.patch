@@ -1,4 +1,4 @@
-From cb8cca6c6b663ffc60517ea90b21f850b04213cc Mon Sep 17 00:00:00 2001
+From ff808715abd0a02aebbb7a7213c30a5ffdf59817 Mon Sep 17 00:00:00 2001
 From: Arron Eicholz <arronei@me.com>
 Date: Fri, 25 Dec 2026 02:04:06 -0800
 Subject: [PATCH] [Project Incubator] Expiring storage: maxAge and expires for
@@ -17,8 +17,10 @@ Not upstreamed: an experiment published by Project Incubator.
  chrome/browser/flag-metadata.json             |   7 +
  chrome/browser/flag_descriptions.h            |   5 +
  .../bindings/generated_in_modules.gni         |   2 +
+ .../blink/renderer/modules/storage/BUILD.gn   |   3 +
+ .../blink/renderer/modules/storage/DEPS       |   5 +
  .../renderer/modules/storage/storage.idl      |  17 ++
- .../renderer/modules/storage/storage_area.cc  | 259 ++++++++++++++++++
+ .../renderer/modules/storage/storage_area.cc  | 261 ++++++++++++++++++
  .../renderer/modules/storage/storage_area.h   |  23 ++
  .../platform/runtime_enabled_features.json5   |  14 +
  .../wpt_internal/expiring-storage/README.md   |  45 +++
@@ -29,14 +31,14 @@ Not upstreamed: an experiment published by Project Incubator.
  .../wpt_internal/expiring-storage/events.html | 151 ++++++++++
  .../wpt_internal/expiring-storage/idl.html    |  47 ++++
  .../wpt_internal/expiring-storage/limits.html |  73 +++++
- .../manual/restart-manual.html                |  61 +++++
+ .../manual/restart-manual.html                |  61 ++++
  .../expiring-storage/options.html             | 100 +++++++
  .../expiring-storage/other-methods.html       |  89 ++++++
  .../expiring-storage/resources/frame.html     |  14 +
  .../expiring-storage/resources/storage.js     |  64 +++++
- .../expiring-storage/storing-again.html       | 122 +++++++++
+ .../expiring-storage/storing-again.html       | 122 ++++++++
  tools/metrics/histograms/enums.xml            |   2 +
- 23 files changed, 1452 insertions(+)
+ 25 files changed, 1462 insertions(+)
  create mode 100644 third_party/blink/web_tests/wpt_internal/expiring-storage/README.md
  create mode 100644 third_party/blink/web_tests/wpt_internal/expiring-storage/REQUIREMENTS.md
  create mode 100644 third_party/blink/web_tests/wpt_internal/expiring-storage/baseline-passes.json
@@ -113,6 +115,33 @@ index b9de8a7b456d4..d38274577dc0e 100644
    "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_storage_usage_details.cc",
    "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_storage_usage_details.h",
    "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_sub_apps_add_response.cc",
+diff --git a/third_party/blink/renderer/modules/storage/BUILD.gn b/third_party/blink/renderer/modules/storage/BUILD.gn
+index c2499019022ad..e1018ee15f484 100644
+--- a/third_party/blink/renderer/modules/storage/BUILD.gn
++++ b/third_party/blink/renderer/modules/storage/BUILD.gn
+@@ -25,6 +25,9 @@ blink_modules_sources("storage") {
+     "storage_namespace.cc",
+     "storage_namespace.h",
+   ]
++
++  # Project Incubator: expiring storage uses gin::V8Platform for Date.now().
++  deps = [ "//gin" ]
+ }
+ 
+ source_set("unit_tests") {
+diff --git a/third_party/blink/renderer/modules/storage/DEPS b/third_party/blink/renderer/modules/storage/DEPS
+index ada75a5a8430c..8290b44a2d715 100644
+--- a/third_party/blink/renderer/modules/storage/DEPS
++++ b/third_party/blink/renderer/modules/storage/DEPS
+@@ -1,3 +1,8 @@
++include_rules = [
++    # Project Incubator: expiring storage reads Date.now()'s clamped clock.
++    "+gin/public/v8_platform.h",
++]
++
+ specific_include_rules = {
+   "storage_controller_test\\.cc": [
+     "+base/run_loop.h",
 diff --git a/third_party/blink/renderer/modules/storage/storage.idl b/third_party/blink/renderer/modules/storage/storage.idl
 index cfaf7dc8628df..a41c13713464e 100644
 --- a/third_party/blink/renderer/modules/storage/storage.idl
@@ -142,7 +171,7 @@ index cfaf7dc8628df..a41c13713464e 100644
 +    [RuntimeEnabled=ExpiringStorage] DOMHighResTimeStamp? expires = null;
 +};
 diff --git a/third_party/blink/renderer/modules/storage/storage_area.cc b/third_party/blink/renderer/modules/storage/storage_area.cc
-index 131a62a60d767..639124c13993c 100644
+index 131a62a60d767..f30eec14d2350 100644
 --- a/third_party/blink/renderer/modules/storage/storage_area.cc
 +++ b/third_party/blink/renderer/modules/storage/storage_area.cc
 @@ -25,11 +25,17 @@
@@ -153,8 +182,8 @@ index 131a62a60d767..639124c13993c 100644
 +
  #include "base/feature_list.h"
  #include "base/memory/scoped_refptr.h"
-+#include "base/time/time.h"
  #include "base/trace_event/trace_event.h"
++#include "gin/public/v8_platform.h"
  #include "third_party/blink/public/common/features.h"
  #include "third_party/blink/public/platform/task_type.h"
 +#include "third_party/blink/renderer/bindings/core/v8/native_value_traits_impl.h"
@@ -163,7 +192,7 @@ index 131a62a60d767..639124c13993c 100644
  #include "third_party/blink/renderer/core/dom/document.h"
  #include "third_party/blink/renderer/core/dom/quota_exceeded_error.h"
  #include "third_party/blink/renderer/core/frame/local_dom_window.h"
-@@ -40,13 +46,95 @@
+@@ -40,13 +46,97 @@
  #include "third_party/blink/renderer/modules/storage/storage_event.h"
  #include "third_party/blink/renderer/modules/storage/storage_namespace.h"
  #include "third_party/blink/renderer/platform/bindings/exception_state.h"
@@ -246,12 +275,14 @@ index 131a62a60d767..639124c13993c 100644
 +  return IsExpiredItem(item, now) ? String() : item.value;
 +}
 +
-+// The current time of #limits: milliseconds since the Unix epoch on the wall
-+// clock, rounded down to an integer, which is what Date.now() returns. Each
-+// method reads it once, so an item can't expire halfway through a call. A
-+// fractional expiry time therefore passes at the next whole millisecond.
++// The current time of #limits: Date.now()'s value, milliseconds since the
++// Unix epoch rounded down to an integer. It is read from the clock that V8's
++// Date.now() reads, through the same per-process clamper, so the two agree
++// exactly. Each method reads it once, so an item can't expire halfway through
++// a call. A fractional expiry time passes at the next whole millisecond.
 +double ExpiringStorageCurrentTime() {
-+  return std::floor(base::Time::Now().InMillisecondsFSinceUnixEpoch());
++  return static_cast<double>(
++      gin::V8Platform::Get()->CurrentClockTimeMilliseconds());
 +}
 +
 +}  // namespace
@@ -259,7 +290,7 @@ index 131a62a60d767..639124c13993c 100644
  // static
  const char StorageArea::kAccessDataMessage[] =
      "Storage is disabled inside 'data:' URLs.";
-@@ -99,6 +187,9 @@ unsigned StorageArea::length(ExceptionState& exception_state) const {
+@@ -99,6 +189,9 @@ unsigned StorageArea::length(ExceptionState& exception_state) const {
      exception_state.ThrowSecurityError(StorageArea::kAccessDeniedMessage);
      return 0;
    }
@@ -269,7 +300,7 @@ index 131a62a60d767..639124c13993c 100644
    return cached_area_->GetLength();
  }
  
-@@ -107,6 +198,13 @@ String StorageArea::key(unsigned index, ExceptionState& exception_state) const {
+@@ -107,6 +200,13 @@ String StorageArea::key(unsigned index, ExceptionState& exception_state) const {
      exception_state.ThrowSecurityError(StorageArea::kAccessDeniedMessage);
      return String();
    }
@@ -283,7 +314,7 @@ index 131a62a60d767..639124c13993c 100644
    return cached_area_->GetKey(index);
  }
  
-@@ -116,6 +214,9 @@ String StorageArea::getItem(const String& key,
+@@ -116,6 +216,9 @@ String StorageArea::getItem(const String& key,
      exception_state.ThrowSecurityError(StorageArea::kAccessDeniedMessage);
      return String();
    }
@@ -293,7 +324,7 @@ index 131a62a60d767..639124c13993c 100644
    return cached_area_->GetItem(key);
  }
  
-@@ -127,6 +228,13 @@ NamedPropertySetterResult StorageArea::setItem(
+@@ -127,6 +230,13 @@ NamedPropertySetterResult StorageArea::setItem(
      exception_state.ThrowSecurityError(StorageArea::kAccessDeniedMessage);
      return NamedPropertySetterResult::kIntercepted;
    }
@@ -307,7 +338,7 @@ index 131a62a60d767..639124c13993c 100644
    if (!cached_area_->SetItem(key, value, this)) {
      QuotaExceededError::Throw(
          exception_state,
-@@ -136,6 +244,47 @@ NamedPropertySetterResult StorageArea::setItem(
+@@ -136,6 +246,47 @@ NamedPropertySetterResult StorageArea::setItem(
    return NamedPropertySetterResult::kIntercepted;
  }
  
@@ -355,7 +386,7 @@ index 131a62a60d767..639124c13993c 100644
  NamedPropertyDeleterResult StorageArea::removeItem(
      const String& key,
      ExceptionState& exception_state) {
-@@ -152,6 +301,15 @@ void StorageArea::clear(ExceptionState& exception_state) {
+@@ -152,6 +303,15 @@ void StorageArea::clear(ExceptionState& exception_state) {
      exception_state.ThrowSecurityError(StorageArea::kAccessDeniedMessage);
      return;
    }
@@ -371,7 +402,7 @@ index 131a62a60d767..639124c13993c 100644
    cached_area_->Clear(this);
  }
  
-@@ -161,11 +319,25 @@ bool StorageArea::Contains(const String& key,
+@@ -161,11 +321,25 @@ bool StorageArea::Contains(const String& key,
      exception_state.ThrowSecurityError(StorageArea::kAccessDeniedMessage);
      return false;
    }
@@ -397,7 +428,7 @@ index 131a62a60d767..639124c13993c 100644
    unsigned length = this->length(exception_state);
    if (exception_state.HadException())
      return;
-@@ -190,6 +362,72 @@ bool StorageArea::NamedPropertyQuery(const AtomicString& name,
+@@ -190,6 +364,72 @@ bool StorageArea::NamedPropertyQuery(const AtomicString& name,
    return found && !exception_state.HadException();
  }
  
@@ -470,7 +501,7 @@ index 131a62a60d767..639124c13993c 100644
  void StorageArea::Trace(Visitor* visitor) const {
    ScriptWrappable::Trace(visitor);
    ExecutionContextClient::Trace(visitor);
-@@ -219,6 +457,27 @@ bool StorageArea::EnqueueStorageEvent(const String& key,
+@@ -219,6 +459,27 @@ bool StorageArea::EnqueueStorageEvent(const String& key,
      return true;
    if (!DomWindow())
      return false;
