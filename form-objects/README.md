@@ -34,8 +34,8 @@ profile.fillFrom({ name: "Grace", news: false, tags: ["css", "js"] });
 - Hidden inputs are read but not filled, so an old draft can't bring back an expired security token.
 - Passwords are read, as in `FormData`. Leave them out of a draft that you store.
 - A control named `toObject` or `fillFrom` hides the method, as one named `submit` hides `form.submit()`.
-- **Open issue:** a group with nothing chosen isn't in the object, as in JSON form submission, so restoring a draft
-  can't uncheck a box. [The spec](spec/index.bs) has the other choice.
+- A group with nothing chosen is in the object too, so a restored draft can uncheck a box: `[]` for checkboxes whose name
+  ends in `[]` and for `<select multiple>`, and `null` for the rest. JSON form submission leaves these out.
 
 | Folder | Contents |
 | --- | --- |

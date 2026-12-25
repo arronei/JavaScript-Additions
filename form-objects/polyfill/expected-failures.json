@@ -1,4 +1,7 @@
 {
+  "fill-from.html": [
+    "fillFrom() runs custom element reactions when it is done"
+  ],
   "to-object.html": [
     "toObject(): a formdata listener can delete or set the entry of an unchecked checkbox"
   ]

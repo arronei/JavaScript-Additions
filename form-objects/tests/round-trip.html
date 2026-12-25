@@ -37,14 +37,19 @@
   }, 'a draft goes through JSON');
 
   test((t) => {
-    const form = fixture(t, '<input type="checkbox" name="t[]" value="a">');
-    const draft = form.toObject();
-    form.elements[0].checked = true;
+    const form = fixture(t, '<input type="checkbox" name="t[]" value="a"><input type="radio" name="r" value="1"><select name="m" multiple><option>1</select><select name="s"><option value="">Choose<option>1</select><select name="p"><option disabled selected>Choose<option>1</select>');
+    const before = JSON.stringify(state(form));
+    const draft = JSON.parse(JSON.stringify(form.toObject()));
+    assert_equals(JSON.stringify(draft), '{"s":"","t":[],"r":null,"m":[],"p":null}');
     form.fillFrom(draft);
-    assert_true(form.elements[0].checked, 'the draft has no "t", so the checkbox is left alone');
-    form.fillFrom({ t: [], ...draft });
-    assert_false(form.elements[0].checked, 'an empty array unchecks it');
-  }, 'a group with nothing checked is not in the draft, so filling leaves it alone');
+    assert_equals(JSON.stringify(state(form)), before, 'filling an unchanged form changes nothing');
+    form.elements[0].checked = true;
+    form.elements[1].checked = true;
+    form.elements[2].options[0].selected = true;
+    form.elements[3].value = '1';
+    form.fillFrom(draft);
+    assert_equals(JSON.stringify(state(form)), before, 'choices made since are undone');
+  }, 'a draft with nothing chosen unchecks and deselects');
 
   promise_test(async (t) => {
     const form = fixture(t, INTRO);

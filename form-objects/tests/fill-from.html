@@ -99,6 +99,37 @@
   }, 'fillFrom(): null selects nothing in a select with no empty option');
 
   test((t) => {
+    const form = fixture(t, '<select name="s"><option disabled selected>Choose<option>1</select>');
+    form.fillFrom({ s: null });
+    assert_equals(form.elements.s.selectedIndex, 0, 'the option that asks for a choice still shows');
+    form.elements.s.selectedIndex = 1;
+    form.fillFrom({ s: null });
+    assert_equals(form.elements.s.selectedIndex, -1);
+  }, 'fillFrom(): null leaves a select alone when only a disabled option is selected');
+
+  promise_test(async (t) => {
+    let form;
+    const seen = [];
+    customElements.define('x-chosen', class extends HTMLElement {
+      connectedCallback() { if (this.closest('selectedcontent')) seen.push(form.elements.later.value); }
+    });
+    form = fixture(t, '<select name="s"><option selected>0</select><input name="later">');
+    const select = form.elements.s;
+    const button = document.createElement('button');
+    button.append(document.createElement('selectedcontent'));
+    select.prepend(button);
+    const option = document.createElement('option');
+    option.value = '1';
+    option.append(document.createElement('x-chosen'));
+    select.append(option);
+    form.fillFrom({ s: '1', later: 'x' });
+    assert_equals(select.value, '1');
+    if (!select.querySelector('selectedcontent x-chosen')) await new Promise((resolve) => t.step_timeout(resolve, 0));
+    assert_implements_optional(select.querySelector('selectedcontent x-chosen'), 'selectedcontent is supported');
+    assert_array_equals(seen, ['x'], 'the custom element reaction runs after every control is filled');
+  }, 'fillFrom() runs custom element reactions when it is done');
+
+  test((t) => {
     const form = fixture(t, '<input type="color" name="a">');
     form.elements.a.value = 'red';
     if (form.elements.a.value === '#000000') return; // This browser's color inputs take only #rrggbb.

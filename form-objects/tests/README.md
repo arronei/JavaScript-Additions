@@ -23,11 +23,11 @@ test to read it.
 | [idl.html](https://github.com/arronei/JavaScript-Additions/blob/main/form-objects/tests/idl.html) | Both methods are Web IDL methods of `HTMLFormElement`, with brand checks. `fillFrom()` takes only an object. The methods work from the prototype when controls hide them. |
 | [to-object.html](https://github.com/arronei/JavaScript-Additions/blob/main/form-objects/tests/to-object.html) | What each control gives, names as paths, arrays and their gaps, files, custom elements, the `formdata` event, names such as `__proto__`, and the errors. |
 | [fill-from.html](https://github.com/arronei/JavaScript-Additions/blob/main/form-objects/tests/fill-from.html) | Which fields change, for each kind of control and value, repeated names, `null`, values that a field can't hold, and what is never filled. No events fire, and data that throws changes nothing. |
-| [round-trip.html](https://github.com/arronei/JavaScript-Additions/blob/main/form-objects/tests/round-trip.html) | An object that fills a form is read back the same, also through JSON. A group with nothing checked isn't in the object. Typed text and clicks are read. Uses `testdriver.js`. |
+| [round-trip.html](https://github.com/arronei/JavaScript-Additions/blob/main/form-objects/tests/round-trip.html) | An object that fills a form is read back the same, also through JSON. A draft with nothing chosen unchecks and deselects. Typed text and clicks are read. Uses `testdriver.js`. |
 
 `resources/helpers.js` has the functions they share.
 
 ## With the polyfill
 
-`node tools/run-tests.mjs --polyfill form-objects` runs these tests against the polyfill, and 134 of the 135 subtests pass. The
-other is a limit of script: see [the polyfill's notes](../polyfill/#expected-failures-in-the-conformance-tests).
+`node tools/run-tests.mjs --polyfill form-objects` runs these tests against the polyfill, and 143 of the 145 subtests pass. The
+others can't be done in script today: see [the polyfill's notes](../polyfill/#expected-failures-in-the-conformance-tests).

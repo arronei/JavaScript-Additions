@@ -44,6 +44,8 @@
     }
     return steps;
   }
+  // One string for each path, whether or not the name ends in [].
+  const idOf = (path) => JSON.stringify(path.map(({ key }) => key));
   const pathOf = (name) => parseAJSONPath(name) ?? [{ key: name, isIndex: false, append: false }];
 
   // Reading a form.
@@ -171,6 +173,40 @@
     else container.set(key, new List(existing, value));
   }
 
+  // Groups with nothing chosen.
+
+  const isChoice = (control) => control.localName === 'select' || (control.localName === 'input' &&
+    (control.type === 'radio' || (control.type === 'checkbox' && control.hasAttribute('value'))));
+  const hasAChoice = (control) => (control.localName === 'select'
+    ? [...control.selectedOptions].some((option) => !option.matches(':disabled')) : control.checked);
+
+  // The unchosen values of a form, as [path, value] pairs.
+  function unchosenValues(form) {
+    const groups = new Map(); // path, as a string -> { path, controls, givesArray }
+    for (const control of elementsOf(form)) {
+      const name = nameOf(control);
+      if (!name || !isChoice(control) || control.matches(':disabled') || control.closest('datalist')) continue;
+      const path = pathOf(name);
+      const id = idOf(path);
+      if (!groups.has(id)) groups.set(id, { path, controls: [], givesArray: false });
+      const group = groups.get(id);
+      group.controls.push(control);
+      group.givesArray ||= path.at(-1).append || (control.localName === 'select' && control.multiple);
+    }
+    return [...groups.values()].filter(({ controls }) => !controls.some(hasAChoice))
+      .map(({ path, givesArray }) => [path.map((step) => ({ ...step, append: false })), givesArray ? new List() : null]);
+  }
+
+  function hasAValueAt(result, path) {
+    let item = result;
+    for (const { key, isIndex } of path) {
+      if (!(item instanceof Map) && !(item instanceof List && isIndex)) return false;
+      item = item.get(key);
+      if (item === undefined) return false;
+    }
+    return !(item instanceof Map) || item.has('');
+  }
+
   // Convert a form value to JavaScript. The spec lets an implementation refuse an array that is too large for it;
   // this one refuses to fill in more than a million gaps.
   const MOST_GAPS = 1_000_000n;
@@ -294,8 +330,9 @@
       if (kind === 'select-multiple') {
         for (const option of control.options) option.selected = take(option.value);
       } else if (kind === 'select-one') {
-        if (items.length === 0) control.value = '';
-        else {
+        if (items.length === 0) {
+          if (hasAChoice(control)) control.value = '';
+        } else {
           const option = [...control.options].find(({ value: string }) => take(string));
           if (option) option.selected = true;
         }
@@ -324,9 +361,13 @@
   // The methods, written as methods so that they aren't constructors, and enumerable, as Web IDL's are.
   const methods = {
     toObject() {
+      const unchosen = unchosenValues(this); // First, since a formdata listener can change the controls.
       const result = new Map();
       for (const [name, value, valueIsFile = isFile(value)] of constructTheEntryList(this)) {
         setAJSONValue(result, pathOf(name), value, valueIsFile);
+      }
+      for (const [path, value] of unchosen) {
+        if (!hasAValueAt(result, path)) setAJSONValue(result, path, value, false);
       }
       return convertAFormValue(result, { gaps: MOST_GAPS });
     },
@@ -340,7 +381,7 @@
         const name = nameOf(control);
         if (!name) continue;
         const path = pathOf(name);
-        const id = JSON.stringify(path.map(({ key }) => key));
+        const id = idOf(path);
         if (!groups.has(id)) groups.set(id, { path, members: [] });
         groups.get(id).members.push(control);
       }

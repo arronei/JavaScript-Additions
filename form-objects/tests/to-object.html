@@ -18,8 +18,15 @@
     'number and range give numbers': ['<input type="number" name="a" value="7"><input type="number" name="b" value="-1.5e2"><input type="range" name="c" value="3">', '{"a":7,"b":-150,"c":3}'],
     'an empty number input gives null': ['<input type="number" name="a">', '{"a":null}'],
     'a checkbox with no value attribute gives a boolean': ['<input type="checkbox" name="a" checked><input type="checkbox" name="b">', '{"a":true,"b":false}'],
-    'a checkbox with a value gives its value, or nothing': ['<input type="checkbox" name="a" value="x" checked><input type="checkbox" name="b" value="y"><input type="checkbox" name="c" value="on" checked>', '{"a":"x","c":"on"}'],
-    'a group with nothing checked is left out': ['<input type="checkbox" name="t[]" value="x"><input type="checkbox" name="t[]" value="y"><input type="radio" name="r" value="1"><select name="s" multiple><option>1</select>', '{}'],
+    'a checkbox with a value gives its value, or null': ['<input type="checkbox" name="a" value="x" checked><input type="checkbox" name="b" value="y"><input type="checkbox" name="c" value="on" checked>', '{"a":"x","c":"on","b":null}'],
+    'a group with nothing chosen gives [] or null': ['<input type="checkbox" name="t[]" value="x"><input type="checkbox" name="t[]" value="y"><input type="checkbox" name="u" value="x"><input type="checkbox" name="u" value="y"><input type="radio" name="r" value="1"><input type="radio" name="q[]" value="1"><select name="s" multiple><option>1</select><select name="v"></select><select name="w[]"><option disabled selected>1</select>', '{"t":[],"u":null,"r":null,"q":[],"s":[],"v":null,"w":[]}'],
+    'groups with nothing chosen come last': ['<input type="radio" name="r" value="1"><input name="a" value="1">', '{"a":"1","r":null}'],
+    'a nested name with nothing chosen': ['<input name="p[0][n]" value="1"><input type="checkbox" name="p[0][t][]" value="x"><input type="radio" name="p[1][r]" value="1">', '{"p":[{"n":"1","t":[]},{"r":null}]}'],
+    'a group is one path, so one choice in it is enough': ['<input type="checkbox" name="a[]" value="x"><input type="checkbox" name="a" value="y" checked><input type="checkbox" name="b" value="x"><input type="checkbox" name="b[]" value="x">', '{"a":"y","b":[]}'],
+    'another control with the name gives the value': ['<input type="hidden" name="a" value="0"><input type="checkbox" name="a" value="1"><input type="number" name="b"><input type="radio" name="b" value="1">', '{"a":"0","b":null}'],
+    'nothing chosen for the start of another name': ['<input type="radio" name="a" value="1"><input name="a[b]" value="2">', '{"a":{"b":"2","":null}}'],
+    'disabled controls and controls in a datalist make no empty group': ['<input type="checkbox" name="a[]" value="1" disabled><fieldset disabled><select name="b"><option disabled selected>1</select></fieldset><datalist><input type="radio" name="c" value="1"></datalist><input type="radio" value="1">', '{}'],
+    'an enabled group with nothing chosen beside a disabled choice': ['<input type="checkbox" name="a[]" value="1" checked disabled><input type="checkbox" name="a[]" value="2">', '{"a":[]}'],
     'a radio group gives the checked value': ['<input type="radio" name="a" value="1"><input type="radio" name="a" value="2" checked>', '{"a":"2"}'],
     'a radio button with no value attribute gives "on"': ['<input type="radio" name="a" checked>', '{"a":"on"}'],
     'select gives its selected options': ['<select name="a"><option>1<option selected>2</select><select name="b[]" multiple><option selected>1<option selected>2</select>', '{"a":"2","b":["1","2"]}'],
@@ -28,7 +35,7 @@
     'a file input keeps its place': ['<input type="file" name="a"><input type="checkbox" name="b"><input name="c">', '{"a":null,"b":false,"c":""}'],
     'dirname does nothing on a type that has no direction': ['<input type="date" name="a" dirname="d"><input type="checkbox" name="c"><input name="d" value="ltr">', '{"a":"","c":false,"d":"ltr"}'],
     'a _charset_ field gives the encoding': ['<input type="hidden" name="_charset_"><input type="checkbox" name="b">', '{"_charset_":"UTF-8","b":false}'],
-    'disabled options give nothing': ['<select name="a"><option disabled selected>1</select><select name="b" multiple><option selected>1<optgroup disabled><option selected>2</optgroup></select>', '{"b":"1"}'],
+    'disabled options give nothing': ['<select name="a"><option disabled selected>1</select><select name="b" multiple><option selected>1<optgroup disabled><option selected>2</optgroup></select>', '{"b":"1","a":null}'],
     'controls inside a datalist are left out': ['<datalist><input type="number" name="a" value="1"><input name="b" value="1"></datalist><input name="a" value="1">', '{"a":"1"}'],
     'a telephone number is a string': ['<input type="tel" name="a" value="5">', '{"a":"5"}'],
     'null is a value': ['<input type="number" name="a"><input type="number" name="a" value="1"><input type="number" name="b"><input name="b[c]" value="2">', '{"a":[null,1],"b":{"":null,"c":"2"}}'],
@@ -128,6 +135,17 @@
     assert_equals(again.none.size, 1, 'a file with no name is a file');
     assert_array_equals(object.two.map((file) => file.name), ['b.txt', 'c.txt']);
   }, 'toObject() gives File objects, and null when no file is chosen');
+
+  test((t) => {
+    const form = fixture(t, '<input type="radio" name="a" value="1"><input type="checkbox" name="b" value="1" checked><input type="radio" name="c" value="1">');
+    form.addEventListener('formdata', ({ formData }) => {
+      form.elements.a.checked = true;
+      form.elements.b.checked = false;
+      formData.delete('b');
+      formData.append('c', 'x');
+    });
+    assert_equals(JSON.stringify(form.toObject()), '{"c":"x","a":null}');
+  }, 'toObject(): what is chosen before formdata counts, and a listener\'s entry replaces an empty group');
 
   test((t) => {
     const form = fixture(t, '<input type="file" name="a">');

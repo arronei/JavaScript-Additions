@@ -46,6 +46,15 @@
     assertEqual(form.toObject(), { name: 'Grace', age: 36, news: false, address: { city: 'Paris' }, tags: ['css', 'js'] });
   });
 
+  test('a group with nothing chosen is [] or null, and filling from it unchecks', () => {
+    const form = formOf('<input type="checkbox" name="t[]" value="a"><input type="radio" name="r" value="1">');
+    const draft = form.toObject();
+    assertEqual(draft, { t: [], r: null });
+    form.elements[0].checked = form.elements[1].checked = true;
+    form.fillFrom(draft);
+    assertEqual([form.elements[0].checked, form.elements[1].checked], [false, false]);
+  });
+
   test('a repeated name is an array, both ways', () => {
     const form = formOf('<input name="a" value="1"><input name="a" value="2">');
     assertEqual(form.toObject(), { a: ['1', '2'] });

@@ -27,7 +27,7 @@ Open `test.html` in a browser, or run it headless from the repository's root:
 node tools/run-polyfill-tests.mjs form-objects
 ```
 
-The [conformance tests](../tests/) also run with the polyfill, and 134 of the 135 subtests pass:
+The [conformance tests](../tests/) also run with the polyfill, and 143 of the 145 subtests pass:
 
 ```sh
 node tools/run-tests.mjs --polyfill form-objects
@@ -40,6 +40,7 @@ node tools/run-tests.mjs --polyfill form-objects
 | 2 The methods | `methods` |
 | 3.1 The `toObject()` method | `toObject`, `constructTheEntryList`, `expectedEntries`, `isNoFile`, `convertAFormValue` |
 | 3.1 Path of a name | `pathOf`, `parseAJSONPath` |
+| 3.2 Groups with nothing chosen | `unchosenValues`, `isChoice`, `hasAChoice`, `hasAValueAt` |
 | JSON Form Submission: set a JSON value | `setAJSONValue`, `List` |
 | 4.1 The `fillFrom()` method | `fillFrom`, `lookUpAPath` |
 | 4.2 Filling the controls that share a name | `fillAGroup`, `kindOf`, `toControlValue`, `canHold` |
@@ -65,20 +66,27 @@ node tools/run-tests.mjs --polyfill form-objects
    take every CSS color turns the others black.
 7. **Page scripts** can get in the way: the polyfill reads and sets properties such as `value`, which a script can replace on an
    element.
+8. **Custom element reactions**: selecting an option can copy custom elements into `<selectedcontent>`. With the spec, their
+   callbacks run before `fillFrom()` returns. The polyfill sets `select.value`, and Chromium 159 runs the callbacks only
+   after the script that called it finishes, though HTML has them run before that setter returns.
 
 ## Expected failures in the conformance tests
 
-[expected-failures.json](expected-failures.json) lists one subtest that fails with the polyfill, a limit of script:
+[expected-failures.json](expected-failures.json) lists the two subtests that fail with the polyfill. The first is a limit of script, and the
+second comes from when Chromium runs custom element callbacks:
 
 | Test | Subtest | Difference |
 | --- | --- | --- |
 | to-object.html | toObject(): a formdata listener can delete or set the entry of an unchecked checkbox | 2 |
+| fill-from.html | fillFrom() runs custom element reactions when it is done | 8 |
 
 ## Notes for browser engines
 
 - **Reading.** Build the entry list as for a JSON form submission, with typed values on the entries, and convert the
   same tree to JavaScript objects instead of text.
 - **Object keys.** Define properties, and don't set them, so that a control named `__proto__` can't change a prototype.
+- **Groups with nothing chosen.** Work out their values before building the entry list, since that fires `formdata`, and add
+  them to the tree last. JSON form submission doesn't get them.
 - **Filling.** Read all of the data first. Getters and proxies in it can run script, which can change the form or throw.
 - **Setting values.** Use the paths that the IDL setters use, so sanitization, dirty flags, radio button groups, and
   validity follow. Don't use the paths for user edits, which fire events and set user validity.

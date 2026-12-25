@@ -73,6 +73,8 @@ spec: json-enctype; urlPrefix: https://arronei.github.io/HTML-Additions/json-enc
         text: JSON value; for: entry; url: #entry-json-value
         text: path step; url: #path-step
         text: key; for: path step; url: #path-step-key
+        text: append; for: path step; url: #path-step-append
+        text: missing; url: #missing
         text: parse a JSON path; url: #parse-a-json-path
         text: set a JSON value; url: #set-a-json-value
         text: empty; url: #empty
@@ -159,7 +161,7 @@ This specification adds a method for each direction.
 </div>
 
 The object has the same names and types that the form sends with
-<code>enctype="application/json"</code> [[JSON-ENCTYPE]], apart from files. This specification uses that one's definitions, but
+<code>enctype="application/json"</code> [[JSON-ENCTYPE]], apart from files and groups with nothing chosen. This specification uses that one's definitions, but
 works on any form, whatever its <code>enctype</code>.
 
 
@@ -168,7 +170,7 @@ works on any form, whatever its <code>enctype</code>.
 <xmp class=idl>
 partial interface HTMLFormElement {
   object toObject();
-  undefined fillFrom(object data);
+  [CEReactions] undefined fillFrom(object data);
 };
 </xmp>
 
@@ -190,6 +192,8 @@ partial interface HTMLFormElement {
 <div algorithm>
     The <dfn method for=HTMLFormElement>toObject()</dfn> method steps are:
 
+    1. Let |unchosen| be the [=unchosen values=] of [=this=].
+
     1. Let |entries| be the result of [=constructing the entry list=] with [=this=], null, and
         [=UTF-8=], and with [=constructing the entry list/json=] set to true, as [[!JSON-ENCTYPE]] defines.
 
@@ -210,6 +214,9 @@ partial interface HTMLFormElement {
 
         1. [=Set a JSON value=] given |result|, the [=path of a name|path=] of |entry|'s
             [=entry/name=], |value|, and |isFile|.
+
+    1. [=list/For each=] (|path|, |value|) of |unchosen|, if |result| doesn't [=have a value at a path|have a
+        value at=] |path|, then [=set a JSON value=] given |result|, |path|, |value|, and false.
 
     1. Replace every [=empty=] item of every [=list=] in |result|, at any depth, with null.
 
@@ -267,6 +274,84 @@ entries that a listener adds are in the object. Unlike there, the listener also 
 empty value for each unchecked checkbox that has no <{input/value}> attribute, as in a JSON submission. It can delete or replace it. Calling <code>toObject()</code> inside such a listener
 throws.
 
+<h3 id=nothing-chosen>Groups with nothing chosen</h3>
+
+A group of checkboxes with none checked, a group of radio buttons with none chosen, and a <{select}> with no option selected
+submit nothing. The object still has a value for them, so that filling a form from it can uncheck a box that is
+checked. The value is an empty array if the group gives arrays, and null if not.
+
+A <dfn>choice control</dfn> is a <{select}> element, or an <{input}> element whose <{input/type}> attribute is in the
+Radio Button state, or is in the Checkbox state and that has a <{input/value}> attribute. It <dfn>has a choice</dfn> if its
+[=checkedness=] is true, or if an <{option}> in its [=list of options=] is selected and not disabled.
+
+<div algorithm>
+    The <dfn>unchosen values</dfn> of a <{form}> element |form| are the result of these steps:
+
+    1. Let |groups| be a new [=ordered map=].
+
+    1. [=list/For each=] [=choice control=] |control| whose [=form owner=] is |form|, in [=tree order=]:
+
+        1. If |control| is [=form control/disabled=], has a <code>datalist</code> element ancestor, has no
+            <{input/name}> attribute, or has one whose value is the empty string, then [=iteration/continue=].
+
+        1. [=list/Append=] |control| to |groups|[the [=path step/keys=] of the [=path of a name|path=] of
+            |control|'s name], which is first [=map/set=] to an empty [=list=] if it doesn't [=map/exist=].
+
+    1. Let |unchosen| be an empty [=list=].
+
+    1. [=map/For each=] |keys| → |controls| of |groups|:
+
+        1. If any of |controls| [=has a choice=], then [=iteration/continue=].
+
+        1. Let |path| be a [=list=] with a [=path step=] for each of |keys|, whose [=path step/append=] flag is false.
+
+        1. Let |value| be an empty [=list=] if any of |controls| is a <{select}> element with a
+            <{select/multiple}> attribute, or has a name whose [=path of a name|path=] ends in a [=path step=] whose [=path
+            step/append=] flag is true. Otherwise, let |value| be null.
+
+        1. [=list/Append=] (|path|, |value|) to |unchosen|.
+
+    1. Return |unchosen|.
+</div>
+
+<div algorithm>
+    An [=ordered map=] |result| <dfn lt="have a value at a path">has a value at</dfn> a [=list=] of [=path steps=] |path| if these
+    steps return true:
+
+    1. Let |item| be |result|.
+
+    1. [=list/For each=] |step| of |path|:
+
+        1. If |item| is neither a [=map=] nor a [=list=], or is a [=list=] while |step|'s [=path step/key=] is a
+            [=string=], then return false.
+
+        1. Set |item| to the item of |item| at |step|'s [=path step/key=]. If that is [=missing=], then return false.
+
+    1. If |item| is a [=map=], then return whether |item|[""] [=map/exists=].
+
+    1. Return true.
+</div>
+
+<div class=example id=example-nothing-chosen>
+    <xmp highlight=html>
+    <form id="order">
+      <input name="name" value="Ana">
+      <input type="checkbox" name="tags[]" value="gift">
+      <input type="checkbox" name="tags[]" value="rush">
+      <input type="radio" name="size" value="S">
+      <input type="radio" name="size" value="M">
+    </form>
+    </xmp>
+
+    <xmp highlight=js>
+    order.toObject(); // { name: "Ana", tags: [], size: null }
+    </xmp>
+</div>
+
+Note: These values come after the others in the object. A control that has the same name and does submit a value, such as a hidden
+input before a checkbox, gives the name its value instead. A {{HTMLElement/formdata}} listener that deletes the entry of a
+chosen control removes the name from the object.
+
 <h3 id=values>What each control gives</h3>
 
 *This section is non-normative.*
@@ -277,9 +362,11 @@ throws.
     <tbody>
         <tr><td>Number and Range inputs<td>A number, or <code>null</code> when empty
         <tr><td>A checkbox with no <{input/value}> attribute<td><code>true</code> or <code>false</code>
-        <tr><td>A checkbox with a <{input/value}> attribute<td>Its value when checked. Nothing when not.
-        <tr><td>A group of radio buttons<td>The value of the checked one. Nothing when none is.
-        <tr><td><{select}><td>The value of each selected option that isn't disabled. Nothing when there is none.
+        <tr><td>A checkbox with a <{input/value}> attribute<td>Its value when checked
+        <tr><td>A group of radio buttons<td>The value of the checked one
+        <tr><td><{select}><td>The value of each selected option that isn't disabled
+        <tr><td>Checkboxes with a name that ends in <code>[]</code>, and <{select/multiple}> selects, with nothing chosen<td><code>[]</code>
+        <tr><td>Other checkboxes with a <{input/value}> attribute, radio buttons, and selects, with nothing chosen<td><code>null</code>
         <tr><td>File inputs<td>A {{File}} for each file, or <code>null</code> when none is chosen
         <tr><td>Other inputs, and <{textarea}><td>A string, also for dates and hidden inputs
         <tr><td>A hidden input named <code>_charset_</code><td><code>"UTF-8"</code>
@@ -288,8 +375,7 @@ throws.
         <tr><td>Buttons, disabled controls, controls with no name, and controls inside a <code>datalist</code><td>Nothing
 </table>
 
-Two values with one name become an array. A name that ends in <code>[]</code> always gives an array when it
-gives anything. Names such as <code>address[city]</code> and <code>items[0][sku]</code> make nested objects and
+Two values with one name become an array. A name that ends in <code>[]</code> always gives an array. Names such as <code>address[city]</code> and <code>items[0][sku]</code> make nested objects and
 arrays.
 
 <div class=example id=example-files>
@@ -460,7 +546,7 @@ item whose [=control string=] is that string. It succeeds if there is such an it
             |items|, and false otherwise.
 
         1. Otherwise, if |items| [=list/is empty=], then act as if |select|'s {{HTMLSelectElement/value}} were
-            set to the empty string.
+            set to the empty string if |select| [=has a choice=], and leave it as it is if not.
 
         1. Otherwise, select the first <{option}> in its [=list of options=] whose [=option/value=]
             can be [=taken=] from |items|. If there is none, leave |select| as it is.
@@ -498,6 +584,9 @@ A control <dfn>can hold</dfn> a [=string=] unless the string is not empty, and t
     into the empty string;
 * Color, and the string can't be parsed as a CSS color. Keywords such as <code>inherit</code> aren't
     colors.
+
+Note: A <{select}> often starts with a disabled option such as "Choose a size". It has no choice then, so its value is null, and
+filling it with null keeps that option showing.
 
 Note: Setting such a value from script would blank the control, or set it to a default. A mistake in the
 data doesn't erase what is in the form. A Range input still moves a number that is out of range to its
@@ -542,7 +631,8 @@ nearest end.
 *This section is non-normative.*
 
 : JSON form submission [[JSON-ENCTYPE]]
-:: The names and types are the same. The object differs in three ways. Files are {{File}} objects, where JSON
+:: The names and types are the same. The object differs in four ways. It has a value for a group with nothing chosen, which
+    JSON leaves out; see [[#nothing-chosen]]. Files are {{File}} objects, where JSON
     has an object with the file's contents in base64. A file input with no file gives <code>null</code>. And JavaScript
     puts keys that are integers, such as <code>1</code>, before the others, where JSON keeps the form's order.
 : The <code>autosave</code> attribute [[AUTOSAVE-ATTRIBUTE]]
@@ -624,6 +714,11 @@ from its address. Today either one is an object with no properties of its own, s
 : Static methods, such as <code>HTMLFormElement.toObject(form)</code>
 :: No control could hide them, but they read less well, and no other form method works that way.
 
+<h3 id=alt-nothing-chosen class=no-num>Leaving out groups with nothing chosen</h3>
+
+An earlier draft left the name out of the object, as [[JSON-ENCTYPE]] does. The object then matched what the form submits as JSON. But <code>fillFrom()</code>
+leaves a name alone when it isn't in the data, so a restored draft couldn't uncheck a box that is checked in the page.
+
 <h3 id=alt-events class=no-num>Firing events when filling</h3>
 
 <code>input</code> and {{HTMLElement/change}} could fire at each control that changes, so that code which
@@ -656,24 +751,6 @@ nothing.
 * In 2025, <a href="https://github.com/whatwg/html/issues/11643">whatwg/html#11643</a> asked for a method
     that fills a form from a URL-encoded string. It is open.
 
-
-<h2 id=open-issues>Open issues</h2>
-
-Issue: <strong>Groups with nothing chosen.</strong> When no checkbox in a group is checked, no radio button is
-chosen, or no option is selected, the object has no property for that name. This is what
-[[JSON-ENCTYPE]] sends. But <code>fillFrom()</code> leaves a name alone when it isn't in the
-data, so restoring a draft can't uncheck a box that is checked in the page.
-The other choice is for <code>toObject()</code> to include the name, as <code>[]</code> for checkboxes whose name ends in
-<code>[]</code> and for <{select/multiple}> selects, and <code>null</code> for the rest. A draft
-would then restore exactly, but the object would no longer match what the form submits as JSON.
-Until this is settled, a script can add the empty groups itself, as <a href="#example-nothing-chosen">this example</a> shows.
-
-<div class=example id=example-nothing-chosen>
-    <xmp highlight=js>
-    // "tags" has no property in the draft when none was checked.
-    form.fillFrom({ tags: [], ...draft });
-    </xmp>
-</div>
 
 <pre class=biblio>
 {

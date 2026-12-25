@@ -75,8 +75,8 @@
     same({ name: 'Ada', age: 36, news: true, address: { city: 'Paris' }, tags: ['css'] }, formOf(PROFILE).toObject()), R);
   D.check('An empty number is null, and an unchecked checkbox with no value is false', spec('values'), () =>
     same({ n: null, c: false }, formOf('<input type="number" name="n"><input type="checkbox" name="c">').toObject()), R);
-  D.check('A group with nothing chosen is left out', spec('open-issues'), () =>
-    same({ a: '1' }, formOf('<input name="a" value="1"><input type="checkbox" name="t[]" value="a"><input type="radio" name="r" value="1">').toObject()), R);
+  D.check('A group with nothing chosen is [] or null', spec('nothing-chosen'), () =>
+    same({ a: '1', t: [], r: null }, formOf('<input name="a" value="1"><input type="checkbox" name="t[]" value="a"><input type="radio" name="r" value="1">').toObject()), R);
   D.check('A repeated name is an array, and gaps are null', spec('values'), () =>
     same({ a: ['1', '2'], b: [null, 'x'] }, formOf('<input name="a" value="1"><input name="a" value="2"><input name="b[1]" value="x">').toObject()), R);
   D.check('A chosen file is a File, and no file is null', spec('to-object'), () => {
@@ -122,7 +122,7 @@
   }, F);
   D.check('An object that was read fills another form the same', spec('example-draft'), () => {
     const draft = JSON.stringify(formOf(PROFILE).toObject());
-    const other = formOf(PROFILE.replace('Ada', '').replace('36', '').replaceAll(' checked', ''));
+    const other = formOf(PROFILE.replace('Ada', '').replace('36', '').replaceAll(' checked', '').replace('value="js"', 'value="js" checked'));
     other.fillFrom(JSON.parse(draft));
     return D.same('{"name":"Ada","age":36,"news":true,"address":{"city":"Paris"},"tags":["css"]}', JSON.stringify(other.toObject()));
   }, F);
