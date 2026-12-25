@@ -1,0 +1,551 @@
+<pre class=metadata>
+Title: Watching for Elements
+Shortname: watch-selector
+Level: none
+Status: LD
+ED: https://arronei.github.io/JavaScript-Additions/watch-selector/spec/
+Repository: arronei/JavaScript-Additions
+Editor: Arron Eicholz
+Local Boilerplate: copyright yes
+Abstract: This specification adds <code>watchSelector()</code>, which runs a function for each element
+    that matches a selector, whether it is on the page already or added later. Each element comes with
+    an <code>AbortSignal</code> that aborts when the element is removed or stops matching, so what the
+    function set up can be undone by itself.
+Markup Shorthands: markdown yes, css no
+Complain About: accidental-2119 no, missing-example-ids yes
+Assume Explicit For: yes
+</pre>
+
+<pre class=link-defaults>
+spec:dom; type:interface; text:Document
+spec:dom; type:interface; text:Element
+spec:dom; type:interface; text:ShadowRoot
+spec:dom; type:interface; text:AbortSignal
+spec:dom; type:interface; text:AbortController
+spec:dom; type:dfn; text:connected
+spec:dom; type:dfn; for:tree; text:descendant
+spec:dom; type:dfn; for:/; text:tree order
+spec:dom; type:dfn; for:/; text:element
+spec:dom; type:dfn; for:AbortSignal; text:add
+spec:infra; type:dfn; text:list
+spec:html; type:dfn; for:/; text:update the rendering
+spec:dom; type:dfn; text:scope-match a selectors string
+</pre>
+
+<pre class=anchors>
+spec: html; urlPrefix: https://html.spec.whatwg.org/multipage/imagebitmap-and-animations.html
+    type: dfn
+        text: run the animation frame callbacks; url: #run-the-animation-frame-callbacks
+</pre>
+
+
+<h2 id=intro>Introduction</h2>
+
+*This section is non-normative.*
+
+Scripts often need to do something to every element of a kind: give each tooltip its listeners, each
+chart its drawing, or each date its local format. Doing it once, when the page loads, misses the
+elements that are added later. The tool for those is {{MutationObserver}}, but it reports changes to
+the tree, not elements. Each script that uses it has to look for its elements inside everything that
+was added, notice elements that start to match because a class or an ancestor changed, handle those
+that were there from the start in another way, and remember what to undo when one goes away. Much of what a
+selector can say, such as <code>:popover-open</code> or <code>:invalid</code>, isn't in the tree at all, so
+{{MutationObserver}} never reports it.
+
+This specification lets a script say which elements it wants.
+
+<div class=example id=example-intro>
+    <xmp highlight=js>
+    document.watchSelector(".tooltip", (element, signal) => {
+      element.addEventListener("pointerenter", showTip, { signal });
+      element.addEventListener("pointerleave", hideTip, { signal });
+    });
+    </xmp>
+
+    The function runs once for each tooltip, whether it is on the page now or added later. When a tooltip
+    is removed, or loses the class, its <code>signal</code> aborts, and that removes the listeners.
+</div>
+
+Many APIs take a signal, such as <code>addEventListener()</code> and <code>fetch()</code>. For the rest,
+the signal's own event says when to clean up.
+
+<div class=example id=example-cleanup>
+    <xmp highlight=js>
+    document.watchSelector("canvas.chart", (canvas, signal) => {
+      const chart = new Chart(canvas);
+      signal.addEventListener("abort", () => chart.destroy());
+    });
+    </xmp>
+</div>
+
+The selector can use states. The callback runs when the state starts, and the signal says when it ends.
+
+<div class=example id=example-state>
+    <xmp highlight=js>
+    document.watchSelector("[popover].menu:popover-open", (menu, signal) => {
+      window.addEventListener("resize", () => place(menu), { signal });
+      place(menu);
+    });
+    </xmp>
+</div>
+
+To stop watching later, a script passes a signal of its own.
+
+<div class=example id=example-stop>
+    <xmp highlight=js>
+    const watching = new AbortController();
+    list.watchSelector("li[data-price]", showPrice, { signal: watching.signal });
+
+    // Later: no new calls, and the signal of every element aborts.
+    watching.abort();
+    </xmp>
+</div>
+
+A page can check for support with <code>"watchSelector" in document</code>.
+
+
+<h2 id=api>The API</h2>
+
+<xmp class=idl>
+callback WatchSelectorCallback = undefined (Element element, AbortSignal signal);
+
+dictionary WatchSelectorOptions {
+  AbortSignal signal;
+};
+
+interface mixin SelectorWatching {
+  [Unscopable] undefined watchSelector(DOMString selectors, WatchSelectorCallback callback, optional WatchSelectorOptions options = {});
+};
+Document includes SelectorWatching;
+ShadowRoot includes SelectorWatching;
+Element includes SelectorWatching;
+</xmp>
+
+: <dfn dict-member for=WatchSelectorOptions>signal</dfn>
+:: Stops the watcher when it aborts.
+
+Note: <code>[Unscopable]</code> keeps the method out of the way of a page's own function named
+<code>watchSelector</code> that an attribute such as <code>onclick</code> calls. Methods such as
+<code>append()</code> have it too.
+
+<h3 id=watchers>Watchers</h3>
+
+A <dfn export>selector watcher</dfn> is a [=struct=] with the following [=struct/items=]:
+
+: <dfn for="selector watcher">root</dfn>
+:: A {{Document}}, {{ShadowRoot}}, or {{Element}}
+: <dfn for="selector watcher">selectors</dfn>
+:: A [=string=]
+: <dfn for="selector watcher">callback</dfn>
+:: A {{WatchSelectorCallback}}
+: <dfn for="selector watcher">controllers</dfn>
+:: An [=ordered map=] from [=elements=] to {{AbortController}} objects, initially empty. Its
+    [=map/keys=] are the elements that the watcher has reported and that haven't gone away since.
+: <dfn for="selector watcher">stopped</dfn>
+:: A [=boolean=], initially false
+
+Each {{Document}} has <dfn for=Document>selector watchers</dfn>, an [=ordered set=] of [=selector
+watchers=], initially empty.
+
+<div algorithm>
+    An [=element=] |element| <dfn lt="watched match">is a watched match</dfn> of a [=selector watcher=]
+    |watcher| if all of the following are true:
+
+    * |watcher|'s [=selector watcher/root=] is [=connected=], and its [=Node/node document=] is
+        [=Document/fully active=]; and
+    * the result of running [=scope-match a selectors string=] |watcher|'s [=selector watcher/selectors=]
+        against |watcher|'s [=selector watcher/root=] contains |element|.
+</div>
+
+These are the elements that <code>querySelectorAll()</code> finds in a root that is part of a page. In particular:
+
+* The root itself is never a match, but the whole selector doesn't have to match inside the root:
+    <code>list.watchSelector("body.dark li", …)</code> works. <code>:scope</code> is the root.
+* Elements in shadow trees aren't matches of a watcher outside them. A component watches its own shadow
+    tree with <code>shadowRoot.watchSelector()</code>.
+* While the root isn't connected, nothing matches. A watcher on an element that isn't in the page yet
+    starts to report when it is.
+* The same goes for a root in a document that isn't shown in any window, such as one that {{DOMParser}} made or the
+    contents of a <{template}>, and for one in a frame that has been removed.
+* A script can watch an element in the document of a same-origin frame. The callbacks run in the frames of the window
+    that the element was made in.
+
+<h3 id=watch-selector>Starting to watch</h3>
+
+<div algorithm="watchSelector(selectors, callback, options)">
+    The <dfn method for=SelectorWatching lt="watchSelector(selectors, callback, options)|watchSelector(selectors, callback)">watchSelector(|selectors|, |callback|, |options|)</dfn> method steps are:
+
+    1. If the result of [=parse a selector|parsing a selector=] from |selectors| is failure, then
+        [=exception/throw=] a "{{SyntaxError}}" {{DOMException}}.
+
+    1. Let |document| be [=this=]'s [=relevant global object=]'s [=associated Document=].
+
+    1. If |options|["{{WatchSelectorOptions/signal}}"] [=map/exists=] and is [=AbortSignal/aborted=], then
+        return.
+
+    1. Let |watcher| be a new [=selector watcher=] whose [=selector watcher/root=] is [=this=],
+        [=selector watcher/selectors=] is |selectors|, and [=selector watcher/callback=] is |callback|.
+
+    1. [=set/Append=] |watcher| to |document|'s [=Document/selector watchers=].
+
+    1. If |options|["{{WatchSelectorOptions/signal}}"] [=map/exists=], then [=AbortSignal/add=] the
+        following abort steps to it: [=stop a selector watcher|stop=] |watcher| in |document|, given
+        |options|["{{WatchSelectorOptions/signal}}"]'s [=AbortSignal/abort reason=].
+</div>
+
+The method never calls the callback itself. The first calls come with the next update, also for elements that are there
+already. If the method is called in an animation frame callback, that is in the same frame. Each call makes a new watcher, even if its arguments were used before.
+
+A watcher, and the signals it gave out, must stay alive as long as script could notice them, and a watcher
+must not keep its root alive by itself.
+
+<div algorithm>
+    To <dfn>stop a selector watcher</dfn> |watcher| in a {{Document}} |document|, given |reason|:
+
+    1. Set |watcher|'s [=selector watcher/stopped=] to true.
+
+    1. [=set/Remove=] |watcher| from |document|'s [=Document/selector watchers=].
+
+    1. Let |controllers| be the [=map/values=] of |watcher|'s [=selector watcher/controllers=].
+
+    1. [=map/Clear=] |watcher|'s [=selector watcher/controllers=].
+
+    1. [=list/For each=] |controller| of |controllers|, [=AbortController/signal abort=] on |controller|
+        given |reason|.
+</div>
+
+<h3 id=selectors>Selectors</h3>
+
+*This section is non-normative.*
+
+Every selector that <code>querySelectorAll()</code> takes can be watched, and means the same.
+
+<div class=example id=example-selectors>
+    <xmp highlight=js>
+    document.watchSelector("form.signup input:not([type=hidden])", setUp);
+    document.watchSelector("input:checked", markChosen);
+    document.watchSelector("fieldset:has(:invalid)", showHelp);
+    list.watchSelector(":scope > li", setUp);           // only the list's own items
+    document.watchSelector("a:unknown", setUp);         // throws a SyntaxError
+    </xmp>
+</div>
+
+What doesn't match for <code>querySelectorAll()</code> is never reported either: pseudo-elements such as
+<code>::before</code>, and selectors inside <code>:is()</code> that are invalid, which CSS ignores.
+
+A state that only lasts for part of a frame isn't reported, as [[#what-it-means]] says. To act on every click or
+key press, listen for the event.
+
+
+<h2 id=frames>Once per frame</h2>
+
+<h3 id=updating>Updating the watchers</h3>
+
+In the HTML Standard's steps to [=update the rendering=], after the step that [=run the animation frame
+callbacks|runs the animation frame callbacks=], and before styles and layout are updated, insert:
+
+1. <ins>For each <var ignore>doc</var> of <var ignore>docs</var>, [=update the selector watchers=] of <var ignore>doc</var>.</ins>
+
+In the same steps, a {{Document}} whose [=update the selector watchers|update=] would report an element or
+abort a signal <ins>must not be removed from <var ignore>docs</var> as unnecessary rendering</ins>, even if it has
+no animation frame callbacks.
+
+<div algorithm>
+    To <dfn export>update the selector watchers</dfn> of a {{Document}} |document|:
+
+    1. [=set/For each=] |watcher| of a [=set/clone=] of |document|'s [=Document/selector watchers=]:
+
+        1. If |watcher|'s [=selector watcher/stopped=] is true, then [=iteration/continue=].
+
+        1. [=Report what changed=] for |watcher|.
+</div>
+
+<div algorithm>
+    To <dfn>report what changed</dfn> for a [=selector watcher=] |watcher|:
+
+    1. Let |controllers| be |watcher|'s [=selector watcher/controllers=].
+
+    1. [=map/For each=] |element| → |controller| of a [=map/clone=] of |controllers|:
+
+        1. If |watcher|'s [=selector watcher/stopped=] is true, then return.
+
+        1. If |element| [=watched match|is a watched match=] of |watcher|, then
+            [=iteration/continue=].
+
+        1. [=map/Remove=] |controllers|[|element|].
+
+        1. [=AbortController/Signal abort=] on |controller|.
+
+    1. Let |matches| be a [=list=] of the [=elements=] that [=watched match|are watched matches=] of |watcher|, in
+        [=tree order=].
+
+    1. [=list/For each=] |element| of |matches|:
+
+        1. If |watcher|'s [=selector watcher/stopped=] is true, then return.
+
+        1. If |controllers|[|element|] [=map/exists=], then [=iteration/continue=].
+
+        1. If |element| is not [=watched match|a watched match=] of |watcher| any more, then
+            [=iteration/continue=].
+
+        1. Let |controller| be a [=new=] {{AbortController}} in |watcher|'s [=selector watcher/root=]'s
+            [=relevant realm=].
+
+        1. Set |controllers|[|element|] to |controller|.
+
+        1. [=Invoke=] |watcher|'s [=selector watcher/callback=] with « |element|, |controller|'s
+            [=AbortController/signal=] », "<code>report</code>", and |watcher|'s [=selector watcher/root=].
+</div>
+
+An exception from a callback is reported, as one from an event listener is. The element still counts as
+reported, and the other elements get their calls.
+
+Note: As after every callback, microtasks run after each one. So what a promise does for one element is done
+before the callback runs for the next.
+
+<h3 id=what-it-means>What this means for scripts</h3>
+
+*This section is non-normative.*
+
+* **An element is set up before the user first sees it**, unless a script added it later in the frame than the
+    update, such as a callback of a watcher or of a {{ResizeObserver}}.
+* **What comes and goes between two updates isn't reported.** Neither is an element that is moved, or whose class
+    is removed and added again, as long as it matches when the watchers are updated. Its signal doesn't
+    abort.
+* **An element that comes back is new.** If an update finds it gone and a later one finds it back, the
+    callback runs again, with a new signal.
+* **Signals are a little late.** An element that was removed keeps its listeners until the next frame.
+    A callback that must not run on a removed element can check <code>element.isConnected</code>.
+* **Elements that callbacks add** are found in the same frame by watchers made later than the one that is
+    running, and in the next frame by the others. So a callback that keeps adding matches to its own
+    watcher can't freeze the page. What a listener for an element's <code>abort</code> event adds is found
+    at once by its own watcher too, because signals abort before new elements are looked for.
+* **Hidden pages wait.** Browsers don't render a page in a background tab, so its watchers run when it is
+    shown. Frames that aren't rendered wait too. When a frame is removed or its page is left, the watchers
+    that its scripts made never run again, and the signals they gave out don't abort.
+* **While the page loads**, an element can be reported before the parser has reached its end tag. Its
+    children may not be there yet. A watcher for the children finds them when they are.
+
+<div class=example id=example-nested>
+    Two watchers can share the work, whatever order the elements arrive in.
+
+    <xmp highlight=js>
+    document.watchSelector(".menu", setUpMenu);
+    document.watchSelector(".menu > .item", setUpItem);
+    </xmp>
+</div>
+
+<h3 id=performance>Keeping it fast</h3>
+
+*This section is non-normative.*
+
+The steps above are written as a search of the whole tree in every frame. User agents aren't expected to do
+that. They already know which elements a change can affect, because style rules use the same selectors, with the
+same states. The selectors of watchers can join those of the rules, and an update then needs to look only at the
+elements that were added, removed, or marked since the last one. In a frame where nothing was marked, a watcher
+costs nothing.
+
+So a watched selector should cost about what a style rule with that selector does, and some cost more than others:
+
+* **<code>:has()</code>** can change for an element when anything inside it does. A user agent has to look
+    outward from each change, for every element that might be affected.
+* **<code>:nth-child()</code> and its relatives** can change for every sibling when one is added.
+* **<code>:hover</code>** can change on every frame while the pointer moves.
+
+A signal for each element has a cost too, in the listeners that it removes. In a rough test in Chromium 159, removing
+one listener from each of 10,000 elements took about 40 ms through their signals, and about 1 ms with
+<code>removeEventListener()</code>. For lists that long, one listener on the root is the better choice. User
+agents can create the {{AbortController}} objects only when script first uses the signal.
+
+
+<h2 id=changes>Changes to other standards</h2>
+
+To integrate this specification into other standards:
+
+1. In the DOM Standard [[!DOM]], add the <code>SelectorWatching</code> mixin and its definitions, from
+    [[#api]].
+1. In the HTML Standard [[!HTML]], change the steps to [=update the rendering=] as [[#updating]] says.
+
+
+<h2 id=a11y>Accessibility considerations</h2>
+
+Scripts that enhance elements often add what assistive technology needs: roles, names, and keyboard
+support. Elements that were added later and missed are a common cause of controls that work with a mouse
+and nothing else. Watching for the elements covers them all, before they are first shown.
+
+A callback runs without the user having done anything. It shouldn't move the focus, and what it changes
+in content that the user is already reading should follow the usual rules for live regions. [[WCAG22]]
+
+
+<h2 id=security-privacy>Security and privacy considerations</h2>
+
+* **Nothing new can be read.** Script can find the same elements with <code>querySelectorAll()</code> in
+    every frame.
+* **Shadow trees stay closed.** A watcher never reports elements of a shadow tree inside its root, open or
+    closed. Script needs the {{ShadowRoot}} to watch one.
+* **No history.** <code>:visited</code> never matches, as in <code>querySelectorAll()</code>, so a watcher
+    can't tell which links the user has visited.
+* **Timing.** Callbacks run at the same moment in a frame as animation frame callbacks do, so they reveal
+    nothing more about when frames happen.
+
+
+<h2 id=more-examples>More examples</h2>
+
+*This section is non-normative.*
+
+<div class=example id=example-request>
+    Loading each user's card stops when the card is removed.
+
+    <xmp highlight=js>
+    feed.watchSelector(".user-card[data-user]", async (card, signal) => {
+      try {
+        const response = await fetch(`/users/${card.dataset.user}`, { signal });
+        card.querySelector(".name").textContent = (await response.json()).name;
+      } catch (error) {
+        if (!signal.aborted) throw error;
+      }
+    });
+    </xmp>
+</div>
+
+<div class=example id=example-component>
+    A component watches the elements in its shadow tree. The watcher can be made in the constructor, before
+    the component is in the page.
+
+    <xmp highlight=js>
+    class ColorPicker extends HTMLElement {
+      constructor() {
+        super();
+        const root = this.attachShadow({ mode: "open" });
+        root.watchSelector("button.swatch", (swatch, signal) => {
+          swatch.addEventListener("click", () => this.pick(swatch.value), { signal });
+        });
+      }
+    }
+    </xmp>
+</div>
+
+<div class=example id=example-once>
+    To do something to each element only once, even if it leaves and comes back, remember which ones are done.
+
+    <xmp highlight=js>
+    const done = new WeakSet();
+    document.watchSelector("time[datetime]", (time) => {
+      if (done.has(time)) return;
+      done.add(time);
+      time.textContent = new Date(time.dateTime).toLocaleString();
+    });
+    </xmp>
+</div>
+
+
+<h2 id=later class=no-num>For later</h2>
+
+*This section is non-normative.*
+
+<h3 id=later-pieces class=no-num>Waiting for one element</h3>
+
+Tests and scripts that extend other people's pages often wait for a single element. A promise fits that
+better than a callback:
+
+<xmp highlight=js>
+const dialog = await document.whenSelector("dialog.checkout"); // a placeholder name
+</xmp>
+
+
+<h2 id=alternate-proposals>Alternate proposals</h2>
+
+*This section is non-normative.*
+
+<h3 id=alt-prior-art>What came before</h3>
+
+Watching a selector isn't a new idea. A signal for each element, and rules for when the calls come, for elements
+that move, and for elements that are there from the start, are what this proposal adds.
+
+* **<code>watchSelector()</code> and <code>watchSelectorAll()</code> (2009).** Microsoft's Travis Leithead
+    <a href="https://www.w3.org/2008/webapps/wiki/Selector-based_Mutation_Events">proposed</a> them to replace
+    mutation events. The first called back at once, during the change, and the second after a delay in
+    milliseconds. Matching and no longer matching were two separate watchers.
+* **SelectorObserver (2024).** <a href="https://github.com/whatwg/dom/issues/1285">A proposal</a> by Keith
+    Cirkel for a class like {{MutationObserver}}, for any selector, with lists of the nodes that started and
+    stopped matching. It doesn't say when the callback runs, or what happens to elements that already match.
+* **A query object.** <a href="https://github.com/whatwg/dom/issues/1225">A request</a> for something like
+    <code>matchMedia()</code> for one element and a selector, with a <code>change</code> event.
+* **A selector for {{MutationObserver}}.** <a href="https://github.com/whatwg/dom/issues/77">A request</a>
+    was closed, for performance and because implementers objected. One from WebKit called it too expensive to
+    evaluate selectors on each change. Here they are evaluated once per frame.
+    <a href="https://github.com/whatwg/dom/issues/398">A filter by element name</a> is still open.
+* **<code>onAppend()</code> (2017).** Lea Verou
+    <a href="https://discourse.wicg.io/t/listener-for-when-elements-that-match-a-given-selector-are-added-to-the-dom/1939">suggested
+    a listener</a> for elements that are added and match a selector, so that libraries don't each watch the
+    whole tree.
+* **Libraries.** <a href="https://www.npmjs.com/package/selector-observer">selector-observer</a>, from GitHub, has
+    <code>add</code> and <code>remove</code> functions for each selector, and
+    <a href="https://www.npmjs.com/package/mount-observer">mount-observer</a> has <code>mount</code> and
+    <code>dismount</code> events, and conditions such as media queries.
+* **Custom attributes.** <a href="https://www.w3.org/2025/11/12-custom-attrs-minutes.html">Discussed at TPAC
+    in 2025</a>: a class for an attribute, with callbacks when it is added to and removed from an element. It
+    suits authors who control the markup and want a class for each behavior. A selector also works on
+    markup that someone else wrote.
+
+<h3 id=alt-class>A class</h3>
+
+<xmp highlight=js>
+const observer = new SelectorObserver((records) => {
+  for (const record of records) {
+    for (const element of record.added) setUp(element, record.signalFor(element));
+  }
+});
+observer.observe(document, ".tooltip");
+observer.observe(document, ".menu");
+</xmp>
+
+A class would match {{MutationObserver}} and {{ResizeObserver}}. One observer can watch several
+selectors, and it gets all the changes of a frame in one call, which helps a script that handles thousands of
+elements or compares them with each other. Most scripts handle each element by itself, and for them it is a loop
+inside a loop. The two can exist side by side, so a class is better designed as a proposal of its own.
+
+<h3 id=alt-selectors>Only simple selectors</h3>
+
+The first version could take only what depends on the tree and its attributes, such as classes and combinators, and
+throw for states. It would be easier to make fast. But everything it reports can be built on {{MutationObserver}}
+today, with more code. States are what script can't watch well, and what
+[[#alt-prior-art|earlier proposals]] asked for.
+
+<h3 id=alt-functions>Two functions</h3>
+
+<xmp highlight=js>
+document.watchSelector(".tooltip", { added: setUp, removed: cleanUp });
+</xmp>
+
+The second function has to find again what the first one made, usually in a {{WeakMap}}, and undo each
+listener by hand. With a signal, both are in one place, and most of it needs no code. A callback that returns its
+cleanup function has the same benefit, but <code>async</code> functions couldn't use it, and APIs that take a
+signal would need one made for them.
+
+<h3 id=alt-timing>Other moments</h3>
+
+* **After each script, as {{MutationObserver}} does.** Elements would be reported sooner, but a page that
+    changes in many small steps would match selectors after every one of them. Elements that are only
+    moving would be reported as gone and new.
+* **During the change, as custom element reactions do.** Script would run in the middle of other scripts'
+    changes. That was the trouble with mutation events.
+* **Again and again in one frame**, until nothing changes. What callbacks add would then always be set up before it
+    is painted, but two watchers that answer each other would freeze the page.
+
+<h3 id=alt-names>Other names</h3>
+
+* **<code>watch()</code>** is shorter, but says less about what is watched, and a short name on every element
+    is more likely to meet a page's own properties.
+* **<code>observeSelector()</code>** would fit the observers, which are all classes.
+
+
+<h2 id=open-issues>Open issues</h2>
+
+Issue: <strong>Is any selector fast enough?</strong> Implementers have objected to selectors in
+{{MutationObserver}}. [[#performance]] says why once per frame should be different, but only an
+implementation can show it, above all for <code>:has()</code>.
+
+Issue: <strong>What callbacks add.</strong> An element that a callback adds, and that only an earlier watcher
+matches, is painted once before it is set up. {{ResizeObserver}} avoids this by allowing another round
+for elements deeper in the tree. Is the same worth it here?

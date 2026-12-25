@@ -1,0 +1,30 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Watching for elements: exceptions</title>
+<link rel="help" href="https://arronei.github.io/JavaScript-Additions/watch-selector/spec/#updating">
+<link rel="help" href="https://arronei.github.io/JavaScript-Additions/watch-selector/spec/#report-what-changed">
+<script src="/resources/testharness.js"></script>
+<script src="/resources/testharnessreport.js"></script>
+<script src="resources/watch.js"></script>
+<body>
+<script>
+  'use strict';
+  setup({ allow_uncaught_exception: true });
+
+  promise_test(async (t) => {
+    const root = fixture(t, '<i id="a"></i><i id="b"></i>');
+    const errors = [];
+    const listener = (event) => errors.push(event.error?.message);
+    window.addEventListener('error', listener);
+    t.add_cleanup(() => window.removeEventListener('error', listener));
+    const log = record(t, root, 'i', (element) => { throw new Error(`from ${element.id}`); });
+    const other = record(t, root, 'i');
+    await frame();
+    assert_equals(log(), '+a +b', 'every element gets its call');
+    assert_equals(other(), '+a +b', 'and so do other watchers');
+    assert_array_equals(errors, ['from a', 'from b']);
+    root.firstChild.remove();
+    await frame();
+    assert_equals(log(), '-a', 'an element whose callback threw counts as reported');
+  }, 'an exception in a callback is reported, and stops nothing');
+</script>

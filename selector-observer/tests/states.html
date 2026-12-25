@@ -1,0 +1,91 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>SelectorObserver: states</title>
+<link rel="help" href="https://arronei.github.io/JavaScript-Additions/selector-observer/spec/#matching">
+<script src="/resources/testharness.js"></script>
+<script src="/resources/testharnessreport.js"></script>
+<script src="/resources/testdriver.js"></script>
+<script src="/resources/testdriver-vendor.js"></script>
+<script src="resources/observer.js"></script>
+<body>
+<script>
+  'use strict';
+
+  // [selector, markup, start, stop], where start and stop change the first element's state from script.
+  for (const [selector, html, start, stop] of [
+    [':checked', '<input id="a" type="checkbox">', (e) => { e.checked = true; }, (e) => { e.checked = false; }],
+    [':indeterminate', '<input id="a" type="checkbox">', (e) => { e.indeterminate = true; }, (e) => { e.indeterminate = false; }],
+    [':disabled', '<button id="a"></button>', (e) => { e.disabled = true; }, (e) => { e.disabled = false; }],
+    [':invalid', '<input id="a">', (e) => { e.setCustomValidity('no'); }, (e) => { e.setCustomValidity(''); }],
+    [':placeholder-shown', '<input id="a" placeholder="p" value="v">', (e) => { e.value = ''; }, (e) => { e.value = 'v'; }],
+    [':popover-open', '<div id="a" popover></div>', (e) => e.showPopover(), (e) => e.hidePopover()],
+    [':modal', '<dialog id="a"></dialog>', (e) => e.showModal(), (e) => e.close()],
+    [':focus', '<button id="a"></button>', (e) => e.focus(), (e) => e.blur()],
+    [':empty', '<p id="a">text</p>', (e) => { e.firstChild.remove(); }, (e) => { e.append('text'); }],
+    [':has(b)', '<p id="a"><i></i></p>', (e) => { e.firstChild.innerHTML = '<b></b>'; }, (e) => { e.firstChild.innerHTML = ''; }],
+    [':first-child', '<p id="a"></p>', (e) => { e.previousSibling.remove(); }, (e) => { e.before(document.createElement('hr')); }],
+    [':dir(rtl)', '<p id="a"></p>', (e) => { e.parentNode.dir = 'rtl'; }, (e) => { e.parentNode.dir = 'ltr'; }],
+    [':lang(fr)', '<p id="a"></p>', (e) => { e.parentNode.lang = 'fr'; }, (e) => { e.parentNode.lang = 'en'; }],
+  ]) {
+    promise_test(async (t) => {
+      const root = fixture(t, html);
+      const element = root.firstChild;
+      if (selector === ':first-child') element.before(document.createElement('hr'));
+      const { observer, next } = record(t);
+      observer.observe(root, `#a${selector}`, SUBTREE);
+      observer.observe(element, selector);
+      assert_calls(await next(), [], 'before');
+      start(element);
+      assert_calls(await next(), [[`+a #a${selector}`, `+a ${selector}`]], 'started');
+      stop(element);
+      assert_calls(await next(), [[`-a #a${selector}`, `-a ${selector}`]], 'stopped');
+    }, `${selector} is noticed, by an observer of the element and of what it is in`);
+  }
+
+  promise_test(async (t) => {
+    const root = fixture(t, '<form id="form"><input required value="v"></form>');
+    const form = root.firstChild;
+    const { observer, next } = record(t);
+    observer.observe(form, ':invalid');
+    assert_calls(await next(), [], 'valid');
+    form.firstChild.value = '';
+    assert_calls(await next(), [['+form :invalid']], 'invalid');
+    form.firstChild.remove();
+    assert_calls(await next(), [['-form :invalid']], 'the control is gone');
+  }, 'a form can be watched for :invalid');
+
+  promise_test(async (t) => {
+    const name = 'x-later';
+    const root = fixture(t, `<${name} id="a"></${name}>`);
+    const { observer, next } = record(t);
+    observer.observe(root, `${name}:not(:defined)`, SUBTREE);
+    assert_calls(await next(), [[`+a ${name}:not(:defined)`]], 'not defined');
+    customElements.define(name, class extends HTMLElement {});
+    assert_calls(await next(), [[`-a ${name}:not(:defined)`]], 'defined');
+  }, 'an element that is defined stops matching :not(:defined)');
+
+  promise_test(async (t) => {
+    const root = fixture(t, '<button id="a">Hover</button><button id="b">Elsewhere</button>');
+    const { observer, next } = record(t);
+    observer.observe(root, 'button:hover', SUBTREE);
+    await next();
+    await test_driver.click(root.firstChild);
+    assert_calls(await next(), [['+a button:hover']], 'over the first');
+    await test_driver.click(root.lastChild);
+    assert_calls(await next(), [['-a button:hover', '+b button:hover']], 'over the second');
+  }, ':hover is noticed when the user moves the pointer');
+
+  promise_test(async (t) => {
+    const root = fixture(t, `<a id="a" href="${location.href}">This page</a><a id="b" href="${location.href}?${Math.random()}">Not visited</a>`);
+    const { observer, next } = record(t);
+    observer.observe(root, 'a', SUBTREE);
+    observer.observe(root, 'a:visited', SUBTREE);
+    observer.observe(root, 'a:not(:visited)', SUBTREE);
+    const expected = [
+      ...[...root.children].map((link) => `+${link.id} a`),
+      ...[...root.querySelectorAll('a:visited')].map((link) => `+${link.id} a:visited`),
+      ...[...root.querySelectorAll('a:not(:visited)')].map((link) => `+${link.id} a:not(:visited)`),
+    ];
+    assert_calls(await next(), [expected]);
+  }, 'visited links are hidden as in querySelectorAll()');
+</script>

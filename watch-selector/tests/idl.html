@@ -1,0 +1,74 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Watching for elements: IDL</title>
+<link rel="help" href="https://arronei.github.io/JavaScript-Additions/watch-selector/spec/#api">
+<link rel="help" href="https://arronei.github.io/JavaScript-Additions/watch-selector/spec/#watch-selector">
+<script src="/resources/testharness.js"></script>
+<script src="/resources/testharnessreport.js"></script>
+<script src="resources/watch.js"></script>
+<body>
+<script>
+  'use strict';
+  for (const type of [Document, ShadowRoot, Element]) {
+    test(() => {
+      const descriptor = Object.getOwnPropertyDescriptor(type.prototype, 'watchSelector');
+      assert_equals(typeof descriptor?.value, 'function', 'a method');
+      assert_equals(descriptor.value.name, 'watchSelector', 'name');
+      assert_equals(descriptor.value.length, 2, 'length counts only the required arguments');
+      assert_true(descriptor.writable && descriptor.enumerable && descriptor.configurable, 'writable, enumerable, and configurable');
+    }, `watchSelector() is a method of ${type.name}`);
+  }
+
+  test(() => {
+    assert_equals(document.createElement('p').watchSelector('a', () => {}), undefined);
+  }, 'watchSelector() returns undefined');
+
+  test(() => {
+    assert_true('watchSelector' in document);
+    assert_false('watchSelector' in document.createDocumentFragment(), 'DocumentFragment');
+    assert_false('watchSelector' in document.createTextNode(''), 'Text');
+  }, 'only documents, shadow roots, and elements have the method');
+
+  test(() => {
+    const { watchSelector } = Element.prototype;
+    assert_equals(typeof watchSelector, 'function');
+    for (const value of [{}, document.createTextNode(''), document.createDocumentFragment()]) {
+      assert_throws_js(TypeError, () => watchSelector.call(value, 'a', () => {}));
+    }
+  }, 'watchSelector() throws a TypeError when called on something else');
+
+  test(() => {
+    const p = document.createElement('p');
+    assert_equals(typeof p.watchSelector, 'function');
+    assert_throws_js(TypeError, () => p.watchSelector(), 'no arguments');
+    assert_throws_js(TypeError, () => p.watchSelector('a'), 'one argument');
+    assert_throws_js(TypeError, () => p.watchSelector('a', null), 'null callback');
+    assert_throws_js(TypeError, () => p.watchSelector('!', null), 'before the selector is parsed');
+    assert_throws_js(TypeError, () => p.watchSelector('a', {}), 'object callback');
+    assert_throws_js(TypeError, () => p.watchSelector('a', () => {}, 1), 'options that are a number');
+    assert_throws_js(TypeError, () => p.watchSelector('a', () => {}, { signal: null }), 'null signal');
+    assert_throws_js(TypeError, () => p.watchSelector('a', () => {}, { signal: {} }), 'signal of another type');
+  }, 'watchSelector() throws a TypeError for arguments of the wrong type');
+
+  test(() => {
+    const p = document.createElement('p');
+    p.watchSelector('a', () => {}, undefined);
+    p.watchSelector('a', () => {}, null);
+    p.watchSelector('a', () => {}, {});
+    p.watchSelector('a', () => {}, { signal: undefined });
+  }, 'the options and the signal are optional');
+
+  test((t) => {
+    assert_equals(typeof document.watchSelector, 'function');
+    const calls = [];
+    window.watchSelector = () => calls.push('page');
+    t.add_cleanup(() => { delete window.watchSelector; });
+    const button = document.createElement('button');
+    button.setAttribute('onclick', 'watchSelector("a", () => {})');
+    button.click();
+    assert_array_equals(calls, ['page']);
+    assert_true(Element.prototype[Symbol.unscopables].watchSelector, 'Element');
+    assert_true(ShadowRoot.prototype[Symbol.unscopables].watchSelector, 'ShadowRoot');
+    assert_true(Document.prototype[Symbol.unscopables].watchSelector, 'Document');
+  }, 'watchSelector() is unscopable, so an onclick attribute finds the page\'s own function');
+</script>

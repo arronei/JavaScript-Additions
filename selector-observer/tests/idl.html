@@ -1,0 +1,121 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>SelectorObserver: IDL</title>
+<link rel="help" href="https://arronei.github.io/JavaScript-Additions/selector-observer/spec/#idl">
+<script src="/resources/testharness.js"></script>
+<script src="/resources/testharnessreport.js"></script>
+<script src="resources/observer.js"></script>
+<body>
+<script>
+  'use strict';
+
+  test(() => {
+    for (const name of ['SelectorObserver', 'SelectorObserverEntry']) {
+      const { value, writable, enumerable, configurable } = Object.getOwnPropertyDescriptor(window, name);
+      assert_equals(typeof value, 'function', name);
+      assert_equals(value.name, name);
+      assert_true(writable && !enumerable && configurable, `${name} as a property`);
+      assert_equals(value.prototype[Symbol.toStringTag], name);
+    }
+    assert_equals(SelectorObserver.length, 1, 'SelectorObserver.length');
+  }, 'the interfaces exist');
+
+  test(() => {
+    for (const [name, length] of [['observe', 2], ['unobserve', 1], ['disconnect', 0]]) {
+      const { value, writable, enumerable, configurable } = Object.getOwnPropertyDescriptor(SelectorObserver.prototype, name);
+      assert_equals(value.name, name);
+      assert_equals(value.length, length, `${name}.length`);
+      assert_true(writable && enumerable && configurable, `${name} as a property`);
+      assert_throws_js(TypeError, () => value.call({}, document.body, 'p'), `${name} on another object`);
+    }
+    for (const name of ['target', 'selector', 'matches']) {
+      const { get, set, enumerable, configurable } = Object.getOwnPropertyDescriptor(SelectorObserverEntry.prototype, name);
+      assert_equals(set, undefined, `${name} is read-only`);
+      assert_true(enumerable && configurable, `${name} as a property`);
+      assert_throws_js(TypeError, () => get.call({}), `${name} on another object`);
+    }
+  }, 'the members of the interfaces');
+
+  test(() => {
+    assert_equals(typeof SelectorObserver, 'function', 'precondition: the interface exists');
+    assert_throws_js(TypeError, () => SelectorObserver(() => {}), 'without new');
+    assert_throws_js(TypeError, () => new SelectorObserver(), 'no callback');
+    for (const value of [null, {}, 'f']) assert_throws_js(TypeError, () => new SelectorObserver(value), String(value));
+    assert_throws_js(TypeError, () => new SelectorObserverEntry(), 'an entry');
+  }, 'the constructors');
+
+  test(() => {
+    const observer = new SelectorObserver(() => {});
+    assert_equals(observer.observe(document.body, 'p'), undefined, 'observe()');
+    assert_equals(observer.unobserve(document.body), undefined, 'unobserve()');
+    assert_equals(observer.disconnect(), undefined, 'disconnect()');
+  }, 'the methods return undefined');
+
+  test((t) => {
+    const observer = new SelectorObserver(() => {});
+    t.add_cleanup(() => observer.disconnect());
+    assert_throws_js(TypeError, () => observer.observe(), 'no arguments');
+    assert_throws_js(TypeError, () => observer.observe(document.body), 'no selector');
+    assert_throws_js(TypeError, () => observer.unobserve(), 'unobserve() with no arguments');
+    for (const target of [null, {}, window, 'body']) {
+      assert_throws_js(TypeError, () => observer.observe(target, 'p'), `target ${target}`);
+      assert_throws_js(TypeError, () => observer.unobserve(target), `unobserve() with target ${target}`);
+    }
+    for (const options of [true, 1, 'subtree']) {
+      assert_throws_js(TypeError, () => observer.observe(document.body, 'p', options), `options ${options}`);
+    }
+    for (const options of [undefined, null, {}, { subtree: undefined }, { subtree: 1 }]) observer.observe(document.body, 'p', options);
+  }, 'arguments of the wrong type throw a TypeError');
+
+  test((t) => {
+    const observer = new SelectorObserver(() => {});
+    t.add_cleanup(() => observer.disconnect());
+    const shadow = document.createElement('div').attachShadow({ mode: 'closed' });
+    for (const target of [document, shadow]) {
+      assert_throws_js(TypeError, () => observer.observe(target, 'p'), `${target} without subtree`);
+      assert_throws_js(TypeError, () => observer.observe(target, 'p', { subtree: false }), `${target} with subtree: false`);
+      observer.observe(target, 'p', { subtree: true });
+    }
+    for (const target of [document.createTextNode(''), document.createComment(''), document.createDocumentFragment(), document.createAttribute('a')]) {
+      assert_throws_js(TypeError, () => observer.observe(target, 'p', { subtree: true }), String(target));
+    }
+  }, 'a target that can never match throws a TypeError');
+
+  test((t) => {
+    const observer = new SelectorObserver(() => {});
+    t.add_cleanup(() => observer.disconnect());
+    for (const selector of ['', ' ', 'p[', '> p', 'p:no-such-state', 'p,', 'a|p']) {
+      assert_throws_dom('SyntaxError', () => observer.observe(document.body, selector), JSON.stringify(selector));
+    }
+    assert_throws_js(TypeError, () => observer.observe(document, 'p['), 'the target is checked before the selector');
+  }, 'an invalid selector throws a SyntaxError');
+
+  promise_test(async (t) => {
+    const root = fixture(t, '<p id="a"></p>');
+    const { observer, next } = record(t);
+    observer.observe(root, 'p', SUBTREE);
+    assert_throws_dom('SyntaxError', () => observer.observe(root, 'p['));
+    assert_throws_js(TypeError, () => observer.observe(document, 'p'));
+    assert_calls(await next(), [['+a p']]);
+  }, 'a call that throws changes nothing');
+
+  test((t) => {
+    const observer = new SelectorObserver(() => {});
+    t.add_cleanup(() => observer.disconnect());
+    const order = [];
+    observer.observe(document.body, { toString() { order.push('selector'); return 'p'; } }, { get subtree() { order.push('subtree'); return true; } });
+    assert_array_equals(order, ['selector', 'subtree']);
+  }, 'the arguments are converted in order');
+
+  test(() => {
+    const observer = new SelectorObserver(() => {});
+    const order = [];
+    const selector = { toString() { order.push('selector'); return 'p'; } };
+    const options = { get subtree() { order.push('subtree'); return true; } };
+    assert_throws_js(TypeError, () => observer.observe({}, selector, options));
+    assert_throws_js(TypeError, () => observer.unobserve({}, selector));
+    assert_array_equals(order, [], 'the target is converted first');
+    assert_throws_js(TypeError, () => observer.observe(new Text(), selector, options));
+    assert_array_equals(order, ['selector', 'subtree'], 'a node of the wrong kind is refused after every conversion');
+  }, 'the target is converted before the selector and the options');
+</script>

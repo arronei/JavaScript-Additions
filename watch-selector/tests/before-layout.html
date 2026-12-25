@@ -1,0 +1,37 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Watching for elements: before layout</title>
+<link rel="help" href="https://arronei.github.io/JavaScript-Additions/watch-selector/spec/#updating">
+<link rel="help" href="https://arronei.github.io/JavaScript-Additions/watch-selector/spec/#report-what-changed">
+<script src="/resources/testharness.js"></script>
+<script src="/resources/testharnessreport.js"></script>
+<script src="resources/watch.js"></script>
+<body>
+<script>
+  'use strict';
+  // A resize observer loop, where callbacks run too late, reports an error.
+  setup({ allow_uncaught_exception: true });
+
+  promise_test(async (t) => {
+    const root = fixture(t);
+    const widths = [];
+    record(t, root, 'i', (element) => { element.style.cssText = 'display: block; width: 50px'; });
+    await frame();
+    await frame();
+    const observer = new ResizeObserver(([entry]) => widths.push(entry.contentRect.width));
+    t.add_cleanup(() => observer.disconnect());
+    // In an animation frame callback, so that the layout of the same frame is the next thing after the update.
+    await new Promise((resolve) => {
+      requestAnimationFrame(() => {
+        const i = document.createElement('i');
+        i.style.cssText = 'display: block; width: 20px';
+        root.append(i);
+        observer.observe(i);
+        resolve();
+      });
+    });
+    await frame();
+    await frame();
+    assert_array_equals(widths, [50]);
+  }, 'callbacks run before layout, so a resize observer sees only what they made of the element');
+</script>

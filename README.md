@@ -24,6 +24,13 @@ For proposals in the same style, see
 | --- | --- | --- | --- |
 | [Forms as objects](form-objects/) | Reads a form into a plain object, and fills it back in. | [Demo](form-objects/polyfill/demo.html) | [Patch](form-objects/patch/) |
 
+## Elements
+
+| Proposal | What it adds | Try it | Patch |
+| --- | --- | --- | --- |
+| [Watching for elements](watch-selector/) | Runs a function for each element that matches a selector, now or later. | [Demo](watch-selector/polyfill/demo.html) | |
+| [SelectorObserver](selector-observer/) | Tells a page when elements start or stop matching CSS selectors. | [Demo](selector-observer/polyfill/demo.html) | |
+
 ## Storage
 
 | Proposal | What it adds | Try it | Patch |
