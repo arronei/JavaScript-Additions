@@ -1,0 +1,96 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Watching for elements: states</title>
+<link rel="help" href="https://arronei.github.io/JavaScript-Additions/watch-selector/spec/#selectors">
+<link rel="help" href="https://arronei.github.io/JavaScript-Additions/watch-selector/spec/#watch-selector">
+<script src="/resources/testharness.js"></script>
+<script src="/resources/testharnessreport.js"></script>
+<script src="/resources/testdriver.js"></script>
+<script src="/resources/testdriver-actions.js"></script>
+<script src="/resources/testdriver-vendor.js"></script>
+<script src="resources/watch.js"></script>
+<body>
+<script>
+  'use strict';
+
+  // [selector, markup, turn the state on, turn it off]. The element is #a. Nothing here changes an attribute or the
+  // tree, except where the state itself does.
+  const STATES = [
+    [':checked', '<input type="checkbox" id="a">', (a) => { a.checked = true; }, (a) => { a.checked = false; }],
+    [':indeterminate', '<input type="checkbox" id="a">', (a) => { a.indeterminate = true; }, (a) => { a.indeterminate = false; }],
+    ['input:invalid', '<input type="email" id="a">', (a) => { a.value = 'x'; }, (a) => { a.value = ''; }],
+    [':placeholder-shown', '<input placeholder="x" value="y" id="a">', (a) => { a.value = ''; }, (a) => { a.value = 'y'; }],
+    ['input:focus', '<input id="a">', (a) => a.focus(), (a) => a.blur()],
+    ['p:focus-within', '<p id="a"><input></p>', (a) => a.firstChild.focus(), (a) => a.firstChild.blur()],
+    [':popover-open', '<p popover id="a">x</p>', (a) => a.showPopover(), (a) => a.hidePopover()],
+    [':modal', '<dialog id="a">x</dialog>', (a) => a.showModal(), (a) => a.close()],
+    ['form:has(:checked)', '<form id="a"><input type="checkbox"></form>', (a) => { a.elements[0].checked = true; }, (a) => a.reset()],
+    ['input:not(:checked)', '<input type="checkbox" checked id="a">', (a) => { a.checked = false; }, (a) => { a.checked = true; }],
+    ['p:dir(rtl)', '<div><p id="a"></p></div>', (a) => { a.parentNode.dir = 'rtl'; }, (a) => { a.parentNode.dir = ''; }],
+  ];
+  for (const [selectors, html, on, off] of STATES) {
+    promise_test(async (t) => {
+      const root = fixture(t, html);
+      const a = root.querySelector('#a');
+      const log = record(t, root, selectors);
+      await frame();
+      assert_equals(log(), '', 'off');
+      on(a);
+      assert_equals(log(), '', 'not at once');
+      await frame();
+      assert_equals(log(), '+a', 'on');
+      await frame();
+      assert_equals(log(), '', 'still on');
+      off(a);
+      await frame();
+      assert_equals(log(), '-a', 'off again');
+      on(a);
+      off(a);
+      await frame();
+      assert_equals(log(), '', 'on and off within a frame');
+    }, `a state can be watched: ${selectors}`);
+  }
+
+  promise_test(async (t) => {
+    let internals;
+    customElements.define('state-element', class extends HTMLElement {
+      constructor() { super(); internals = this.attachInternals(); }
+    });
+    const root = fixture(t, '<state-element id="a"></state-element><late-element id="b"></late-element>');
+    const log = record(t, root, ':state(busy)');
+    const undefinedElements = record(t, root, ':not(:defined)');
+    await frame();
+    assert_equals(log(), '');
+    assert_equals(undefinedElements(), '+b');
+    internals.states.add('busy');
+    customElements.define('late-element', class extends HTMLElement {});
+    await frame();
+    assert_equals(log(), '+a');
+    assert_equals(undefinedElements(), '-b');
+    internals.states.delete('busy');
+    await frame();
+    assert_equals(log(), '-a');
+  }, 'custom states, and elements that become defined, can be watched');
+
+  promise_test(async (t) => {
+    const root = fixture(t, '<p id="a" style="height: 50px">x</p>');
+    const log = record(t, root, 'p:hover');
+    await new test_driver.Actions().pointerMove(0, 0, { origin: root.firstChild }).send();
+    await frame();
+    await frame();
+    assert_equals(log(), '+a');
+    await new test_driver.Actions().pointerMove(0, 400).send();
+    await frame();
+    await frame();
+    assert_equals(log(), '-a');
+  }, ':hover can be watched');
+
+  promise_test(async (t) => {
+    const root = fixture(t, `<a id="a" href="${location.href}">x</a><a id="b" href="https://unvisited.invalid/">x</a>`);
+    const visited = record(t, root, ':visited');
+    const link = record(t, root, ':link');
+    await frame();
+    assert_equals(visited(), '');
+    assert_equals(link(), '+a +b');
+  }, 'a visited link is reported as if it were not visited');
+</script>

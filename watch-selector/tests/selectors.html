@@ -1,0 +1,105 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Watching for elements: selectors</title>
+<link rel="help" href="https://arronei.github.io/JavaScript-Additions/watch-selector/spec/#selectors">
+<link rel="help" href="https://arronei.github.io/JavaScript-Additions/watch-selector/spec/#watch-selector">
+<script src="/resources/testharness.js"></script>
+<script src="/resources/testharnessreport.js"></script>
+<script src="resources/watch.js"></script>
+<body>
+<script>
+  'use strict';
+  const watch = (selectors) => document.createElement('p').watchSelector(selectors, () => {});
+
+  const MARKUP = `<ul id="list" class="list"><li id="a" class="x" data-n="1"></li><li id="b" title="A:hover, ::before &amp;"></li>
+    <li id="c" class="x y"><p id="d"></p></li></ul><p id="e" class="a:b"></p>`;
+  for (const [selectors, expected] of [
+    ['li', '+a +b +c'],
+    ['ul *', '+a +b +c +d'],
+    ['*|p', '+d +e'],
+    ['.x', '+a +c'],
+    ['#b', '+b'],
+    ['[data-n]', '+a'],
+    ['[data-n="1"], [title*="HOVER" i]', '+a +b'],
+    ['.x.y', '+c'],
+    ['.list p', '+d'],
+    ['.list > li', '+a +b +c'],
+    ['.x + li', '+b'],
+    ['.x ~ li', '+b +c'],
+    ['p, .y', '+c +d +e'],
+    [':is(.y, #a)', '+a +c'],
+    [':where(ul) > :is(li:not(.x), .y) ', '+b +c'],
+    ['li:not(.y, #a)', '+b'],
+    [':IS(ul):not(:is(p))', '+list'],
+    ['[title="A:hover, ::before &"]', '+b'],
+    ['.a\\:b', '+e'],
+    ['p/* :hover */', '+d +e'],
+    [':is(.y, #a', '+a +c'],
+    [':\\69s(ul)', '+list'],
+  ]) {
+    promise_test(async (t) => {
+      const log = record(t, fixture(t, MARKUP), selectors);
+      await frame();
+      assert_equals(log(), expected);
+    }, `can be watched: ${selectors}`);
+  }
+
+  // Position in the tree, and what is inside.
+  for (const [selectors, expected] of [
+    ['li:first-child', '+a'],
+    ['li:nth-child(2n + 1)', '+a +c'],
+    ['li:last-of-type', '+c'],
+    ['li:empty', '+a +b'],
+    ['li:has(p)', '+c'],
+    ['ul:has(> .y)', '+list'],
+    ['p:only-child', '+d'],
+    [':scope > ul', '+list'],
+    [':scope > p', '+e'],
+    ['& > p', '+e'],
+    [':root p', '+d +e'],
+    ['p:is(#d, !)', '+d'],
+    ['p, p::before', '+d +e'],
+  ]) {
+    promise_test(async (t) => {
+      const log = record(t, fixture(t, MARKUP), selectors);
+      await frame();
+      assert_equals(log(), expected);
+    }, `can be watched: ${selectors}`);
+  }
+
+  for (const selectors of ['', ' ', '!', 'p,', '> p', 'p >', ':unknown', '::unknown', 'svg|a', ':not(!)', ':has(!)']) {
+    test(() => {
+      assert_throws_dom('SyntaxError', () => watch(selectors));
+    }, `throws a SyntaxError: "${selectors}"`);
+  }
+
+  test(() => {
+    assert_throws_dom('SyntaxError', () => document.watchSelector('!', () => {}, { signal: AbortSignal.abort() }));
+  }, 'an invalid selector throws, also with a signal that has aborted');
+
+  promise_test(async (t) => {
+    const root = fixture(t, '<null id="a"></null>');
+    const log = record(t, root, null);
+    await frame();
+    assert_equals(log(), '+a');
+  }, 'the selector is converted to a string');
+
+  promise_test(async (t) => {
+    const root = fixture(t, '<p id="p"><b></b></p><p id="q"></p><p id="r">text</p>');
+    const has = record(t, root, 'p:has(b.x)');
+    const last = record(t, root, 'p:last-child');
+    const empty = record(t, root, 'p:empty');
+    const [p, q, r] = root.children;
+    await frame();
+    assert_equals(`${has()}|${last()}|${empty()}`, '|+r|+q');
+    p.firstChild.className = 'x';
+    r.firstChild.data = '';
+    root.append(Object.assign(document.createElement('p'), { id: 's', textContent: 'text' }));
+    q.textContent = 'text';
+    await frame();
+    assert_equals(`${has()}|${last()}|${empty()}`, '+p|-r +s|-q +r');
+    p.replaceChildren();
+    await frame();
+    assert_equals(`${has()}|${last()}|${empty()}`, '-p||+p');
+  }, 'elements start and stop matching when what is inside them or after them changes');
+</script>

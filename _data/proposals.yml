@@ -15,6 +15,13 @@
       folder: form-objects
       text: >-
         Reads a form into a plain object, and fills it back in.
+- group: Elements
+  id: elements
+  proposals:
+    - name: Watching for elements
+      folder: watch-selector
+      text: >-
+        Runs a function for each element that matches a selector, now or later.
 - group: Storage
   id: storage
   proposals:

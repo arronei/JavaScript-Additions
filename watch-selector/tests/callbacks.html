@@ -1,0 +1,216 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Watching for elements: callbacks and frames</title>
+<link rel="help" href="https://arronei.github.io/JavaScript-Additions/watch-selector/spec/#updating">
+<link rel="help" href="https://arronei.github.io/JavaScript-Additions/watch-selector/spec/#report-what-changed">
+<script src="/resources/testharness.js"></script>
+<script src="/resources/testharnessreport.js"></script>
+<script src="resources/watch.js"></script>
+<body>
+<script>
+  'use strict';
+  promise_test(async (t) => {
+    const root = fixture(t, '<i></i>');
+    const args = await new Promise((resolve) => {
+      root.watchSelector('i', function (...all) { resolve({ self: this, all }); });
+    });
+    assert_equals(args.self, root, 'this');
+    assert_equals(args.all.length, 2, 'arguments');
+    assert_equals(args.all[0], root.firstChild, 'element');
+    assert_true(args.all[1] instanceof AbortSignal, 'signal');
+    assert_false(args.all[1].aborted, 'not aborted');
+  }, 'the callback gets the element and a signal, and the root as its this value');
+
+  promise_test(async (t) => {
+    const root = fixture(t, '<i></i><i></i>');
+    const signals = [];
+    record(t, root, 'i', (_, signal) => signals.push(signal));
+    await frame();
+    assert_equals(signals.length, 2);
+    root.firstChild.remove();
+    await frame();
+    assert_true(signals[0].aborted, 'the removed one');
+    assert_equals(signals[0].reason.name, 'AbortError', 'reason');
+    assert_false(signals[1].aborted, 'the other one');
+  }, 'each element has its own signal, which aborts with an AbortError');
+
+  promise_test(async (t) => {
+    const root = fixture(t);
+    const order = [];
+    await frame();
+    record(t, root, 'i', (element) => order.push(`watcher ${element.id}`));
+    await new Promise((resolve) => {
+      requestAnimationFrame(() => {
+        order.push('frame');
+        root.innerHTML = '<i id="a">x</i>';
+        requestAnimationFrame(() => { order.push('next frame'); resolve(); });
+      });
+      requestAnimationFrame(() => {
+        order.push('same frame');
+        root.append(Object.assign(document.createElement('i'), { id: 'b' }));
+      });
+    });
+    assert_array_equals(order, ['frame', 'same frame', 'watcher a', 'watcher b', 'next frame']);
+  }, 'callbacks run in the frame, after all of its animation frame callbacks');
+
+  promise_test(async (t) => {
+    const root = fixture(t, '<i id="a"></i>');
+    const order = [];
+    for (const name of ['first', 'second', 'third']) {
+      record(t, root, 'i', (element, signal) => {
+        order.push(`${name}+`);
+        signal.addEventListener('abort', () => order.push(`${name}-`));
+      });
+    }
+    await frame();
+    root.innerHTML = '<i id="b"></i>';
+    await frame();
+    assert_array_equals(order, ['first+', 'second+', 'third+', 'first-', 'first+', 'second-', 'second+', 'third-', 'third+']);
+  }, 'watchers run in the order they were made, and each aborts signals before it reports');
+
+  promise_test(async (t) => {
+    const root = fixture(t, '<i id="a"></i><i id="b"></i><i id="c"></i>');
+    const [, b, c] = root.children;
+    const log = record(t, root, 'i', (element) => {
+      if (element.id === 'a') { b.remove(); c.className = 'x'; }
+    });
+    await frame();
+    assert_equals(log(), '+a +c');
+    root.append(b);
+    await frame();
+    assert_equals(log(), '+b', 'once it is back');
+  }, 'an element that an earlier callback removed isn\'t reported');
+
+  promise_test(async (t) => {
+    const root = fixture(t, '<i id="a"></i><i id="b"></i>');
+    const [a, b] = root.children;
+    const log = record(t, root, 'i', (element, signal) => {
+      if (element === a) signal.addEventListener('abort', () => root.append(b));
+    });
+    await frame();
+    log();
+    root.replaceChildren();
+    await frame();
+    assert_equals(log(), '-a', 'b is back before its turn');
+    await frame();
+    assert_equals(log(), '');
+  }, 'an element that an abort listener puts back keeps its signal');
+
+  promise_test(async (t) => {
+    const root = fixture(t, '<b id="b"></b>');
+    const early = record(t, root, 'i');
+    record(t, root, 'b', (element) => { element.innerHTML = '<i id="a"></i>'; });
+    const late = record(t, root, 'i');
+    await new Promise((resolve) => { requestAnimationFrame(() => requestAnimationFrame(resolve)); });
+    assert_equals(early(), '', 'an earlier watcher, in the same frame');
+    assert_equals(late(), '+a', 'a later watcher, in the same frame');
+    await frame();
+    assert_equals(early(), '+a', 'an earlier watcher, in the next frame');
+    assert_equals(late(), '');
+  }, 'what a callback adds is found by later watchers in the same frame, and by earlier ones in the next');
+
+  promise_test(async (t) => {
+    const root = fixture(t, '<i id="n0"></i>');
+    let count = 0;
+    const log = record(t, root, 'i', () => {
+      if (++count < 4) root.append(Object.assign(document.createElement('i'), { id: `n${count}` }));
+    });
+    await new Promise((resolve) => { requestAnimationFrame(() => requestAnimationFrame(resolve)); });
+    assert_equals(log(), '+n0', 'the first frame');
+    for (let i = 0; i < 5; i++) await frame();
+    assert_equals(log(), '+n1 +n2 +n3', 'later frames');
+  }, 'a callback that adds a match for its own watcher is called for it in the next frame');
+
+  promise_test(async (t) => {
+    const root = fixture(t, '<i id="a"></i>');
+    let inner;
+    record(t, root, 'i', () => { inner = record(t, root, 'i'); });
+    await new Promise((resolve) => { requestAnimationFrame(() => requestAnimationFrame(resolve)); });
+    assert_equals(inner(), '', 'not in the same frame');
+    await frame();
+    assert_equals(inner(), '+a');
+  }, 'a watcher that a callback makes starts in the next frame');
+
+  promise_test(async (t) => {
+    const root = fixture(t, '<button id="a"></button>');
+    let clicks = 0;
+    const log = record(t, root, 'button.on', (button, signal) => button.addEventListener('click', () => clicks++, { signal }));
+    const button = root.firstChild;
+    button.className = 'on';
+    await frame();
+    button.click();
+    assert_equals(clicks, 1, 'while it matches');
+    button.className = '';
+    button.click();
+    assert_equals(clicks, 2, 'until the next frame');
+    await frame();
+    button.click();
+    assert_equals(clicks, 2, 'after it stopped matching');
+    assert_equals(log(), '+a -a');
+  }, 'a listener added with the signal is removed when the element stops matching');
+
+  promise_test(async (t) => {
+    const root = fixture(t, '<i id="a"></i>');
+    const log = record(t, root, 'i', (element, signal) => {
+      if (element.id === 'a') signal.addEventListener('abort', () => root.append(Object.assign(document.createElement('i'), { id: 'b' })));
+    });
+    await frame();
+    log();
+    root.replaceChildren();
+    await new Promise((resolve) => { requestAnimationFrame(() => requestAnimationFrame(resolve)); });
+    assert_equals(log(), '-a +b');
+  }, 'a match that an abort listener adds is reported in the same update');
+
+  promise_test(async (t) => {
+    const root = fixture(t, '<i id="a"></i>');
+    const a = root.firstChild;
+    let done = false;
+    const log = record(t, root, 'i', (element, signal) => signal.addEventListener('abort', () => {
+      if (!done) root.append(a);
+      done = true;
+    }));
+    await frame();
+    log();
+    a.remove();
+    await new Promise((resolve) => { requestAnimationFrame(() => requestAnimationFrame(resolve)); });
+    assert_equals(log(), '-a +a');
+  }, 'an element that its own abort listener puts back is reported again in the same update');
+
+  promise_test(async (t) => {
+    const root = fixture(t, '<i id="a"></i><i id="b"></i>');
+    const log = record(t, root, 'i:not(.off)', (element) => {
+      if (element.id === 'a') element.nextSibling.className = 'off';
+    });
+    await frame();
+    assert_equals(log(), '+a');
+  }, 'an element that an earlier callback made stop matching isn\'t reported');
+
+  promise_test(async (t) => {
+    const root = fixture(t, '<i id="a"></i><i id="b"></i>');
+    const log = record(t, root, ':scope > i');
+    await frame();
+    assert_equals(log(), '+a +b');
+  }, ':scope is still the root after a callback has run');
+
+  promise_test(async (t) => {
+    const root = fixture(t, '<i id="a"></i><i id="b"></i>');
+    const a = root.firstChild;
+    const log = record(t, root, 'i', (element) => { if (element.id === 'b') a.remove(); });
+    await new Promise((resolve) => { requestAnimationFrame(() => requestAnimationFrame(resolve)); });
+    assert_equals(log(), '+a +b', 'the first update');
+    await frame();
+    assert_equals(log(), '-a', 'the next one');
+  }, 'the signal of an element that a later callback removes aborts in the next update');
+
+  promise_test(async (t) => {
+    const root = fixture(t, '<i id="a"></i><i id="b"></i>');
+    const order = [];
+    record(t, root, 'i', async (element) => {
+      order.push(element.id);
+      await null;
+      order.push(`after ${element.id}`);
+    });
+    await frame();
+    assert_array_equals(order, ['a', 'after a', 'b', 'after b']);
+  }, 'microtasks run after each callback');
+</script>
