@@ -1,6 +1,6 @@
-From 61a034e63f10fe2daf75906471703e952d64c354 Mon Sep 17 00:00:00 2001
+From b36a8ad793360b32fcb09531c764b680b6ece1c1 Mon Sep 17 00:00:00 2001
 From: Arron Eicholz <arronei@me.com>
-Date: Fri, 25 Dec 2026 21:03:25 +0000
+Date: Fri, 25 Dec 2026 22:13:36 +0000
 Subject: [PATCH] [Project Incubator] SelectorObserver
 
 Adds the SelectorObserver interface. It reports, in one call per frame after the
@@ -26,7 +26,7 @@ Not upstreamed: an experiment published by Project Incubator.
  .../blink/renderer/core/dom/element.cc        |   9 +
  .../core/dom/scripted_animation_controller.cc |   8 +-
  .../renderer/core/dom/selector_observer.cc    | 235 ++++++++
- .../renderer/core/dom/selector_observer.h     |  94 ++++
+ .../renderer/core/dom/selector_observer.h     |  95 ++++
  .../renderer/core/dom/selector_observer.idl   |  19 +
  .../core/dom/selector_observer_entry.h        |  43 ++
  .../core/dom/selector_observer_entry.idl      |  15 +
@@ -49,7 +49,7 @@ Not upstreamed: an experiment published by Project Incubator.
  .../selector-observer/stopping.html           | 153 ++++++
  .../selector-observer/timing.html             | 260 +++++++++
  tools/metrics/histograms/enums.xml            |   2 +
- 37 files changed, 2775 insertions(+), 1 deletion(-)
+ 37 files changed, 2776 insertions(+), 1 deletion(-)
  create mode 100644 third_party/blink/renderer/core/dom/selector_observer.cc
  create mode 100644 third_party/blink/renderer/core/dom/selector_observer.h
  create mode 100644 third_party/blink/renderer/core/dom/selector_observer.idl
@@ -639,10 +639,10 @@ index 0000000000000000000000000000000000000000..e99985900696a2f1d138c1a5597be766
 +}  // namespace blink
 diff --git a/third_party/blink/renderer/core/dom/selector_observer.h b/third_party/blink/renderer/core/dom/selector_observer.h
 new file mode 100644
-index 0000000000000000000000000000000000000000..84d68206f705c022841ac46e825087d11fc71b3a
+index 0000000000000000000000000000000000000000..5cb967610728ea07fbb4b598e7fa46842a94b686
 --- /dev/null
 +++ b/third_party/blink/renderer/core/dom/selector_observer.h
-@@ -0,0 +1,94 @@
+@@ -0,0 +1,95 @@
 +// Copyright 2026 The Chromium Authors
 +// Use of this source code is governed by a BSD-style license that can be
 +// found in the LICENSE file.
@@ -651,6 +651,7 @@ index 0000000000000000000000000000000000000000..84d68206f705c022841ac46e825087d1
 +#define THIRD_PARTY_BLINK_RENDERER_CORE_DOM_SELECTOR_OBSERVER_H_
 +
 +#include "third_party/blink/renderer/core/core_export.h"
++#include "third_party/blink/renderer/core/dom/element.h"
 +#include "third_party/blink/renderer/core/dom/selector_watch.h"
 +#include "third_party/blink/renderer/core/execution_context/execution_context_lifecycle_observer.h"
 +#include "third_party/blink/renderer/platform/bindings/script_wrappable.h"

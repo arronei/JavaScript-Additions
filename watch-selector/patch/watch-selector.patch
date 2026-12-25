@@ -1,6 +1,6 @@
-From 4fd1dd776c456aab44c1bbf735905344aef7f3e3 Mon Sep 17 00:00:00 2001
+From 84b26031415b08fdb6de300e0b162c4697f86be7 Mon Sep 17 00:00:00 2001
 From: Arron Eicholz <arronei@me.com>
-Date: Fri, 25 Dec 2026 21:03:25 +0000
+Date: Fri, 25 Dec 2026 22:13:36 +0000
 Subject: [PATCH] [Project Incubator] watchSelector()
 
 Adds document.watchSelector(), also on shadow roots and elements. It calls back
@@ -30,7 +30,7 @@ Not upstreamed: an experiment published by Project Incubator.
  .../blink/renderer/core/dom/selector_watch.cc | 506 ++++++++++++++++++
  .../blink/renderer/core/dom/selector_watch.h  | 260 +++++++++
  .../renderer/core/dom/selector_watcher.cc     | 253 +++++++++
- .../renderer/core/dom/selector_watcher.h      |  80 +++
+ .../renderer/core/dom/selector_watcher.h      |  82 +++
  .../renderer/core/dom/tree_scope_adopter.cc   |   2 +
  .../renderer/core/dom/watch_selector.idl      |  14 +
  .../core/dom/watch_selector_callback.idl      |   8 +
@@ -55,7 +55,7 @@ Not upstreamed: an experiment published by Project Incubator.
  .../wpt_internal/watch-selector/states.html   |  96 ++++
  .../wpt_internal/watch-selector/stopping.html | 101 ++++
  tools/metrics/histograms/enums.xml            |   2 +
- 44 files changed, 2752 insertions(+), 2 deletions(-)
+ 44 files changed, 2754 insertions(+), 2 deletions(-)
  create mode 100644 third_party/blink/renderer/core/dom/selector_watch.cc
  create mode 100644 third_party/blink/renderer/core/dom/selector_watch.h
  create mode 100644 third_party/blink/renderer/core/dom/selector_watcher.cc
@@ -1597,10 +1597,10 @@ index 0000000000000000000000000000000000000000..aeeb4a4d9bd93392db604d78924b9199
 +}  // namespace blink
 diff --git a/third_party/blink/renderer/core/dom/selector_watcher.h b/third_party/blink/renderer/core/dom/selector_watcher.h
 new file mode 100644
-index 0000000000000000000000000000000000000000..bb824babc4654e519eac918f8728fb839535e988
+index 0000000000000000000000000000000000000000..3492c4bedc50e0a7dce80aaf5053adebdd679d84
 --- /dev/null
 +++ b/third_party/blink/renderer/core/dom/selector_watcher.h
-@@ -0,0 +1,80 @@
+@@ -0,0 +1,82 @@
 +// Copyright 2026 The Chromium Authors
 +// Use of this source code is governed by a BSD-style license that can be
 +// found in the LICENSE file.
@@ -1609,7 +1609,9 @@ index 0000000000000000000000000000000000000000..bb824babc4654e519eac918f8728fb83
 +#define THIRD_PARTY_BLINK_RENDERER_CORE_DOM_SELECTOR_WATCHER_H_
 +
 +#include "third_party/blink/renderer/core/core_export.h"
++#include "third_party/blink/renderer/core/dom/abort_controller.h"
 +#include "third_party/blink/renderer/core/dom/abort_signal.h"
++#include "third_party/blink/renderer/core/dom/element.h"
 +#include "third_party/blink/renderer/core/dom/selector_watch.h"
 +#include "third_party/blink/renderer/platform/heap/collection_support/heap_hash_map.h"
 +#include "third_party/blink/renderer/platform/heap/collection_support/heap_linked_hash_set.h"
