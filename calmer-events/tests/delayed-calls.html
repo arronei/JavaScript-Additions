@@ -1,0 +1,236 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Calmer events: the event in a delayed call</title>
+<link rel="help" href="https://arronei.github.io/JavaScript-Additions/calmer-events/spec/#delayed-calls">
+<meta name="assert" content="In a delayed call, the event is as it was when it reached the listener, and it is put back after.">
+<script src="/resources/testharness.js"></script>
+<script src="/resources/testharnessreport.js"></script>
+<script src="resources/calmer.js"></script>
+<div id="outer"><span id="inner"></span></div>
+<script>
+  'use strict';
+  setup({ allow_uncaught_exception: true }); // One test checks that exceptions are reported.
+
+  const state = (event, self) => ({
+    self,
+    type: event.type,
+    target: event.target,
+    srcElement: event.srcElement,
+    currentTarget: event.currentTarget,
+    eventPhase: event.eventPhase,
+    path: event.composedPath(),
+    isTrusted: event.isTrusted,
+  });
+  function assertSameState(actual, expected, label = '') {
+    for (const [key, value] of Object.entries(expected)) {
+      if (key === 'path') assert_array_equals(actual.path, value, `${label}composedPath()`);
+      else assert_equals(actual[key], value, `${label}${key}`);
+    }
+  }
+
+  // Adds a listener with no limit and one that is delayed. Resolves with what each saw.
+  async function compare(t, target, dispatch, options = {}, type = 'test') {
+    const now = [];
+    const later = [];
+    target.addEventListener(type, function (event) { now.push(state(event, this)); }, options);
+    target.addEventListener(type, function (event) { later.push(state(event, this)); }, { ...options, debounce: WAIT });
+    dispatch();
+    assert_equals(now.length, 1, 'precondition: the event reached the target');
+    assert_equals(later.length, 0, 'the call is delayed');
+    await waitForCalls(t, later, 1);
+    return [later[0], now[0]];
+  }
+
+  promise_test(async (t) => {
+    const [later, now] = await compare(t, outer, () => inner.dispatchEvent(new Event('test', { bubbles: true })));
+    assert_equals(now.target, inner, 'precondition');
+    assert_equals(later.currentTarget, outer, 'currentTarget');
+    assertSameState(later, now);
+  }, 'target, currentTarget, eventPhase, composedPath(), and this are the same as without a limit');
+
+  promise_test(async (t) => {
+    const [later, now] = await compare(t, outer, () => inner.dispatchEvent(new Event('test')), { capture: true });
+    assert_equals(later.eventPhase, Event.CAPTURING_PHASE);
+    assertSameState(later, now);
+  }, 'the same is true for a capturing listener');
+
+  promise_test(async (t) => {
+    const [later, now] = await compare(t, inner, () => inner.dispatchEvent(new Event('test')));
+    assert_equals(later.eventPhase, Event.AT_TARGET);
+    assertSameState(later, now);
+  }, 'the same is true for a listener on the target');
+
+  for (const composed of [false, true]) {
+    promise_test(async (t) => {
+      const host = document.createElement('div');
+      document.body.append(host);
+      t.add_cleanup(() => host.remove());
+      const root = host.attachShadow({ mode: 'open' });
+      root.innerHTML = '<p><b></b></p>';
+      const [p, b] = [root.querySelector('p'), root.querySelector('b')];
+      const [later, now] = await compare(t, p, () => b.dispatchEvent(new Event('test', { bubbles: true, composed })));
+      assert_equals(later.target, b, 'the target is the element in the shadow tree');
+      assertSameState(later, now);
+    }, `inside a shadow tree, target is the same as without a limit, for an event that is ${composed ? '' : 'not '}composed`);
+  }
+
+  promise_test(async (t) => {
+    const host = document.createElement('div');
+    document.body.append(host);
+    t.add_cleanup(() => host.remove());
+    const root = host.attachShadow({ mode: 'closed' });
+    const b = root.appendChild(document.createElement('b'));
+    const [later, now] = await compare(t, host, () => b.dispatchEvent(new Event('test', { bubbles: true, composed: true })));
+    assert_equals(later.target, host);
+    assert_false(later.path.includes(b), 'composedPath() has nothing from the closed tree');
+    assertSameState(later, now);
+  }, 'outside a closed shadow tree, a delayed call does not reveal what is inside');
+
+  promise_test(async (t) => {
+    const host = document.createElement('div');
+    document.body.append(host);
+    t.add_cleanup(() => host.remove());
+    const root = host.attachShadow({ mode: 'open' });
+    root.innerHTML = '<i></i><b></b>';
+    const [i, b] = [root.querySelector('i'), root.querySelector('b')];
+    const related = [];
+    root.addEventListener('mouseover', (event) => related.push(event.relatedTarget), { debounce: WAIT });
+    b.dispatchEvent(new MouseEvent('mouseover', { bubbles: true, composed: true, relatedTarget: i }));
+    assert_equals(related.length, 0, 'the call is delayed');
+    await waitForCalls(t, related, 1);
+    assert_equals(related[0], i);
+  }, 'relatedTarget is the element in the shadow tree');
+
+  promise_test(async (t) => {
+    const calls = [];
+    const seen = [];
+    const event = new Event('test', { bubbles: true });
+    const listener = (event) => calls.push(state(event));
+    outer.addEventListener('test', listener, { debounce: WAIT, once: true });
+    inner.dispatchEvent(event);
+    assert_equals(calls.length, 0, 'the call is delayed');
+    await waitForCalls(t, calls, 1);
+    assert_equals(calls[0].currentTarget, outer, 'during the call');
+    assert_equals(event.currentTarget, null, 'currentTarget after the call');
+    assert_equals(event.eventPhase, Event.NONE, 'eventPhase after the call');
+    assert_array_equals(event.composedPath(), [], 'composedPath() after the call');
+    assert_equals(event.target, inner, 'target after the call');
+    assert_array_equals(Object.getOwnPropertyNames(event), ['isTrusted'], 'nothing is left on the event');
+    // And it can be dispatched again.
+    const target = new EventTarget();
+    target.addEventListener('test', (event) => seen.push(event.currentTarget));
+    target.dispatchEvent(event);
+    assert_array_equals(seen, [target]);
+  }, 'after a delayed call, the event is as it was before');
+
+  promise_test(async (t) => {
+    const a = new EventTarget();
+    const b = new EventTarget();
+    const calls = [];
+    const listener = (event) => calls.push([event.target, event.currentTarget]);
+    a.addEventListener('test', listener, { debounce: WAIT });
+    b.addEventListener('test', listener, { debounce: WAIT });
+    const event = new Event('test');
+    a.dispatchEvent(event);
+    b.dispatchEvent(event);
+    assert_equals(calls.length, 0, 'the call is delayed');
+    await waitForCalls(t, calls, 2);
+    assert_array_equals(calls[0], [a, a]);
+    assert_array_equals(calls[1], [b, b]);
+  }, 'an event that is dispatched twice has the right target in each delayed call');
+
+  promise_test(async (t) => {
+    const target = new EventTarget();
+    const results = [];
+    target.addEventListener('test', (event) => {
+      try { target.dispatchEvent(event); results.push('dispatched'); } catch (error) { results.push(error.name); }
+      event.initEvent('changed', false, false);
+      results.push(event.type);
+    }, { debounce: WAIT });
+    target.dispatchEvent(new Event('test'));
+    assert_equals(results.length, 0, 'the call is delayed');
+    await waitForCalls(t, results, 2);
+    assert_array_equals(results, ['InvalidStateError', 'test']);
+  }, 'an event cannot be dispatched or initialized again during its delayed call');
+
+  promise_test(async (t) => {
+    const target = new EventTarget();
+    let count = 0;
+    const calls = [];
+    target.addEventListener('test', (event) => {
+      event.stopPropagation();
+      event.stopImmediatePropagation();
+      calls.push(event.cancelBubble);
+    }, { debounce: WAIT, once: true });
+    const event = new Event('test');
+    target.dispatchEvent(event);
+    assert_equals(calls.length, 0, 'the call is delayed');
+    await waitForCalls(t, calls, 1);
+    assert_array_equals(calls, [true], 'cancelBubble during the call');
+    target.addEventListener('test', () => count++);
+    target.dispatchEvent(event);
+    assert_equals(count, 1, 'a later dispatch is not stopped');
+  }, 'stopping propagation in a delayed call does not affect a later dispatch');
+
+  promise_test(async (t) => {
+    const host = document.createElement('div');
+    const inside = host.attachShadow({ mode: 'open' }).appendChild(document.createElement('b'));
+    const events = [];
+    const listener = (event) => events.push(window.event === event ? 'the event' : window.event);
+    inner.addEventListener('test', listener, { debounce: WAIT });
+    inner.dispatchEvent(new Event('test'));
+    assert_equals(events.length, 0, 'the call is delayed');
+    await waitForCalls(t, events, 1);
+    assert_equals(window.event, undefined, 'after the call');
+    inside.addEventListener('test', listener, { debounce: WAIT });
+    inside.dispatchEvent(new Event('test'));
+    assert_equals(events.length, 1, 'the call is delayed');
+    await waitForCalls(t, events, 2);
+    assert_array_equals(events, ['the event', undefined], 'outside and inside a shadow tree');
+  }, 'window.event is the event during a delayed call, except in a shadow tree');
+
+  promise_test(async (t) => {
+    const calls = [];
+    const target = new EventTarget();
+    const listener = { handleEvent() { calls.push('replaced too late'); } };
+    target.addEventListener('test', listener, { debounce: WAIT });
+    target.dispatchEvent(new Event('test'));
+    listener.handleEvent = function (event) { calls.push(this === listener, event.currentTarget === target); };
+    assert_equals(calls.length, 0, 'the call is delayed');
+    await waitForCalls(t, calls, 2);
+    assert_array_equals(calls, [true, true]);
+  }, 'handleEvent is looked up when the listener runs');
+
+  promise_test(async (t) => {
+    const calls = [];
+    const input = document.createElement('input');
+    input.addEventListener('input', (event) => calls.push(event.target.value), { debounce: WAIT });
+    input.value = 'a';
+    input.dispatchEvent(new Event('input'));
+    input.value = 'ab';
+    assert_equals(calls.length, 0, 'the call is delayed');
+    await waitForCalls(t, calls, 1);
+    assert_array_equals(calls, ['ab']);
+  }, 'a control has its current value in a delayed call');
+
+  promise_test(async (t) => {
+    const target = new EventTarget();
+    const errors = [];
+    const error = new Error('from the listener');
+    const onError = (event) => { errors.push(event.error); event.preventDefault(); };
+    window.addEventListener('error', onError);
+    t.add_cleanup(() => window.removeEventListener('error', onError));
+    const event = new Event('test');
+    const calls = [];
+    target.addEventListener('test', () => { calls.push(1); throw error; }, { throttle: WAIT });
+    target.dispatchEvent(event);
+    target.dispatchEvent(event);
+    assert_equals(calls.length, 1, 'the second call is delayed');
+    await waitForCalls(t, calls, 2);
+    await settle(t);
+    assert_array_equals(errors, [error, error]);
+    assert_equals(event.currentTarget, null, 'the event is put back');
+    target.dispatchEvent(event);
+    assert_equals(calls.length, 3, 'the listener goes on');
+  }, 'an exception in a listener is reported, at once or delayed');
+</script>

@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Calmer events: native implementation demo</title>
+<!-- This page tests the browser's own implementation. It must never load the polyfill. -->
+<link rel="stylesheet" href="../../resources/native-demo.css">
+<script src="../../resources/native-demo.js"
+        data-feature="debounce and throttle in addEventListener()"
+        data-native="(() => { let read = false; new EventTarget().addEventListener('test', null, { get debounce() { read = true; return undefined; } }); return read; })()"
+        data-flag="Enable JavaScript Additions"
+        data-banner-note="This proposal has no Chromium patch in its repository yet."
+        data-polyfill-demo="../polyfill/demo.html"></script>
+<style>
+  :root { color-scheme: light dark; font-family: system-ui, sans-serif; line-height: 1.5; }
+  body { max-width: 56rem; margin: 0 auto; padding: 1rem; }
+  code { font-family: ui-monospace, monospace; }
+  h2 { margin-top: 2.5rem; padding-top: 1rem; border-top: 1px solid light-dark(#d1d9e0, #3d444d); }
+  .spec { color: light-dark(#59636e, #9198a1); }
+</style>
+
+<div id="native-demo-banner"></div>
+
+<header>
+  <h1>Calmer events: native implementation demo</h1>
+  <p>
+    This page checks the browser’s own implementation of <code>debounce</code> and <code>throttle</code> in
+    <code>addEventListener()</code> against the <a href="../spec/index.html">Calmer Events spec</a>. It loads
+    <strong>no polyfill</strong>. In a browser without the feature, every check of the feature reads
+    <strong>NOT SUPPORTED</strong>, and the check of behavior the feature must not change reads
+    <strong>UNCHANGED</strong>. To see the behavior in any browser, use the
+    <a href="../polyfill/demo.html">polyfill demo</a>.
+  </p>
+</header>
+
+<main id="main">
+  <section aria-labelledby="debounce-heading">
+    <h2 id="debounce-heading">Debounce</h2>
+    <p class="spec">The listener runs once for each burst of events: after it by default, or at its start.</p>
+    <div id="debounce-checks"></div>
+  </section>
+  <section aria-labelledby="throttle-heading">
+    <h2 id="throttle-heading">Throttle</h2>
+    <p class="spec">The listener runs at most once in each period: at once, and then with the latest event.</p>
+    <div id="throttle-checks"></div>
+  </section>
+  <section aria-labelledby="options-heading">
+    <h2 id="options-heading">The options</h2>
+    <p class="spec">Using both options, or <code>passive: false</code> with either, throws. So do values that can’t be a
+      wait.</p>
+    <div id="options-checks"></div>
+  </section>
+  <section aria-labelledby="event-heading">
+    <h2 id="event-heading">The event in a delayed call</h2>
+    <p class="spec">The event is as it was when it reached the listener, which a wrapper around
+      <code>setTimeout()</code> can’t do.</p>
+    <div id="event-checks"></div>
+  </section>
+  <section aria-labelledby="removing-heading">
+    <h2 id="removing-heading">Removing a listener</h2>
+    <p class="spec">Removing a listener, or aborting its signal, drops the call that is waiting.</p>
+    <div id="removing-checks"></div>
+  </section>
+</main>
+
+<script>
+  'use strict';
+  const D = NativeDemo;
+  const spec = (anchor) => `../spec/index.html#${anchor}`;
+  const WAIT = 100;
+  const show = (value) => JSON.stringify(value);
+  const sleep = (time) => new Promise((resolve) => setTimeout(resolve, time));
+
+  // Sends events 1, 2, and 3 in one go. Says which reached the listener by then, and which had later.
+  async function burst(options, act = () => {}) {
+    const target = new EventTarget();
+    const calls = [];
+    const listener = (event) => calls.push(event.detail);
+    target.addEventListener('test', listener, options);
+    for (const detail of [1, 2, 3]) target.dispatchEvent(new CustomEvent('test', { detail }));
+    const atOnce = show(calls);
+    act(target, listener);
+    await sleep(WAIT * 4);
+    return `${atOnce} at once, ${show(calls)} later`;
+  }
+  const outcome = (fn) => { try { fn(); return 'no error'; } catch (error) { return error.name; } };
+
+  for (const [label, options, expected, where] of [
+    ['debounce: 100 runs the listener once, after the burst, with the latest of three events', { debounce: WAIT }, '[] at once, [3] later', '#debounce-checks'],
+    ['edge: "leading" runs it with the first event only', { debounce: { wait: WAIT, edge: 'leading' } }, '[1] at once, [1] later', '#debounce-checks'],
+    ['edge: "both" runs it with the first and the last', { debounce: { wait: WAIT, edge: 'both' } }, '[1] at once, [1,3] later', '#debounce-checks'],
+    ['throttle: 100 runs the listener at once, and then with the latest of three events', { throttle: WAIT }, '[1] at once, [1,3] later', '#throttle-checks'],
+    ['edge: "leading" ignores the events during the period', { throttle: { wait: WAIT, edge: 'leading' } }, '[1] at once, [1] later', '#throttle-checks'],
+    ['edge: "trailing" runs it at the end of the period', { throttle: { wait: WAIT, edge: 'trailing' } }, '[] at once, [3] later', '#throttle-checks'],
+  ]) {
+    D.check(label, spec('idl'), async () => D.same(expected, await burst(options)), { in: where });
+  }
+  D.check('With throttle, calls during a long burst are never closer than the wait', spec('when-the-time-is-up'), async () => {
+    const target = new EventTarget();
+    const times = [];
+    let sent = 0;
+    target.addEventListener('test', () => times.push(performance.now()), { throttle: WAIT });
+    const start = performance.now();
+    while (performance.now() - start < WAIT * 5) {
+      target.dispatchEvent(new Event('test'));
+      sent++;
+      await sleep(5);
+    }
+    const closest = Math.min(...times.slice(1).map((time, i) => time - times[i]));
+    return {
+      pass: times.length >= 3 && times.length < sent && closest >= WAIT - 2,
+      expected: `3 calls or more, at least ${WAIT} ms apart`,
+      actual: `${times.length} calls for ${sent} events, at least ${Math.round(closest)} ms apart`,
+    };
+  }, { in: '#throttle-checks' });
+
+  D.check('Both options, passive: false, a negative wait, null, and an unknown edge throw a TypeError', spec('reading-options'), () => {
+    const bad = [{ debounce: 1, throttle: 1 }, { debounce: 1, passive: false }, { throttle: -1 }, { debounce: null }, { debounce: { wait: 1, edge: 'end' } }];
+    return D.same(bad.map(() => 'TypeError').join(', '), bad.map((options) => outcome(() => new EventTarget().addEventListener('test', null, options))).join(', '));
+  }, { in: '#options-checks' });
+  D.check('preventDefault() does nothing, even in a call at the leading edge', spec('prevent-default'), () => {
+    const target = new EventTarget();
+    target.addEventListener('test', (event) => event.preventDefault(), { throttle: WAIT });
+    const event = new Event('test', { cancelable: true });
+    target.dispatchEvent(event);
+    return D.same('defaultPrevented false', `defaultPrevented ${event.defaultPrevented}`);
+  }, { in: '#options-checks' });
+  D.check('Without the options, a listener gets every event, and can prevent the default action', spec('reading-options'), () => {
+    const target = new EventTarget();
+    let calls = 0;
+    target.addEventListener('test', (event) => { calls++; event.preventDefault(); }, { passive: false });
+    const results = [1, 2, 3].map(() => target.dispatchEvent(new Event('test', { cancelable: true })));
+    return D.same('3 calls, [false,false,false]', `${calls} calls, ${show(results)}`);
+  }, { in: '#options-checks', unchanged: true });
+
+  // Dispatches an event at a <b> in a shadow tree, and describes what a listener on its parent <p> sees.
+  async function fromShadowTree(describe) {
+    const root = document.createElement('div').attachShadow({ mode: 'open' });
+    root.innerHTML = '<p><b></b></p>';
+    let atOnce = true;
+    let seen = 'no call';
+    root.querySelector('p').addEventListener('test', (event) => { seen = atOnce ? 'the call wasn’t delayed' : describe(event); }, { debounce: WAIT });
+    root.querySelector('b').dispatchEvent(new Event('test', { bubbles: true }));
+    atOnce = false;
+    await sleep(WAIT * 4);
+    return seen;
+  }
+  const name = (target) => target?.localName ?? String(target);
+  D.check('currentTarget, eventPhase, and composedPath() are as they were', spec('delayed-calls'), async () =>
+    D.same('p, 3, path of 3', await fromShadowTree((event) => `${name(event.currentTarget)}, ${event.eventPhase}, path of ${event.composedPath().length}`)), { in: '#event-checks' });
+  D.check('In a shadow tree, target is the element inside', spec('delayed-calls'), async () =>
+    D.same('b', await fromShadowTree((event) => name(event.target))), { in: '#event-checks' });
+
+  D.check('removeEventListener() drops the waiting call', spec('removing'), async () =>
+    D.same('[] at once, [] later', await burst({ debounce: WAIT }, (target, listener) => target.removeEventListener('test', listener))), { in: '#removing-checks' });
+  D.check('Aborting the signal drops the waiting call', spec('removing'), async () => {
+    const controller = new AbortController();
+    return D.same('[] at once, [] later', await burst({ debounce: WAIT, signal: controller.signal }, () => controller.abort()));
+  }, { in: '#removing-checks' });
+  D.check('With once, the listener is removed when it first runs, not at the first event', spec('removing'), async () =>
+    D.same('[] at once, [3] later', await burst({ debounce: WAIT, once: true })), { in: '#removing-checks' });
+</script>

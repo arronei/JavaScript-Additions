@@ -1,0 +1,162 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Calmer events: debounce</title>
+<link rel="help" href="https://arronei.github.io/JavaScript-Additions/calmer-events/spec/#when-an-event-comes">
+<meta name="assert" content="A listener with debounce runs once for each burst of events, at the edge it asks for.">
+<script src="/resources/testharness.js"></script>
+<script src="/resources/testharnessreport.js"></script>
+<script src="resources/calmer.js"></script>
+<script>
+  'use strict';
+
+  for (const [name, options] of [
+    ['a number', { debounce: WAIT }],
+    ['an object', { debounce: { wait: WAIT } }],
+    ['edge: "trailing"', { debounce: { wait: WAIT, edge: 'trailing' } }],
+  ]) {
+    promise_test(async (t) => {
+      const target = new EventTarget();
+      const calls = listen(target, options);
+      const start = performance.now();
+      burst(target, 1, 2, 3);
+      assert_array_equals(calls, [], 'no call during the burst');
+      await waitForCalls(t, calls, 1);
+      assert_greater_than_equal(performance.now() - start, WAIT - 1, 'the time until the call');
+      await settle(t);
+      assert_array_equals(calls, [3], 'one call, with the latest event');
+      burst(target, 4, 5);
+      await waitForCalls(t, calls, 2);
+      await settle(t);
+      assert_array_equals(calls, [3, 5], 'one more for the next burst');
+    }, `debounce, ${name}: the listener runs once after the burst, with the latest event`);
+  }
+
+  promise_test(async (t) => {
+    const target = new EventTarget();
+    const calls = listen(target, { debounce: { wait: WAIT, edge: 'leading' } });
+    burst(target, 1, 2, 3);
+    assert_array_equals(calls, [1], 'the first event runs the listener at once');
+    await settle(t);
+    assert_array_equals(calls, [1], 'nothing at the end');
+    burst(target, 4, 5);
+    assert_array_equals(calls, [1, 4], 'the next burst');
+  }, 'debounce, edge: "leading": the listener runs at once with the first event, and not again');
+
+  promise_test(async (t) => {
+    const target = new EventTarget();
+    const calls = listen(target, { debounce: { wait: WAIT, edge: 'both' } });
+    burst(target, 1, 2, 3);
+    assert_array_equals(calls, [1], 'at the start');
+    await waitForCalls(t, calls, 2);
+    await settle(t);
+    assert_array_equals(calls, [1, 3], 'at the end');
+    send(target, 4);
+    assert_array_equals(calls, [1, 3, 4], 'the next burst starts at once');
+    await settle(t);
+    assert_array_equals(calls, [1, 3, 4], 'one event alone gives one call');
+  }, 'debounce, edge: "both": the listener runs at the start, and at the end if more events came');
+
+  promise_test(async (t) => {
+    // The page may be too slow for the events to come close together, so the test goes by the gaps that it saw.
+    for (let tries = 0; tries < 5; tries++) {
+      const target = new EventTarget();
+      const calls = listen(target, { debounce: 400 });
+      let longest = 0;
+      let last = performance.now();
+      const start = last;
+      send(target, 0);
+      for (let i = 1; performance.now() - start < 700; i++) {
+        await sleep(t, 50);
+        send(target, i);
+        longest = Math.max(longest, performance.now() - last);
+        last = performance.now();
+      }
+      if (longest > 300) continue;
+      assert_array_equals(calls, [], 'no call while events keep coming, although more than the wait has passed');
+      await waitForCalls(t, calls, 1);
+      assert_greater_than_equal(performance.now() - last, 399, 'the time from the last event to the call');
+      return;
+    }
+    assert_unreached('the page was too slow to send events without long gaps');
+  }, 'debounce: each event starts the wait again');
+
+  promise_test(async (t) => {
+    for (let tries = 0; tries < 5; tries++) {
+      const target = new EventTarget();
+      const calls = listen(target, { debounce: { wait: 400, edge: 'leading' } });
+      let longest = 0;
+      let last = performance.now();
+      const start = last;
+      send(target, 0);
+      for (let i = 1; performance.now() - start < 700; i++) {
+        await sleep(t, 50);
+        send(target, i);
+        longest = Math.max(longest, performance.now() - last);
+        last = performance.now();
+      }
+      if (longest > 300) continue;
+      assert_array_equals(calls, [0], 'only the first event of the burst');
+      return;
+    }
+    assert_unreached('the page was too slow to send events without long gaps');
+  }, 'debounce, edge: "leading": ignored events start the wait again too');
+
+  promise_test(async (t) => {
+    const target = new EventTarget();
+    const calls = listen(target, { debounce: 0 });
+    burst(target, 1, 2);
+    assert_array_equals(calls, [], 'not at once');
+    await Promise.resolve();
+    assert_array_equals(calls, [], 'not in a microtask');
+    await waitForCalls(t, calls, 1);
+    await settle(t);
+    assert_array_equals(calls, [2]);
+  }, 'debounce: 0 runs the listener once in a later task');
+
+  promise_test(async (t) => {
+    const target = new EventTarget();
+    const first = listen(target, { debounce: WAIT });
+    const second = listen(target, { debounce: LONG });
+    const plain = listen(target);
+    burst(target, 1, 2);
+    assert_array_equals(plain, [1, 2], 'a listener with no limit gets each event at once');
+    await waitForCalls(t, first, 1);
+    assert_array_equals(first, [2]);
+    assert_array_equals(second, [], 'the one with the longer wait');
+  }, 'each listener has a limit of its own');
+
+  promise_test(async (t) => {
+    const parent = document.createElement('div');
+    const [a, b] = [document.createElement('p'), document.createElement('p')];
+    parent.append(a, b);
+    const targets = [];
+    parent.addEventListener('test', (event) => targets.push(event.target), { debounce: WAIT });
+    for (const child of [a, b]) child.dispatchEvent(new Event('test', { bubbles: true }));
+    await waitForCalls(t, targets, 1);
+    await settle(t);
+    assert_array_equals(targets, [b], 'one call, for the last child');
+  }, 'events from different descendants share the limit of a listener on their parent');
+
+  promise_test(async (t) => {
+    const target = new EventTarget();
+    target.addEventListener('test', (event) => { if (event.detail === 2) event.stopImmediatePropagation(); });
+    const calls = listen(target, { debounce: WAIT });
+    burst(target, 1, 2);
+    assert_array_equals(calls, [], 'the call is delayed');
+    await waitForCalls(t, calls, 1);
+    assert_array_equals(calls, [1], 'the event that was stopped is not the latest');
+  }, 'an event that is stopped before it reaches the listener does not count');
+
+  promise_test(async (t) => {
+    const target = new EventTarget();
+    const calls = [];
+    target.addEventListener('test', (event) => {
+      calls.push(event.detail);
+      if (event.detail === 1) send(target, 2);
+    }, { debounce: { wait: WAIT, edge: 'both' } });
+    send(target, 1);
+    assert_array_equals(calls, [1], 'the event from inside the listener waits');
+    await waitForCalls(t, calls, 2);
+    assert_array_equals(calls, [1, 2]);
+  }, 'an event dispatched by the listener itself is part of the burst');
+</script>

@@ -8,6 +8,13 @@
 #
 # Each proposal needs a picture, home/pictures/<folder>.png, 760 by 420 pixels.
 
+- group: Events
+  id: events
+  proposals:
+    - name: Calmer events
+      folder: calmer-events
+      text: >-
+        `debounce` and `throttle` options for `addEventListener()`.
 - group: Forms
   id: forms
   proposals:

@@ -1,0 +1,151 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Calmer events polyfill: tests</title>
+<script src="calmer-events.js"></script>
+<pre id="log"></pre>
+<script>
+  'use strict';
+  const log = document.getElementById('log');
+  let failed = 0;
+  const tests = [];
+  const test = (name, body) => tests.push([name, body]);
+
+  function assertEqual(actual, expected, label) {
+    const a = JSON.stringify(actual);
+    const e = JSON.stringify(expected);
+    if (a !== e) throw new Error(`${label}: expected ${e}, got ${a}`);
+  }
+  function assertThrows(body, label) {
+    try { body(); } catch (error) {
+      if (error instanceof TypeError) return;
+      throw new Error(`${label}: threw ${error.name}`);
+    }
+    throw new Error(`${label}: didn't throw`);
+  }
+  const sleep = (time) => new Promise((resolve) => setTimeout(resolve, time));
+
+  // Sends events 1, 2, and 3 in one go, and returns the list of those that reach the listener.
+  function burst(options) {
+    const target = new EventTarget();
+    const calls = [];
+    target.addEventListener('test', (event) => calls.push(event.detail), options);
+    for (const detail of [1, 2, 3]) target.dispatchEvent(new CustomEvent('test', { detail }));
+    return calls;
+  }
+
+  for (const [options, atOnce, after] of [
+    [{ debounce: 50 }, [], [3]],
+    [{ debounce: { wait: 50, edge: 'leading' } }, [1], [1]],
+    [{ debounce: { wait: 50, edge: 'both' } }, [1], [1, 3]],
+    [{ throttle: 50 }, [1], [1, 3]],
+    [{ throttle: { wait: 50, edge: 'leading' } }, [1], [1]],
+    [{ throttle: { wait: 50, edge: 'trailing' } }, [], [3]],
+  ]) {
+    test(`a burst with ${JSON.stringify(options)}`, async () => {
+      const calls = burst(options);
+      assertEqual(calls, atOnce, 'at once');
+      await sleep(200);
+      assertEqual(calls, after, 'after');
+    });
+  }
+
+  test('both options, passive: false, and values that are no wait throw', () => {
+    const add = (options) => () => new EventTarget().addEventListener('test', () => {}, options);
+    assertThrows(add({ debounce: 1, throttle: 1 }), 'both');
+    assertThrows(add({ debounce: 1, passive: false }), 'passive: false');
+    assertThrows(add({ debounce: -1 }), 'negative');
+    assertThrows(add({ throttle: {} }), 'no wait');
+    assertThrows(add({ throttle: { wait: 1, edge: 'end' } }), 'edge');
+    assertThrows(add({ throttle: 1, signal: {} }), 'signal');
+  });
+
+  test('a wait longer than setTimeout() can take is not zero', async () => {
+    const calls = burst({ debounce: 2 ** 40 });
+    await sleep(50);
+    assertEqual(calls, [], 'calls');
+  });
+
+  test('the event is as it was in a delayed call, and clean after it', async () => {
+    const parent = document.createElement('div');
+    const child = parent.appendChild(document.createElement('p'));
+    let seen;
+    parent.addEventListener('test', function (event) {
+      event.preventDefault();
+      seen = [this === parent, event.currentTarget === parent, event.target === child, event.eventPhase,
+        event.composedPath().length, event.defaultPrevented, window.event === event];
+    }, { debounce: 20 });
+    const event = new Event('test', { bubbles: true, cancelable: true });
+    child.dispatchEvent(event);
+    await sleep(100);
+    assertEqual(seen, [true, true, true, 3, 2, false, true], 'during the call');
+    assertEqual([event.currentTarget, event.eventPhase, event.composedPath(), event.defaultPrevented], [null, 0, [], false], 'after');
+    assertEqual(Object.getOwnPropertyNames(event), ['isTrusted'], 'own properties');
+    assertEqual(window.event, undefined, 'window.event');
+  });
+
+  test('removing a listener, or aborting its signal, drops the waiting call', async () => {
+    const target = new EventTarget();
+    const calls = [];
+    const listener = () => calls.push('removed');
+    const controller = new AbortController();
+    target.addEventListener('test', listener, { debounce: 20 });
+    target.addEventListener('test', () => calls.push('aborted'), { debounce: 20, signal: controller.signal });
+    target.dispatchEvent(new Event('test'));
+    target.removeEventListener('test', listener);
+    controller.abort();
+    target.dispatchEvent(new Event('test'));
+    await sleep(100);
+    assertEqual(calls, [], 'calls');
+  });
+
+  test('once removes the listener when it first runs', async () => {
+    const calls = burst({ debounce: 20, once: true });
+    await sleep(100);
+    assertEqual(calls, [3], 'calls');
+  });
+
+  test('listeners without a limit work as before', () => {
+    const target = new EventTarget();
+    const calls = [];
+    const listener = (event) => { calls.push(event.detail); event.preventDefault(); };
+    const send = (detail) => target.dispatchEvent(new CustomEvent('test', { detail, cancelable: true }));
+    target.addEventListener('test', listener);
+    target.addEventListener('test', listener, { passive: false });
+    assertEqual(send(1), false, 'preventDefault()');
+    target.removeEventListener('test', listener);
+    send(2);
+    target.addEventListener('test', listener, { once: true });
+    send(3);
+    send(4);
+    assertEqual(calls, [1, 3], 'calls');
+    assertThrows(() => target.addEventListener('test'), 'one argument');
+    assertThrows(() => EventTarget.prototype.addEventListener.call({}, 'test', listener), 'wrong this');
+    assertEqual([addEventListener.name, addEventListener.length, removeEventListener.length, dispatchEvent.length],
+      ['addEventListener', 2, 2, 1], 'name and lengths');
+  });
+
+  test('the methods work with no object before them, as for window', async () => {
+    let count = 0;
+    const listener = () => count++;
+    addEventListener('test', listener, { debounce: 20 });
+    dispatchEvent(new Event('test'));
+    await sleep(100);
+    dispatchEvent(new Event('test'));
+    removeEventListener('test', listener);
+    await sleep(100);
+    assertEqual(count, 1, 'calls');
+  });
+
+  (async () => {
+    for (const [name, body] of tests) {
+      try {
+        await body();
+        log.append(`PASS ${name}\n`);
+      } catch (error) {
+        failed++;
+        log.append(`FAIL ${name}: ${error.message}\n`);
+      }
+    }
+    log.append(`${tests.length - failed} of ${tests.length} passed\n`);
+  })();
+</script>

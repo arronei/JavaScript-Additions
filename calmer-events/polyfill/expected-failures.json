@@ -1,0 +1,8 @@
+{
+  "documents.html": [
+    "limits work in a worker"
+  ],
+  "options.html": [
+    "adding a callback that has no limit again with one does nothing"
+  ]
+}

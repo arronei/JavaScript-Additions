@@ -12,6 +12,12 @@ considering it.
 For proposals in the same style, see
 [HTML Additions](https://github.com/arronei/HTML-Additions) and [CSS Additions](https://github.com/arronei/CSS-Additions).
 
+## Events
+
+| Proposal | What it adds | Try it | Patch |
+| --- | --- | --- | --- |
+| [Calmer events](calmer-events/) | `debounce` and `throttle` options for `addEventListener()`. | [Demo](calmer-events/polyfill/demo.html) | |
+
 ## Forms
 
 | Proposal | What it adds | Try it | Patch |
