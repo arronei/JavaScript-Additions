@@ -22,3 +22,10 @@
       folder: expiring-storage
       text: >-
         A time limit for items in `localStorage` and `sessionStorage`.
+- group: Watching the page
+  id: watching
+  proposals:
+    - name: SelectorObserver
+      folder: selector-observer
+      text: >-
+        Tells a page when elements start or stop matching CSS selectors.

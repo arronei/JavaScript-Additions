@@ -1,0 +1,100 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>SelectorObserver: what one call has</title>
+<link rel="help" href="https://arronei.github.io/JavaScript-Additions/selector-observer/spec/#checking">
+<script src="/resources/testharness.js"></script>
+<script src="/resources/testharnessreport.js"></script>
+<script src="resources/observer.js"></script>
+<body>
+<script>
+  'use strict';
+
+  promise_test(async (t) => {
+    const root = fixture(t, '<p id="a"></p>');
+    let seen;
+    const observer = new SelectorObserver(function (...args) { seen = [this, ...args]; });
+    t.add_cleanup(() => observer.disconnect());
+    observer.observe(root, 'p', SUBTREE);
+    await settle();
+    assert_equals(seen.length, 3, 'two arguments');
+    assert_equals(seen[0], observer, 'this');
+    assert_true(Array.isArray(seen[1]), 'the changes are an array');
+    assert_equals(seen[2], observer, 'the second argument');
+    const [entry] = seen[1];
+    assert_class_string(entry, 'SelectorObserverEntry');
+    assert_equals(entry.target, root.firstChild, 'target');
+    assert_equals(entry.selector, 'p', 'selector');
+    assert_equals(entry.matches, true, 'matches');
+    root.firstChild.remove();
+    await settle();
+    assert_equals(entry.matches, true, 'an entry keeps its values');
+    assert_equals(seen[1][0].matches, false, 'the next entry');
+  }, 'the callback gets the changes and the observer');
+
+  promise_test(async (t) => {
+    const root = fixture(t, '<p id="a"></p>');
+    let changes;
+    const observer = new SelectorObserver((list) => { changes = list; });
+    t.add_cleanup(() => observer.disconnect());
+    const selector = '  P ,\t.none';
+    observer.observe(root, selector, SUBTREE);
+    await settle();
+    assert_equals(changes[0].selector, selector);
+  }, 'an entry has the selector exactly as it was given');
+
+  promise_test(async (t) => {
+    const root = fixture(t, '<p id="a" class="todo"></p><p id="b" class="todo"></p><p id="c" class="done"></p>');
+    const { observer, next } = record(t);
+    observer.observe(root, '.done', SUBTREE);
+    observer.observe(root, '.todo', SUBTREE);
+    assert_calls(await next(), [['+c .done', '+a .todo', '+b .todo']], 'at first');
+    root.firstChild.className = 'done';
+    assert_calls(await next(), [['-a .todo', '+a .done']], 'one card moves');
+  }, 'changes to several selectors come in one call, and what stopped comes first');
+
+  promise_test(async (t) => {
+    const root = fixture(t, '<div id="one"><p id="a"></p></div><div id="two"></div>');
+    const [one, two] = root.children;
+    const { observer, next } = record(t);
+    observer.observe(two, 'p', SUBTREE);
+    observer.observe(one, 'p', SUBTREE);
+    await next();
+    two.append(one.firstChild);
+    assert_calls(await next(), [['-a p', '+a p']], 'to the target that was observed first');
+    one.append(two.firstChild);
+    assert_calls(await next(), [['-a p', '+a p']], 'and back');
+  }, 'an element that moves between two targets stops first, then starts');
+
+  promise_test(async (t) => {
+    const root = fixture(t, '<p id="d" class="x"></p>');
+    const { observer, next } = record(t);
+    observer.observe(root, '.x', SUBTREE);
+    await next();
+    // Added out of order: c, then a, then b inside a.
+    root.insertAdjacentHTML('beforeend', '<p id="c" class="x"></p>');
+    root.insertAdjacentHTML('afterbegin', '<div id="a" class="x"></div>');
+    root.firstChild.innerHTML = '<p id="b" class="x"></p>';
+    assert_calls(await next(), [['+a .x', '+b .x', '+c .x']], 'started');
+    // They stop in the order they had at the last check, whatever was removed first.
+    for (const id of ['c', 'b', 'd', 'a']) document.getElementById(id).className = '';
+    assert_calls(await next(), [['-a .x', '-b .x', '-d .x', '-c .x']], 'stopped');
+  }, 'the elements of one observe() call are in tree order');
+
+  promise_test(async (t) => {
+    const root = fixture(t, '<div id="outer"><div id="inner"><p id="a"></p></div></div>');
+    const { observer, next } = record(t);
+    observer.observe(root.querySelector('#outer'), 'p', SUBTREE);
+    observer.observe(root.querySelector('#inner'), 'p', SUBTREE);
+    assert_calls(await next(), [['+a p', '+a p']]);
+  }, 'an element in two targets gives two entries');
+
+  promise_test(async (t) => {
+    const root = fixture(t);
+    const { observer, next } = record(t);
+    observer.observe(root, 'p', SUBTREE);
+    root.innerHTML = Array.from({ length: 500 }, (_, i) => `<p id="p${i}"></p>`).join('');
+    const calls = await next();
+    assert_equals(calls.length, 1, 'calls');
+    assert_equals(calls[0].length, 500, 'entries');
+  }, 'many elements come in one call');
+</script>

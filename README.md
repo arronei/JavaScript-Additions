@@ -24,6 +24,12 @@ For proposals in the same style, see
 | --- | --- | --- | --- |
 | [Expiring storage](expiring-storage/) | A time limit for items in `localStorage` and `sessionStorage`. | [Demo](expiring-storage/polyfill/demo.html) | [Patch](expiring-storage/patch/) |
 
+## Watching the page
+
+| Proposal | What it adds | Try it | Patch |
+| --- | --- | --- | --- |
+| [SelectorObserver](selector-observer/) | Tells a page when elements start or stop matching CSS selectors. | [Demo](selector-observer/polyfill/demo.html) | Not yet |
+
 ## Patches are provided as is
 
 The patches are experiments, written and updated by [Project Incubator](https://arronei.github.io/project-incubator/).

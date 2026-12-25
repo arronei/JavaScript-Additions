@@ -1,0 +1,196 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>SelectorObserver: when checks run</title>
+<link rel="help" href="https://arronei.github.io/JavaScript-Additions/selector-observer/spec/#checking">
+<script src="/resources/testharness.js"></script>
+<script src="/resources/testharnessreport.js"></script>
+<script src="resources/observer.js"></script>
+<body>
+<script>
+  'use strict';
+  setup({ allow_uncaught_exception: true }); // One callback throws on purpose, and its test looks for the error event.
+
+  // The number of the current frame. Every callback that runs in one frame sees the same timeline time.
+  const now = () => document.timeline.currentTime;
+
+  promise_test(async (t) => {
+    const root = fixture(t);
+    const times = [];
+    const observer = new SelectorObserver(() => times.push(now()));
+    t.add_cleanup(() => observer.disconnect());
+    observer.observe(root, 'p', SUBTREE);
+    assert_equals(times.length, 0);
+    await settle();
+    // Two callbacks, so that the change is made after any callback that was already waiting for this frame.
+    await nextFrame();
+    root.innerHTML = '<p></p>';
+    const changed = now();
+    await Promise.resolve();
+    assert_equals(times.length, 0, 'not after a microtask');
+    await settle();
+    assert_equals(times.length, 1, 'one call');
+    assert_equals(times[0], changed, 'in the same frame');
+  }, 'a change made in an animation frame callback is reported in the same frame');
+
+  promise_test(async (t) => {
+    const root = fixture(t, '<p id="a"></p>');
+    const order = [];
+    const { observer } = record(t, () => order.push('observer'));
+    observer.observe(root, 'p', SUBTREE);
+    order.push('script');
+    await Promise.resolve();
+    order.push('microtask');
+    await settle();
+    assert_array_equals(order, ['script', 'microtask', 'observer']);
+  }, 'the callback never runs inside observe(), or in a microtask');
+
+  promise_test(async (t) => {
+    const root = fixture(t);
+    root.style.width = '100px';
+    const log = [];
+    const resize = new ResizeObserver(([{ contentRect }]) => log.push(['resize', contentRect.width, now()]));
+    t.add_cleanup(() => resize.disconnect());
+    const { observer } = record(t, () => {
+      log.push(['selector', now()]);
+      root.style.width = '200px';
+    });
+    observer.observe(root, 'p', SUBTREE);
+    resize.observe(root);
+    await settle();
+    log.length = 0;
+    root.innerHTML = '<p></p>';
+    await settle();
+    assert_equals(log.length, 2, 'one callback each');
+    assert_array_equals(log[0], ['selector', log[1][2]], 'the selector observer is first, in the same frame');
+    assert_array_equals(log[1].slice(0, 2), ['resize', 200], 'the resize observer sees what it changed');
+  }, 'checks run before layout, so resize observers see what a callback changed');
+
+  promise_test(async (t) => {
+    const root = fixture(t, '<p id="a"></p>');
+    const pause = (time) => new Promise((resolve) => t.step_timeout(resolve, time));
+    let called;
+    const observer = new SelectorObserver(() => called());
+    t.add_cleanup(() => observer.disconnect());
+    // Nothing here asks for a frame, or changes what is drawn.
+    for (const value of ['1', '2', '3']) {
+      const call = new Promise((resolve) => { called = resolve; });
+      observer.observe(root, `[data-quiet="${value}"]`, SUBTREE);
+      await pause(200);
+      root.firstChild.dataset.quiet = value;
+      await call;
+      observer.disconnect();
+    }
+  }, 'a change that draws nothing is reported too');
+
+  promise_test(async (t) => {
+    const root = fixture(t, '<p id="a" class="x"></p><p id="control"></p>');
+    const { observer, next } = record(t);
+    observer.observe(root, '.x', SUBTREE);
+    await next();
+    const added = document.createElement('p');
+    added.className = 'x';
+    root.append(added);
+    root.firstChild.className = '';
+    await Promise.resolve();
+    added.remove();
+    root.firstChild.className = 'x';
+    root.lastChild.className = 'x';
+    assert_calls(await next(), [['+control .x']]);
+  }, 'what changes and changes back between two checks is not reported');
+
+  promise_test(async (t) => {
+    const root = fixture(t, '<div><p id="a"></p></div><div></div><div></div>');
+    const { observer, next } = record(t);
+    observer.observe(root, 'p', SUBTREE);
+    await next();
+    root.children[1].append(root.querySelector('p'));
+    root.lastChild.innerHTML = '<p id="control"></p>';
+    assert_calls(await next(), [['+control p']]);
+  }, 'an element that moves inside the target is not reported');
+
+  promise_test(async (t) => {
+    const root = fixture(t, '<p></p>');
+    const times = [];
+    const observer = new SelectorObserver((changes) => {
+      times.push([now(), changes.length]);
+      if (times.length < 4) root.append(document.createElement('p'));
+    });
+    t.add_cleanup(() => observer.disconnect());
+    observer.observe(root, 'p', SUBTREE);
+    for (let i = 0; i < 4; i++) await settle();
+    assert_equals(times.length, 4, 'calls');
+    assert_equals(new Set(times.map(([time]) => time)).size, 4, 'each call is in a frame of its own');
+    assert_array_equals(times.map(([, count]) => count), [1, 1, 1, 1], 'entries');
+  }, 'what an observer\'s own callback changes waits for the next frame');
+
+  promise_test(async (t) => {
+    const root = fixture(t);
+    const log = [];
+    const make = (name, selector, change = () => {}) => {
+      const observer = new SelectorObserver((changes) => { log.push([name, now(), changes.map(({ target }) => target.localName).join()]); change(); });
+      t.add_cleanup(() => observer.disconnect());
+      return () => observer.observe(root, selector, SUBTREE);
+    };
+    const first = make('first', 'p, i');
+    const second = make('second', 'p, b', () => root.append(document.createElement('i'), document.createElement('u')));
+    const third = make('third', 'p, u');
+    // The order of the observe() calls doesn't matter.
+    third();
+    second();
+    first();
+    await settle();
+    log.length = 0;
+    root.append(document.createElement('p'));
+    await settle();
+    assert_array_equals(log.map(([name, , targets]) => `${name}: ${targets}`).slice(0, 4), ['first: p', 'second: p', 'third: p,u', 'first: i']);
+    assert_equals(log[0][1], log[1][1], 'the first and the second are in one frame');
+    assert_equals(log[0][1], log[2][1], 'and so is the third');
+    assert_not_equals(log[0][1], log[3][1], 'the first is called again in a later one');
+    assert_equals(log.length, 4, 'calls');
+  }, 'observers are checked in the order they were created, and later ones see what earlier ones did');
+
+  promise_test(async (t) => {
+    const root = fixture(t, '<p id="a"></p>');
+    let time;
+    let later;
+    const first = record(t, () => {
+      time = now();
+      const observer = new SelectorObserver(() => { later = now(); });
+      t.add_cleanup(() => observer.disconnect());
+      observer.observe(root, 'p', SUBTREE);
+    });
+    first.observer.observe(root, 'p', SUBTREE);
+    await settle();
+    await settle();
+    assert_not_equals(later, undefined, 'it is called');
+    assert_greater_than(later, time, 'in a later frame');
+  }, 'an observer that a callback creates waits for the next frame');
+
+  promise_test(async (t) => {
+    const root = fixture(t, '<p id="a"></p>');
+    const errors = [];
+    const listener = (event) => { errors.push(event.error?.message); };
+    window.addEventListener('error', listener);
+    t.add_cleanup(() => window.removeEventListener('error', listener));
+    const bad = new SelectorObserver(() => { throw new Error('on purpose'); });
+    t.add_cleanup(() => bad.disconnect());
+    bad.observe(root, 'p', SUBTREE);
+    const good = record(t);
+    good.observer.observe(root, 'p', SUBTREE);
+    assert_calls(await good.next(), [['+a p']], 'the next observer');
+    assert_array_equals(errors, ['on purpose'], 'the error is reported, once');
+    root.firstChild.remove();
+    assert_calls(await good.next(), [['-a p']], 'later');
+    assert_equals(errors.length, 2, 'the observer that threw is still called');
+  }, 'an exception in a callback is reported, and stops nothing');
+
+  promise_test(async (t) => {
+    const inert = document.implementation.createHTMLDocument('');
+    inert.body.innerHTML = '<p id="never"></p>';
+    const root = fixture(t, '<p id="a"></p>');
+    const { observer, next } = record(t);
+    observer.observe(inert, 'p', SUBTREE);
+    observer.observe(root, 'p', SUBTREE);
+    assert_calls(await next(), [['+a p']]);
+  }, 'a document that is never shown is never checked');
+</script>

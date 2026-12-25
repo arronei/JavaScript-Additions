@@ -1,0 +1,177 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>SelectorObserver polyfill: tests</title>
+<script src="selector-observer.js"></script>
+<pre id="log"></pre>
+<div id="stage"></div>
+<script>
+  'use strict';
+  const log = document.getElementById('log');
+  const stage = document.getElementById('stage');
+  let failed = 0;
+  const tests = [];
+  const test = (name, body) => tests.push([name, body]);
+
+  function assertEqual(actual, expected, label) {
+    const a = JSON.stringify(actual);
+    const e = JSON.stringify(expected);
+    if (a !== e) throw new Error(`${label}: expected ${e}, got ${a}`);
+  }
+  function assertThrows(body, name, label) {
+    try { body(); } catch (error) {
+      if (error.name === name) return;
+      throw new Error(`${label}: threw ${error.name}`);
+    }
+    throw new Error(`${label}: didn't throw`);
+  }
+  const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+  // Long enough for a check to have run.
+  const frames = async () => { for (let i = 0; i < 4; i++) await frame(); };
+  const show = (changes) => changes.map(({ target, selector, matches }) => `${matches ? '+' : '-'}${target.id} ${selector}`);
+  // An observer that keeps its calls, each as a list of strings.
+  function recorder() {
+    const calls = [];
+    const observer = new SelectorObserver((changes) => calls.push(show(changes)));
+    return { calls, observer };
+  }
+
+  test('elements that are there, and ones that come and go, are reported', async () => {
+    stage.innerHTML = '<p id="a" class="x"></p><p id="b"></p>';
+    const { calls, observer } = recorder();
+    observer.observe(stage, '.x', { subtree: true });
+    assertEqual(calls, [], 'at once');
+    await frames();
+    document.getElementById('b').className = 'x';
+    document.getElementById('a').remove();
+    await frames();
+    observer.disconnect();
+    assertEqual(calls, [['+a .x'], ['-a .x', '+b .x']], 'calls');
+  });
+
+  test('without subtree, only the target is watched', async () => {
+    stage.innerHTML = '<p id="a" class="x"><b id="b" class="x"></b></p>';
+    const { calls, observer } = recorder();
+    observer.observe(document.getElementById('a'), '.x');
+    await frames();
+    observer.disconnect();
+    assertEqual(calls, [['+a .x']], 'calls');
+  });
+
+  test('states are noticed', async () => {
+    stage.innerHTML = '<input id="a" type="checkbox"><p id="b" popover>Popover</p>';
+    const { calls, observer } = recorder();
+    observer.observe(stage, ':checked', { subtree: true });
+    observer.observe(stage, ':popover-open', { subtree: true });
+    await frames();
+    document.getElementById('a').checked = true;
+    document.getElementById('b').showPopover();
+    await frames();
+    document.getElementById('b').hidePopover();
+    await frames();
+    observer.disconnect();
+    assertEqual(calls, [['+a :checked', '+b :popover-open'], ['-b :popover-open']], 'calls');
+  });
+
+  test('a check runs in the same frame as an animation frame callback that was asked for later', async () => {
+    stage.innerHTML = '';
+    const times = [];
+    const observer = new SelectorObserver(() => times.push(document.timeline.currentTime));
+    observer.observe(stage, 'p', { subtree: true });
+    await frames();
+    let changed;
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => {
+      changed = document.timeline.currentTime;
+      stage.innerHTML = '<p>';
+      resolve();
+    })));
+    await frames();
+    observer.disconnect();
+    assertEqual(times, [changed], 'frame');
+  });
+
+  test('it works while the root element is not rendered', async () => {
+    stage.innerHTML = '<p id="a"></p>';
+    const { calls, observer } = recorder();
+    document.documentElement.style.display = 'none';
+    try {
+      observer.observe(stage, 'p', { subtree: true });
+      await frames();
+      stage.innerHTML = '';
+      await frames();
+    } finally {
+      document.documentElement.style.display = '';
+    }
+    observer.disconnect();
+    assertEqual(calls, [['+a p'], ['-a p']], 'calls');
+  });
+
+  test('a callback can stop a later observer, and start one', async () => {
+    stage.innerHTML = '<p id="a"></p>';
+    const calls = [];
+    const first = new SelectorObserver(() => {
+      calls.push('first');
+      second.disconnect();
+      third.observe(stage, 'p', { subtree: true });
+    });
+    const second = new SelectorObserver(() => calls.push('second'));
+    const third = new SelectorObserver(() => calls.push('third'));
+    first.observe(stage, 'p', { subtree: true });
+    second.observe(stage, 'p', { subtree: true });
+    await frames();
+    first.disconnect();
+    third.disconnect();
+    assertEqual(calls, ['first', 'third'], 'calls');
+  });
+
+  test('a callback that throws is reported, and stops nothing', async () => {
+    stage.innerHTML = '<p id="a"></p>';
+    const errors = [];
+    const listener = (event) => { errors.push(event.message); event.preventDefault(); };
+    addEventListener('error', listener);
+    const bad = new SelectorObserver(() => { throw new Error('on purpose'); });
+    const { calls, observer } = recorder();
+    bad.observe(stage, 'p', { subtree: true });
+    observer.observe(stage, 'p', { subtree: true });
+    await frames();
+    removeEventListener('error', listener);
+    bad.disconnect();
+    observer.disconnect();
+    assertEqual([errors.length, calls], [1, [['+a p']]], 'errors and calls');
+  });
+
+  test('nodes from a frame can be observed', async () => {
+    stage.innerHTML = '<iframe></iframe>';
+    const inner = stage.firstChild.contentDocument;
+    inner.body.innerHTML = '<p id="a"></p>';
+    const { calls, observer } = recorder();
+    observer.observe(inner, 'p', { subtree: true });
+    await frames();
+    observer.disconnect();
+    assertEqual(calls, [['+a p']], 'calls');
+  });
+
+  test('targets that can never match, and bad selectors, throw', () => {
+    const { observer } = recorder();
+    assertThrows(() => observer.observe(document, 'p'), 'TypeError', 'document without subtree');
+    assertThrows(() => observer.observe(document.createDocumentFragment(), 'p', { subtree: true }), 'TypeError', 'fragment');
+    assertThrows(() => observer.observe(new Text(), 'p', { subtree: true }), 'TypeError', 'text');
+    assertThrows(() => observer.observe({}, 'p'), 'TypeError', 'no node');
+    assertThrows(() => observer.observe(stage, 'p['), 'SyntaxError', 'selector');
+    assertThrows(() => new SelectorObserver(), 'TypeError', 'no callback');
+    assertThrows(() => new SelectorObserverEntry(), 'TypeError', 'entry');
+  });
+
+  (async () => {
+    for (const [name, body] of tests) {
+      try {
+        await body();
+        log.append(`PASS ${name}\n`);
+      } catch (error) {
+        failed++;
+        log.append(`FAIL ${name}: ${error.message}\n`);
+      }
+      stage.replaceChildren();
+    }
+    log.append(`${tests.length - failed} of ${tests.length} passed\n`);
+  })();
+</script>

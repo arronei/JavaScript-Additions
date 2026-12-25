@@ -1,0 +1,124 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>SelectorObserver: stopping, and observing again</title>
+<link rel="help" href="https://arronei.github.io/JavaScript-Additions/selector-observer/spec/#stopping">
+<script src="/resources/testharness.js"></script>
+<script src="/resources/testharnessreport.js"></script>
+<script src="resources/observer.js"></script>
+<body>
+<script>
+  'use strict';
+
+  promise_test(async (t) => {
+    const root = fixture(t, '<p id="a" class="x"></p>');
+    const { observer, next } = record(t);
+    observer.observe(root, 'p', SUBTREE);
+    observer.observe(root, '.x', SUBTREE);
+    assert_calls(await next(), [['+a p', '+a .x']], 'before');
+    root.innerHTML = '';
+    observer.disconnect();
+    root.innerHTML = '<p id="b" class="x"></p>';
+    assert_calls(await next(), [], 'after');
+    observer.observe(root, 'p', SUBTREE);
+    assert_calls(await next(), [['+b p']], 'the observer can be used again');
+  }, 'disconnect() stops everything, and drops changes that were not reported');
+
+  promise_test(async (t) => {
+    const root = fixture(t, '<p id="a" class="x"></p>');
+    const { observer, next } = record(t);
+    observer.observe(root, 'p', SUBTREE);
+    observer.observe(root, '.x', SUBTREE);
+    await next();
+    observer.unobserve(root, 'p');
+    assert_calls(await next(), [], 'nothing is reported for stopping');
+    root.innerHTML = '<p id="b" class="x"></p>';
+    assert_calls(await next(), [['-a .x', '+b .x']]);
+  }, 'unobserve() with a selector stops only that one');
+
+  promise_test(async (t) => {
+    const root = fixture(t, '<div><p id="a" class="x"></p></div><div><p id="b" class="x"></p></div>');
+    const { observer, next } = record(t);
+    observer.observe(root.firstChild, 'p', SUBTREE);
+    observer.observe(root.firstChild, '.x', SUBTREE);
+    observer.observe(root.lastChild, 'p', SUBTREE);
+    await next();
+    observer.unobserve(root.firstChild);
+    for (const p of root.querySelectorAll('p')) p.remove();
+    assert_calls(await next(), [['-b p']]);
+  }, 'unobserve() without a selector stops every selector for that target, and no other target');
+
+  promise_test(async (t) => {
+    const root = fixture(t, '<p id="a"></p>');
+    const { observer, next } = record(t);
+    observer.observe(root, 'p', SUBTREE);
+    observer.unobserve(root, 'P');
+    observer.unobserve(root, ' p');
+    observer.unobserve(root, 'p[');
+    observer.unobserve(root.firstChild);
+    observer.unobserve(document.createTextNode(''), 'p');
+    assert_calls(await next(), [['+a p']]);
+  }, 'unobserve() ignores what is not observed, and compares selectors as text');
+
+  promise_test(async (t) => {
+    const root = fixture(t, '<p id="a"></p>');
+    const { observer, next } = record(t);
+    observer.observe(root, 'p', SUBTREE);
+    observer.unobserve(root, undefined);
+    assert_calls(await next(), [], 'undefined is as if left out');
+    observer.observe(root, 'p', SUBTREE);
+    observer.unobserve(root, null);
+    assert_calls(await next(), [['+a p']], 'null is the selector "null"');
+  }, 'unobserve() with undefined or null as the selector');
+
+  promise_test(async (t) => {
+    const root = fixture(t, '<p id="a"></p>');
+    const { observer, next } = record(t);
+    observer.observe(root, 'p', SUBTREE);
+    await next();
+    observer.observe(root, 'p', SUBTREE);
+    assert_calls(await next(), [], 'nothing is reported again');
+    root.innerHTML = '<p id="b"></p>';
+    assert_calls(await next(), [['-a p', '+b p']], 'each change is reported once');
+  }, 'observing the same target and selector again changes nothing');
+
+  promise_test(async (t) => {
+    const root = fixture(t, '<p id="a" class="x"><b id="b" class="x"></b></p>');
+    const { observer, next } = record(t);
+    observer.observe(root.firstChild, '.x', SUBTREE);
+    assert_calls(await next(), [['+a .x', '+b .x']], 'at first');
+    observer.observe(root.firstChild, '.x');
+    assert_calls(await next(), [['-b .x']], 'without subtree');
+    observer.observe(root.firstChild, '.x', SUBTREE);
+    assert_calls(await next(), [['+b .x']], 'with it again');
+  }, 'observing again can change subtree');
+
+  promise_test(async (t) => {
+    const root = fixture(t, '<p id="a"></p>');
+    const { observer, next } = record(t);
+    observer.observe(root, 'p', SUBTREE);
+    await next();
+    observer.unobserve(root, 'p');
+    observer.observe(root, 'p', SUBTREE);
+    assert_calls(await next(), [['+a p']]);
+  }, 'after unobserve(), elements that match are reported again');
+
+  promise_test(async (t) => {
+    const root = fixture(t, '<p id="a"></p>');
+    let second;
+    const first = record(t, () => second.observer.disconnect());
+    second = record(t);
+    const third = record(t);
+    for (const { observer } of [first, second, third]) observer.observe(root, 'p', SUBTREE);
+    assert_calls(await third.next(), [['+a p']], 'the third');
+    assert_calls(await second.next(), [], 'the second');
+  }, 'a callback can stop a later observer in the same frame');
+
+  promise_test(async (t) => {
+    const root = fixture(t, '<p id="a"></p>');
+    const { observer, next } = record(t, () => observer.disconnect());
+    observer.observe(root, 'p', SUBTREE);
+    assert_calls(await next(), [['+a p']]);
+    root.innerHTML = '<p id="b"></p>';
+    assert_calls(await next(), []);
+  }, 'an observer can stop itself in its callback');
+</script>
