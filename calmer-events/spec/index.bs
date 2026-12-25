@@ -28,6 +28,7 @@ spec:infra; type:dfn; text:exists; for:map
 spec:infra; type:dfn; text:continue; for:iteration
 spec:infra; type:dfn; text:clone; for:list
 spec:webidl; type:dfn; text:throw; for:exception
+spec:html; type:interface; text:WorkerGlobalScope
 </pre>
 
 <pre class=anchors>
@@ -100,7 +101,8 @@ This specification lets a page ask for either one when it adds the listener.
 A wrapper calls the page's function after the event is over, and by then the {{Event}} object has changed.
 Its {{Event/currentTarget}} is null, and its {{Event/composedPath()}} is empty. In a shadow tree, its
 {{Event/target}} is the shadow host instead of the element inside, or null.
-{{Event/preventDefault()}} does nothing, but {{Event/defaultPrevented}} then says true.
+{{Event/preventDefault()}} is too late to do anything, but if the event is cancelable,
+{{Event/defaultPrevented}} then says true.
 
 A wrapper is also a new function, so <code>removeEventListener()</code> doesn't recognize the
 original, and a call that is waiting still comes after the listener is removed.
@@ -149,7 +151,7 @@ partial dictionary AddEventListenerOptions {
 
 : <dfn dict-member for=AddEventListenerOptions>debounce</dfn>
 :: Run the listener once for each burst of events. A burst is over when no event has reached the
-    listener for this long.
+    listener for this long. (On a busy page, it can be longer: see [[#when-the-time-is-up]].)
 : <dfn dict-member for=AddEventListenerOptions>throttle</dfn>
 :: Run the listener at most once in each period of this length.
 
@@ -186,7 +188,7 @@ A page gives {{AddEventListenerOptions/debounce}} or {{AddEventListenerOptions/t
 
 Note: Values that can't be a wait, such as a negative number, <code>NaN</code>, or
 <code>Infinity</code>, throw a {{TypeError}} when Web IDL converts them, as they do for
-<code>AbortSignal.timeout()</code>. So does null. <code>true</code> converts to 1, and doesn't mean a
+<code>AbortSignal.timeout()</code>. Here, null throws too. <code>true</code> converts to 1, and doesn't mean a
 default wait.
 
 <h3 id=reading-options>Reading the options</h3>
@@ -194,7 +196,7 @@ default wait.
 An [=event listener=] also has:
 
 * a <dfn for="event listener">rate limit</dfn> (null or a [=rate limit=]), initially null;
-* a <dfn for="event listener">rate limit timer</dfn> (null or a unique value), initially null; and
+* a <dfn for="event listener">rate limit timer</dfn> (null or a [=rate limit timer=]), initially null; and
 * a <dfn for="event listener">waiting call</dfn> (null or a [=delayed call=]), initially null.
 
 A <dfn export>rate limit</dfn> is a [=struct=] whose [=struct/items=] are:
@@ -203,8 +205,12 @@ A <dfn export>rate limit</dfn> is a [=struct=] whose [=struct/items=] are:
 * a <dfn for="rate limit">wait</dfn> (a number of milliseconds); and
 * an <dfn for="rate limit">edge</dfn> (an {{EventRateLimitEdge}}).
 
+A <dfn>rate limit timer</dfn> is a [=struct=] with one [=struct/item=], a <dfn for="rate limit timer">global</dfn>
+(a global object). Two timers are never the same, even if their globals are.
+
 <div algorithm>
-    To <dfn>get the rate limit</dfn> from a boolean or an {{AddEventListenerOptions}} |options|:
+    To <dfn lt="get the rate limit|getting the rate limit">get the rate limit</dfn> from a boolean or an
+    {{AddEventListenerOptions}} |options|, for an {{EventTarget}} |eventTarget|:
 
     1. If |options| is a boolean, then return null.
 
@@ -215,6 +221,10 @@ A <dfn export>rate limit</dfn> is a [=struct=] whose [=struct/items=] are:
 
     1. If |options|["{{AddEventListenerOptions/passive}}"] [=map/exists=] and is false, then
         [=exception/throw=] a {{TypeError}}.
+
+    1. If |eventTarget|'s [=relevant global object=] is neither a {{Window}} object nor a
+        {{WorkerGlobalScope}} object, then [=exception/throw=] a "{{NotSupportedError}}"
+        {{DOMException}}.
 
     1. Let |kind| be "<code>debounce</code>" and |edge| be "{{EventRateLimitEdge/trailing}}" if
         |options|["{{AddEventListenerOptions/debounce}}"] [=map/exists=]; otherwise let |kind| be
@@ -235,7 +245,8 @@ A <dfn export>rate limit</dfn> is a [=struct=] whose [=struct/items=] are:
     The <code>addEventListener(<var ignore>type</var>, <var ignore>callback</var>, |options|)</code> method steps gain two steps before
     the last:
 
-    1. <ins>Let |rateLimit| be the result of [=getting the rate limit=] from |options|.</ins>
+    1. <ins>Let |rateLimit| be the result of [=getting the rate limit=] from |options| for
+        [=this=].</ins>
 
     1. <ins>If |rateLimit| is not null, then set <var ignore>passive</var> to true.</ins>
 
@@ -245,6 +256,9 @@ A <dfn export>rate limit</dfn> is a [=struct=] whose [=struct/items=] are:
 A listener with a rate limit is always [=event listener/passive=], so
 {{Event/preventDefault()}} does nothing in it, even in a call that isn't delayed. See
 [[#prevent-default]].
+
+Note: Worklets have event targets, such as an audio worklet's <code>port</code>, but no timers. A limit
+throws there instead of being ignored.
 
 Note: As today, adding the same callback again for the same type and phase does nothing. That
 is so even if the second call has another limit, or only one of the two has a limit. The first listener stays as it is. To
@@ -281,8 +295,12 @@ So an event that never reaches the listener, because an earlier one stopped it, 
 
     1. Let |limit| be |listener|'s [=event listener/rate limit=].
 
-    1. Let |first| be true if |listener|'s [=event listener/rate limit timer=] is null, and false
-        otherwise.
+    1. Let |timer| be |listener|'s [=event listener/rate limit timer=].
+
+    1. Let |first| be true if |timer| is null, or |timer|'s [=rate limit timer/global=] is not
+        |global|; otherwise false.
+
+    1. If |first| is true, then set |listener|'s [=event listener/waiting call=] to null.
 
     1. If |first| is true or |limit|'s [=rate limit/kind=] is "<code>debounce</code>", then [=start the
         timer=] of |listener| with |global|.
@@ -300,12 +318,15 @@ So an event that never reaches the listener, because an earlier one stopped it, 
 
 A new [=event listener/waiting call=] replaces the one before it, so only the latest event is kept.
 
+Note: A timer's global is another one than the event's when a node has moved to another document since the
+timer started. The old document may be gone, and its timers with it, so the listener starts fresh.
+
 <h3 id=when-the-time-is-up>When the time is up</h3>
 
 <div algorithm>
     To <dfn>start the timer</dfn> of an [=event listener=] |listener| with a global object |global|:
 
-    1. Let |timer| be a new unique value.
+    1. Let |timer| be a new [=rate limit timer=] whose [=rate limit timer/global=] is |global|.
 
     1. Set |listener|'s [=event listener/rate limit timer=] to |timer|.
 
@@ -317,7 +338,8 @@ A new [=event listener/waiting call=] replaces the one before it, so only the la
 </div>
 
 <div algorithm>
-    To <dfn>end the wait</dfn> of an [=event listener=] |listener| with a unique value |timer|:
+    To <dfn>end the wait</dfn> of an [=event listener=] |listener| with a
+    [=rate limit timer=] |timer|:
 
     1. If |listener|'s [=event listener/rate limit timer=] is not |timer|, then return.
 
@@ -330,18 +352,26 @@ A new [=event listener/waiting call=] replaces the one before it, so only the la
     1. Set |listener|'s [=event listener/waiting call=] to null.
 
     1. If |listener|'s [=event listener/rate limit=]'s [=rate limit/kind=] is "<code>throttle</code>",
-        then [=start the timer=] of |listener| with the [=relevant global object=] of |call|'s
+        then [=start the timer=] of |listener| with the [=target global=] of |call|'s
         [=delayed call/state=]'s [=dispatch state/currentTarget=].
 
     1. [=Run a delayed call=] |call| of |listener|.
+</div>
+
+<div algorithm>
+    The <dfn>target global</dfn> of an {{EventTarget}} |target| is |target|'s [=node document=]'s [=relevant
+    global object=] if |target| is a [=node=]; otherwise |target|'s [=relevant global object=]. This is the
+    global that [=inner invoke=] uses.
 </div>
 
 While a listener has a [=event listener/rate limit timer=] that will end with a
 [=event listener/waiting call=], the user agent must keep the listener and its target alive, even if
 no script can reach them.
 
-Note: The wait is a minimum, as it is for <code>setTimeout()</code>. The user agent can run the listener
-later, for example because the page is busy or in the background.
+Note: The wait is a minimum, as it is for <code>setTimeout()</code>. The user agent can end it later, for
+example because the page is busy or in the background. Events that come before then are still part of the
+same burst or period. For a button that ignores double clicks, that is what the page wants: if the
+first click keeps the page busy for a second, a second click made meanwhile is ignored too.
 
 <h3 id=delayed-calls>Delayed calls</h3>
 
@@ -380,26 +410,26 @@ A <dfn>dispatch state</dfn> is a [=struct=] that holds what an event says only w
 
     1. Let |currentTarget| be |call|'s [=delayed call/state=]'s [=dispatch state/currentTarget=].
 
-    1. Let |targetGlobal| be |currentTarget|'s [=node document=]'s [=relevant global object=] if
-        |currentTarget| is a [=node=]; otherwise |currentTarget|'s [=relevant global object=].
+    1. Let |targetGlobal| be the [=target global=] of |currentTarget|.
 
     1. Let |listenerGlobal| be |listener|'s [=event listener/callback=]'s [=associated realm=]'s
         [=realm/global object=].
 
     1. If |targetGlobal| or |listenerGlobal| is a {{Window}} object whose [=associated Document=] is
-        not [=fully active=], then return.
+        not [=fully active=], then return. The call is lost, and the listener stays, even with
+        [=event listener/once=].
 
     1. If |listener|'s [=event listener/once=] is true, then [=remove an event listener=] given
         |currentTarget| and |listener|.
 
     1. Let |oldState| be the result of [=copying the dispatch state=] of |event|.
 
-    1. Let |oldDispatchFlag|, |oldStopFlag|, and |oldStopImmediateFlag| be whether |event|'s
-        [=dispatch flag=], [=stop propagation flag=], and [=stop immediate propagation flag=] are set.
+    1. Let |oldStopFlag| and |oldStopImmediateFlag| be whether |event|'s [=stop propagation flag=] and
+        [=stop immediate propagation flag=] are set.
 
     1. [=Use the dispatch state=] |call|'s [=delayed call/state=] for |event|.
 
-    1. Set |event|'s [=dispatch flag=] and [=in passive listener flag=], and unset its [=stop propagation
+    1. Set |event|'s [=Event/in delayed call flag=] and [=in passive listener flag=], and unset its [=stop propagation
         flag=] and [=stop immediate propagation flag=].
 
     1. Let |currentEvent| be undefined.
@@ -420,11 +450,21 @@ A <dfn>dispatch state</dfn> is a [=struct=] that holds what an event says only w
     1. If |listenerGlobal| is a {{Window}} object, then set |listenerGlobal|'s [=Window/current event=]
         to |currentEvent|.
 
-    1. Unset |event|'s [=in passive listener flag=], and [=use the dispatch state=] |oldState| for |event|.
+    1. Unset |event|'s [=Event/in delayed call flag=] and [=in passive listener flag=], and [=use the dispatch
+        state=] |oldState| for |event|.
 
-    1. Set or unset |event|'s [=dispatch flag=], [=stop propagation flag=], and [=stop immediate
-        propagation flag=] to match |oldDispatchFlag|, |oldStopFlag|, and |oldStopImmediateFlag|.
+    1. Set or unset |event|'s [=stop propagation flag=] and [=stop immediate propagation flag=] to match
+        |oldStopFlag| and |oldStopImmediateFlag|.
 </div>
+
+Each {{Event}} has an associated <dfn for=Event>in delayed call flag</dfn>, initially unset. While it is
+set, <code>dispatchEvent()</code> throws an "{{InvalidStateError}}" {{DOMException}} for the event, and
+<code>initEvent()</code>, <code>initCustomEvent()</code>, and the other methods like them do nothing, as when
+the event's [=dispatch flag=] is set.
+
+Note: The [=dispatch flag=] itself stays unset. Other standards use it to tell whether the event can still
+be acted on. For example, <code>intercept()</code> on a <code>NavigateEvent</code> throws in a delayed call,
+because the navigation has gone ahead.
 
 So in a delayed call, {{Event/target}}, {{Event/currentTarget}}, {{Event/eventPhase}}, and
 {{Event/composedPath()}} give what they gave when the event reached the listener.
@@ -487,9 +527,9 @@ A page that debounces saving has to save when it is hidden, too, or the last edi
     </xmp>
 </div>
 
-For the same reason, a limit makes no sense on events such as <code>pagehide</code> and
+For the same reason, a delayed call makes no sense for events such as <code>pagehide</code> and
 <code>beforeunload</code>, or on a service worker's <code>fetch</code>, where the page or worker has to
-answer before the event ends.
+answer before the event ends. Only a call at the leading edge comes in time.
 
 
 <h2 id=using>Using the options well</h2>
@@ -521,7 +561,7 @@ each field matters, either read the whole form, or give each field a listener.
     form.addEventListener("input", (event) => validate(event.target), { debounce: 300 });
 
     // Safe: each field has a listener, and so a limit, of its own.
-    for (const field of form.elements) {
+    for (const field of form.querySelectorAll("input, select, textarea")) {
       field.addEventListener("input", (event) => validate(event.target), { debounce: 300 });
     }
     </xmp>
@@ -558,7 +598,7 @@ announcing only the last one is easier to follow. Ignoring repeated clicks helps
 They can also get in the way:
 
 * People type at very different speeds. With a short wait, someone who types slowly, or with a
-    switch or by voice, gets a result for every letter. Results that move focus or replace what the user
+    switch or by voice, gets a result for every letter or word. Results that move focus or replace what the user
     is reading are worse then. Pages shouldn't do either while the user types, whatever the wait.
 * A long wait can look as if nothing happened. A page can show at once that it is working, with a second
     listener that has no limit.
@@ -572,10 +612,10 @@ They can also get in the way:
     reached it. {{Event/composedPath()}} still leaves out closed shadow trees, and what the event
     says is put back after the call.
 * **Timing.** The moment a listener runs is no more precise than that of a <code>setTimeout()</code>
-    callback, and user agents limit both the same way in background pages.
+    callback, and user agents can slow both down in background pages.
 * **User activation.** A delayed call doesn't extend the time in which a page may do what needs a
     click, such as opening a window. If the wait is longer than that, the call comes too late.
-* **Trusted events.** {{Event/isTrusted}} stays as it was. A page can already keep a trusted event and
+* **Trusted events.** Waiting doesn't change {{Event/isTrusted}}. A page can already keep a trusted event and
     use it later.
 
 
@@ -586,9 +626,10 @@ To integrate this specification into the DOM Standard [[!DOM]], make these chang
 1. In <a href="https://dom.spec.whatwg.org/#interface-eventtarget">the <code>EventTarget</code>
     interface</a>, add the members in [[#idl]], the items in [[#reading-options]] to
     <a>event listener</a>, and the new steps to <code>addEventListener()</code>.
-1. Change <a>inner invoke</a> as [[#when-an-event-comes]] says, and <a>remove an event listener</a> as
+1. Change [=inner invoke=] as [[#when-an-event-comes]] says, and <a>remove an event listener</a> as
     [[#removing]] says.
-1. Add the algorithms of [[#running]].
+1. Add the algorithms of [[#running]], and the check of the [=Event/in delayed call flag=] in
+    [[#delayed-calls]]. Legacy <code>init&hellip;Event()</code> methods in other standards need it too.
 
 
 <h2 id=later class=no-num>For later</h2>

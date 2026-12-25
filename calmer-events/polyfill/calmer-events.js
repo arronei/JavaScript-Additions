@@ -14,6 +14,7 @@
 
   const proto = EventTarget.prototype;
   const { addEventListener, removeEventListener, dispatchEvent } = proto;
+  const isAborted = Object.getOwnPropertyDescriptor(AbortSignal.prototype, 'aborted').get;
   const { setTimeout, clearTimeout, reportError } = globalThis;
   const LONGEST_TIMEOUT = 2 ** 31 - 1; // setTimeout() takes anything longer as 0.
 
@@ -21,6 +22,8 @@
   const limited = new WeakMap();
   // The events whose delayed call is running. For them, the dispatch flag is set.
   const running = new Set();
+  // While window.event stands in for a delayed call's event: the browser's own accessor, and the one in its place.
+  let standIn = null;
 
   // #idl: what Web IDL does to convert the options.
 
@@ -61,7 +64,8 @@
     if (passive !== undefined) options.passive = !!passive;
     const signal = value.signal;
     if (signal !== undefined) {
-      if (!(signal instanceof AbortSignal)) fail("member signal is not of type 'AbortSignal'.");
+      // Not instanceof, because the signal can come from another frame.
+      try { isAborted.call(signal); } catch { fail("member signal is not of type 'AbortSignal'."); }
       options.signal = signal;
     }
     const throttle = value.throttle;
@@ -80,8 +84,15 @@
     return { kind: debounce ? 'debounce' : 'throttle', wait, edge: edge ?? (debounce ? 'trailing' : 'both') };
   }
 
-  const find = (target, type, callback, capture) => limited.get(target)?.find((listener) =>
-    listener.type === type && listener.callback === callback && listener.capture === capture);
+  // The browser has already removed the wrapper of a listener whose signal is aborted.
+  function find(target, type, callback, capture) {
+    const listener = limited.get(target)?.find((listener) =>
+      listener.type === type && listener.callback === callback && listener.capture === capture);
+    if (!listener || !hasAborted(listener)) return listener;
+    remove(listener);
+    return undefined;
+  }
+  const hasAborted = ({ signal }) => !!signal && isAborted.call(signal);
 
   proto.addEventListener = {
     addEventListener(type, callback, options = undefined) {
@@ -97,9 +108,9 @@
       if (callback != null && find(target, type, callback, converted.capture)) return undefined;
       if (!limit) return addEventListener.call(target, type, callback, converted);
       const { capture, once, signal } = converted;
-      if (callback == null || signal?.aborted) return undefined;
+      if (callback == null || hasAborted({ signal })) return undefined;
 
-      const listener = { target, type, callback, capture, once, limit, timer: null, waiting: null };
+      const listener = { target, type, callback, capture, once, signal, limit, timer: null, waiting: null };
       listener.wrapper = function (event) {
         if (!limitEvent(listener, event)) return undefined;
         if (once) remove(listener);
@@ -107,8 +118,7 @@
       };
       if (!limited.has(target)) limited.set(target, []);
       limited.get(target).push(listener);
-      addEventListener.call(target, type, listener.wrapper, { capture, passive: true });
-      if (signal) addEventListener.call(signal, 'abort', () => remove(listener), { once: true });
+      addEventListener.call(target, type, listener.wrapper, signal ? { capture, passive: true, signal } : { capture, passive: true });
       return undefined;
     },
   }.addEventListener;
@@ -134,7 +144,13 @@
       if (running.has(event)) {
         throw new DOMException("Failed to execute 'dispatchEvent' on 'EventTarget': The event is already being dispatched.", 'InvalidStateError');
       }
-      return dispatchEvent.apply(this ?? globalThis, arguments);
+      const outer = standIn;
+      if (outer) Object.defineProperty(window, 'event', outer.native);
+      try {
+        return dispatchEvent.apply(this ?? globalThis, arguments);
+      } finally {
+        if (outer) Object.defineProperty(window, 'event', outer.replacement);
+      }
     },
   }.dispatchEvent;
 
@@ -158,16 +174,19 @@
   // #when-an-event-comes. Returns whether to call the callback now.
   function limitEvent(listener, event) {
     const { kind, edge } = listener.limit;
-    const first = listener.timer === null;
+    // A node can have moved to another document since the timer started, and then the listener starts fresh.
+    const first = listener.timer === null || listener.timerDocument !== listener.target.ownerDocument;
+    if (first) listener.waiting = null;
     if (first || kind === 'debounce') startTimer(listener);
     if (first && edge !== 'trailing') return true;
-    if (edge !== 'leading') listener.waiting = { event, state: copyState(event) };
+    if (edge !== 'leading') listener.waiting = { event, inShadowTree: isInShadowTree(event.currentTarget), ...copyState(event) };
     return false;
   }
 
   // #when-the-time-is-up
   function startTimer(listener) {
     clearTimeout(listener.timer);
+    listener.timerDocument = listener.target.ownerDocument;
     listener.timer = setTimeout(endWait, Math.min(listener.limit.wait, LONGEST_TIMEOUT), listener);
   }
 
@@ -175,12 +194,18 @@
     listener.timer = null;
     const call = listener.waiting;
     if (!call) return;
+    if (hasAborted(listener)) {
+      remove(listener);
+      return;
+    }
     listener.waiting = null;
     if (listener.limit.kind === 'throttle') startTimer(listener);
     runDelayedCall(listener, call);
   }
 
   // #delayed-calls. Properties of the event object itself stand in for its state while the delayed call runs.
+
+  const isInShadowTree = (target) => !!globalThis.ShadowRoot && target instanceof Node && target.getRootNode() instanceof ShadowRoot;
 
   function copyState(event) {
     const path = event.composedPath();
@@ -198,7 +223,7 @@
     return { state, path };
   }
 
-  function runDelayedCall(listener, { event, state: { state, path } }) {
+  function runDelayedCall(listener, { event, inShadowTree, state, path }) {
     const { target, callback } = listener;
     if (listener.once) remove(listener);
     let stopped = false;
@@ -211,6 +236,10 @@
       stopImmediatePropagation: { value: stop },
       cancelBubble: { get: () => stopped, set(value) { if (value) stop(); } },
     };
+    for (const name of ['initEvent', 'initCustomEvent', 'initUIEvent', 'initMouseEvent', 'initKeyboardEvent',
+      'initCompositionEvent', 'initTextEvent', 'initMessageEvent', 'initStorageEvent']) {
+      if (name in event) stand[name] = { value() {} };
+    }
     for (const [name, value] of Object.entries(state)) stand[name] = { value };
     const before = new Map();
     for (const name of Object.keys(stand)) {
@@ -218,9 +247,11 @@
       Object.defineProperty(event, name, { ...stand[name], configurable: true });
     }
     // window.event is the event, except in a shadow tree. Its own accessor is put back after.
-    const windowEvent = globalThis.window === globalThis && !(target instanceof Node && target.getRootNode() instanceof ShadowRoot) &&
-      Object.getOwnPropertyDescriptor(window, 'event');
-    if (windowEvent?.get) Object.defineProperty(window, 'event', { ...windowEvent, get: () => event });
+    const native = globalThis.window === globalThis && !inShadowTree && Object.getOwnPropertyDescriptor(window, 'event');
+    if (native?.get) {
+      standIn = { native, replacement: { ...native, get: () => event } };
+      Object.defineProperty(window, 'event', standIn.replacement);
+    }
     running.add(event);
     try {
       callCallback(callback, target, event);
@@ -228,7 +259,8 @@
       reportError(error);
     } finally {
       running.delete(event);
-      if (windowEvent?.get) Object.defineProperty(window, 'event', windowEvent);
+      if (native?.get) Object.defineProperty(window, 'event', native);
+      standIn = null;
       for (const [name, descriptor] of before) {
         delete event[name];
         if (descriptor) Object.defineProperty(event, name, descriptor);

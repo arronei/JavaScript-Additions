@@ -1490,7 +1490,7 @@ Possible extra rowspan handling
 </style>
   <meta content="Bikeshed version b7db7e507, updated Mon Dec 21 19:47:47 2026 -0800" name="generator">
   <link href="https://arronei.github.io/JavaScript-Additions/calmer-events/spec/" rel="canonical">
-  <meta content="8419f6e929396bb544551a3ccf5253b5febf4718" name="revision">
+  <meta content="bfd202538ebe838c69af4928a4265b2fff10f1d4" name="revision">
   <meta content="dark light" name="color-scheme">
 <style>/* Boilerplate: style-autolinks */
 .css.css, .property.property, .descriptor.descriptor {
@@ -2318,7 +2318,8 @@ button.addEventListener("click", save, { debounce: { wait: 500, edge: "leading" 
    <p>A wrapper calls the page’s function after the event is over, and by then the <code class="idl"><a data-link-type="idl" href="https://dom.spec.whatwg.org/#event" id="ref-for-event">Event</a></code> object has changed.
 Its <code class="idl"><a data-link-type="idl" href="https://dom.spec.whatwg.org/#dom-event-currenttarget" id="ref-for-dom-event-currenttarget">currentTarget</a></code> is null, and its <code class="idl"><a data-link-type="idl" href="https://dom.spec.whatwg.org/#dom-event-composedpath" id="ref-for-dom-event-composedpath">composedPath()</a></code> is empty. In a shadow tree, its
 <code class="idl"><a data-link-type="idl" href="https://dom.spec.whatwg.org/#dom-event-target" id="ref-for-dom-event-target">target</a></code> is the shadow host instead of the element inside, or null.
-<code class="idl"><a data-link-type="idl" href="https://dom.spec.whatwg.org/#dom-event-preventdefault" id="ref-for-dom-event-preventdefault">preventDefault()</a></code> does nothing, but <code class="idl"><a data-link-type="idl" href="https://dom.spec.whatwg.org/#dom-event-defaultprevented" id="ref-for-dom-event-defaultprevented">defaultPrevented</a></code> then says true.</p>
+<code class="idl"><a data-link-type="idl" href="https://dom.spec.whatwg.org/#dom-event-preventdefault" id="ref-for-dom-event-preventdefault">preventDefault()</a></code> is too late to do anything, but if the event is cancelable,
+<code class="idl"><a data-link-type="idl" href="https://dom.spec.whatwg.org/#dom-event-defaultprevented" id="ref-for-dom-event-defaultprevented">defaultPrevented</a></code> then says true.</p>
    <p>A wrapper is also a new function, so <code>removeEventListener()</code> doesn’t recognize the
 original, and a call that is waiting still comes after the listener is removed.</p>
    <p>With these options, a delayed call sees the event as it was at the listener, and removing the listener
@@ -2359,7 +2360,7 @@ partial dictionary <a class="idl-code" data-link-type="dictionary" href="https:/
     <dt data-md><dfn class="dfn-paneled idl-code" data-dfn-for="AddEventListenerOptions" data-dfn-type="dict-member" data-export id="dom-addeventlisteneroptions-debounce"><code>debounce</code></dfn>, <span> of type <code class="idl-code">([EnforceRange] unsigned long long or EventRateLimitOptions)</code></span>
     <dd data-md>
      <p>Run the listener once for each burst of events. A burst is over when no event has reached the
-listener for this long.</p>
+listener for this long. (On a busy page, it can be longer: see <a href="#when-the-time-is-up">§ 3.2 When the time is up</a>.)</p>
     <dt data-md><dfn class="dfn-paneled idl-code" data-dfn-for="AddEventListenerOptions" data-dfn-type="dict-member" data-export id="dom-addeventlisteneroptions-throttle"><code>throttle</code></dfn>, <span> of type <code class="idl-code">([EnforceRange] unsigned long long or EventRateLimitOptions)</code></span>
     <dd data-md>
      <p>Run the listener at most once in each period of this length.</p>
@@ -2419,7 +2420,7 @@ listener for this long.</p>
    </div>
    <p class="note" role="note"><span class="marker">Note:</span> Values that can’t be a wait, such as a negative number, <code>NaN</code>, or
 <code>Infinity</code>, throw a <code class="idl"><a data-link-type="idl" href="https://webidl.spec.whatwg.org/#exceptiondef-typeerror" id="ref-for-exceptiondef-typeerror">TypeError</a></code> when Web IDL converts them, as they do for
-<code>AbortSignal.timeout()</code>. So does null. <code>true</code> converts to 1, and doesn’t mean a
+<code>AbortSignal.timeout()</code>. Here, null throws too. <code>true</code> converts to 1, and doesn’t mean a
 default wait.</p>
    <h3 class="heading settled" data-level="2.2" id="reading-options"><span class="secno">2.2. </span><span class="content">Reading the options</span><a class="self-link" href="#reading-options"></a></h3>
    <p>An <a data-link-type="dfn" href="https://dom.spec.whatwg.org/#concept-event-listener" id="ref-for-concept-event-listener">event listener</a> also has:</p>
@@ -2427,7 +2428,7 @@ default wait.</p>
     <li data-md>
      <p>a <dfn class="dfn-paneled" data-dfn-for="event listener" data-dfn-type="dfn" data-noexport id="event-listener-rate-limit">rate limit</dfn> (null or a <a data-link-type="dfn" href="#rate-limit" id="ref-for-rate-limit">rate limit</a>), initially null;</p>
     <li data-md>
-     <p>a <dfn class="dfn-paneled" data-dfn-for="event listener" data-dfn-type="dfn" data-noexport id="event-listener-rate-limit-timer">rate limit timer</dfn> (null or a unique value), initially null; and</p>
+     <p>a <dfn class="dfn-paneled" data-dfn-for="event listener" data-dfn-type="dfn" data-noexport id="event-listener-rate-limit-timer">rate limit timer</dfn> (null or a <a data-link-type="dfn" href="#rate-limit-timer" id="ref-for-rate-limit-timer">rate limit timer</a>), initially null; and</p>
     <li data-md>
      <p>a <dfn class="dfn-paneled" data-dfn-for="event listener" data-dfn-type="dfn" data-noexport id="event-listener-waiting-call">waiting call</dfn> (null or a <a data-link-type="dfn" href="#delayed-call" id="ref-for-delayed-call">delayed call</a>), initially null.</p>
    </ul>
@@ -2440,9 +2441,12 @@ default wait.</p>
     <li data-md>
      <p>an <dfn class="dfn-paneled" data-dfn-for="rate limit" data-dfn-type="dfn" data-noexport id="rate-limit-edge">edge</dfn> (an <code class="idl"><a data-link-type="idl" href="#enumdef-eventratelimitedge" id="ref-for-enumdef-eventratelimitedge②">EventRateLimitEdge</a></code>).</p>
    </ul>
+   <p>A <dfn class="dfn-paneled" data-dfn-type="dfn" data-noexport id="rate-limit-timer">rate limit timer</dfn> is a <a data-link-type="dfn" href="https://infra.spec.whatwg.org/#struct" id="ref-for-struct①">struct</a> with one <a data-link-type="dfn" href="https://infra.spec.whatwg.org/#struct-item" id="ref-for-struct-item①">item</a>, a <dfn class="dfn-paneled" data-dfn-for="rate limit timer" data-dfn-type="dfn" data-noexport id="rate-limit-timer-global">global</dfn>
+(a global object). Two timers are never the same, even if their globals are.</p>
    <div class="algorithm" data-algorithm="get the rate limit">
     
-    To <dfn class="dfn-paneled" data-dfn-type="dfn" data-noexport id="get-the-rate-limit">get the rate limit</dfn> from a boolean or an <code class="idl"><a data-link-type="idl" href="https://dom.spec.whatwg.org/#dictdef-addeventlisteneroptions" id="ref-for-dictdef-addeventlisteneroptions①">AddEventListenerOptions</a></code> <var>options</var>:
+    To <dfn class="dfn-paneled" data-dfn-type="dfn" data-lt="get the rate limit|getting the rate limit" data-noexport id="get-the-rate-limit">get the rate limit</dfn> from a boolean or an
+    <code class="idl"><a data-link-type="idl" href="https://dom.spec.whatwg.org/#dictdef-addeventlisteneroptions" id="ref-for-dictdef-addeventlisteneroptions①">AddEventListenerOptions</a></code> <var>options</var>, for an <code class="idl"><a data-link-type="idl" href="https://dom.spec.whatwg.org/#eventtarget" id="ref-for-eventtarget">EventTarget</a></code> <var>eventTarget</var>:
 
 
     <ol>
@@ -2456,6 +2460,10 @@ default wait.</p>
      <li data-md>
       <p>If <var>options</var>["<code class="idl"><a data-link-type="idl" href="https://dom.spec.whatwg.org/#dom-addeventlisteneroptions-passive" id="ref-for-dom-addeventlisteneroptions-passive">passive</a></code>"] <a data-link-type="dfn" href="https://infra.spec.whatwg.org/#map-exists" id="ref-for-map-exists②">exists</a> and is false, then
 <a data-link-type="dfn" href="https://webidl.spec.whatwg.org/#dfn-throw" id="ref-for-dfn-throw①">throw</a> a <code class="idl"><a data-link-type="idl" href="https://webidl.spec.whatwg.org/#exceptiondef-typeerror" id="ref-for-exceptiondef-typeerror②">TypeError</a></code>.</p>
+     <li data-md>
+      <p>If <var>eventTarget</var>’s <a data-link-type="dfn" href="https://html.spec.whatwg.org/multipage/webappapis.html#concept-relevant-global" id="ref-for-concept-relevant-global">relevant global object</a> is neither a <code class="idl"><a data-link-type="idl" href="https://html.spec.whatwg.org/multipage/nav-history-apis.html#window" id="ref-for-window">Window</a></code> object nor a
+<code class="idl"><a data-link-type="idl" href="https://html.spec.whatwg.org/multipage/workers.html#workerglobalscope" id="ref-for-workerglobalscope">WorkerGlobalScope</a></code> object, then <a data-link-type="dfn" href="https://webidl.spec.whatwg.org/#dfn-throw" id="ref-for-dfn-throw②">throw</a> a "<code class="idl"><a data-link-type="idl" href="https://webidl.spec.whatwg.org/#notsupportederror" id="ref-for-notsupportederror">NotSupportedError</a></code>"
+<code class="idl"><a data-link-type="idl" href="https://webidl.spec.whatwg.org/#idl-DOMException" id="ref-for-idl-DOMException">DOMException</a></code>.</p>
      <li data-md>
       <p>Let <var>kind</var> be "<code>debounce</code>" and <var>edge</var> be "<code class="idl"><a data-link-type="idl" href="#dom-eventratelimitedge-trailing" id="ref-for-dom-eventratelimitedge-trailing①">trailing</a></code>" if
 <var>options</var>["<code class="idl"><a data-link-type="idl" href="#dom-addeventlisteneroptions-debounce" id="ref-for-dom-addeventlisteneroptions-debounce④">debounce</a></code>"] <a data-link-type="dfn" href="https://infra.spec.whatwg.org/#map-exists" id="ref-for-map-exists③">exists</a>; otherwise let <var>kind</var> be
@@ -2480,7 +2488,8 @@ default wait.</p>
 
     <ol>
      <li data-md>
-      <ins>Let <var>rateLimit</var> be the result of <a data-link-type="dfn" href="#get-the-rate-limit" id="ref-for-get-the-rate-limit">getting the rate limit</a> from <var>options</var>.</ins>
+      <ins>Let <var>rateLimit</var> be the result of <a data-link-type="dfn" href="#get-the-rate-limit" id="ref-for-get-the-rate-limit">getting the rate limit</a> from <var>options</var> for
+<a data-link-type="dfn" href="https://webidl.spec.whatwg.org/#this" id="ref-for-this">this</a>.</ins>
      <li data-md>
       <ins>If <var>rateLimit</var> is not null, then set <var>passive</var> to true.</ins>
     </ol>
@@ -2493,6 +2502,8 @@ default wait.</p>
    <p>A listener with a rate limit is always <a data-link-type="dfn" href="https://dom.spec.whatwg.org/#event-listener-passive" id="ref-for-event-listener-passive">passive</a>, so
 <code class="idl"><a data-link-type="idl" href="https://dom.spec.whatwg.org/#dom-event-preventdefault" id="ref-for-dom-event-preventdefault①">preventDefault()</a></code> does nothing in it, even in a call that isn’t delayed. See
 <a href="#prevent-default">§ 4.1 Preventing the default action</a>.</p>
+   <p class="note" role="note"><span class="marker">Note:</span> Worklets have event targets, such as an audio worklet’s <code>port</code>, but no timers. A limit
+throws there instead of being ignored.</p>
    <p class="note" role="note"><span class="marker">Note:</span> As today, adding the same callback again for the same type and phase does nothing. That
 is so even if the second call has another limit, or only one of the two has a limit. The first listener stays as it is. To
 change a limit, remove the listener and add it again.</p>
@@ -2536,8 +2547,12 @@ given <var>event</var>’s <code class="idl"><a data-link-type="idl" href="https
      <li data-md>
       <p>Let <var>limit</var> be <var>listener</var>’s <a data-link-type="dfn" href="#event-listener-rate-limit" id="ref-for-event-listener-rate-limit③">rate limit</a>.</p>
      <li data-md>
-      <p>Let <var>first</var> be true if <var>listener</var>’s <a data-link-type="dfn" href="#event-listener-rate-limit-timer" id="ref-for-event-listener-rate-limit-timer">rate limit timer</a> is null, and false
-otherwise.</p>
+      <p>Let <var>timer</var> be <var>listener</var>’s <a data-link-type="dfn" href="#event-listener-rate-limit-timer" id="ref-for-event-listener-rate-limit-timer">rate limit timer</a>.</p>
+     <li data-md>
+      <p>Let <var>first</var> be true if <var>timer</var> is null, or <var>timer</var>’s <a data-link-type="dfn" href="#rate-limit-timer-global" id="ref-for-rate-limit-timer-global">global</a> is not
+<var>global</var>; otherwise false.</p>
+     <li data-md>
+      <p>If <var>first</var> is true, then set <var>listener</var>’s <a data-link-type="dfn" href="#event-listener-waiting-call" id="ref-for-event-listener-waiting-call">waiting call</a> to null.</p>
      <li data-md>
       <p>If <var>first</var> is true or <var>limit</var>’s <a data-link-type="dfn" href="#rate-limit-kind" id="ref-for-rate-limit-kind②">kind</a> is "<code>debounce</code>", then <a data-link-type="dfn" href="#start-the-timer" id="ref-for-start-the-timer">start the timer</a> of <var>listener</var> with <var>global</var>.</p>
      <li data-md>
@@ -2545,14 +2560,16 @@ otherwise.</p>
 return true.</p>
      <li data-md>
       <p>If <var>limit</var>’s <a data-link-type="dfn" href="#rate-limit-edge" id="ref-for-rate-limit-edge③">edge</a> is not "<code class="idl"><a data-link-type="idl" href="#dom-eventratelimitedge-leading" id="ref-for-dom-eventratelimitedge-leading①">leading</a></code>", then set <var>listener</var>’s
-<a data-link-type="dfn" href="#event-listener-waiting-call" id="ref-for-event-listener-waiting-call">waiting call</a> to a new <a data-link-type="dfn" href="#delayed-call" id="ref-for-delayed-call①">delayed call</a> whose <a data-link-type="dfn" href="#delayed-call-event" id="ref-for-delayed-call-event">event</a> is
+<a data-link-type="dfn" href="#event-listener-waiting-call" id="ref-for-event-listener-waiting-call①">waiting call</a> to a new <a data-link-type="dfn" href="#delayed-call" id="ref-for-delayed-call①">delayed call</a> whose <a data-link-type="dfn" href="#delayed-call-event" id="ref-for-delayed-call-event">event</a> is
 <var>event</var>, <a data-link-type="dfn" href="#delayed-call-state" id="ref-for-delayed-call-state">state</a> is the result of <a data-link-type="dfn" href="#copy-the-dispatch-state" id="ref-for-copy-the-dispatch-state">copying the dispatch state</a> of <var>event</var>, and
 <a data-link-type="dfn" href="#delayed-call-in-shadow-tree" id="ref-for-delayed-call-in-shadow-tree">in shadow tree</a> is <var>inShadowTree</var>.</p>
      <li data-md>
       <p>Return false.</p>
     </ol>
    </div>
-   <p>A new <a data-link-type="dfn" href="#event-listener-waiting-call" id="ref-for-event-listener-waiting-call①">waiting call</a> replaces the one before it, so only the latest event is kept.</p>
+   <p>A new <a data-link-type="dfn" href="#event-listener-waiting-call" id="ref-for-event-listener-waiting-call②">waiting call</a> replaces the one before it, so only the latest event is kept.</p>
+   <p class="note" role="note"><span class="marker">Note:</span> A timer’s global is another one than the event’s when a node has moved to another document since the
+timer started. The old document may be gone, and its timers with it, so the listener starts fresh.</p>
    <h3 class="heading settled" data-level="3.2" id="when-the-time-is-up"><span class="secno">3.2. </span><span class="content">When the time is up</span><a class="self-link" href="#when-the-time-is-up"></a></h3>
    <div class="algorithm" data-algorithm="start the timer">
     
@@ -2561,7 +2578,7 @@ return true.</p>
 
     <ol>
      <li data-md>
-      <p>Let <var>timer</var> be a new unique value.</p>
+      <p>Let <var>timer</var> be a new <a data-link-type="dfn" href="#rate-limit-timer" id="ref-for-rate-limit-timer①">rate limit timer</a> whose <a data-link-type="dfn" href="#rate-limit-timer-global" id="ref-for-rate-limit-timer-global①">global</a> is <var>global</var>.</p>
      <li data-md>
       <p>Set <var>listener</var>’s <a data-link-type="dfn" href="#event-listener-rate-limit-timer" id="ref-for-event-listener-rate-limit-timer①">rate limit timer</a> to <var>timer</var>.</p>
      <li data-md>
@@ -2576,7 +2593,8 @@ return true.</p>
    </div>
    <div class="algorithm" data-algorithm="end the wait">
     
-    To <dfn class="dfn-paneled" data-dfn-type="dfn" data-noexport id="end-the-wait">end the wait</dfn> of an <a data-link-type="dfn" href="https://dom.spec.whatwg.org/#concept-event-listener" id="ref-for-concept-event-listener④">event listener</a> <var>listener</var> with a unique value <var>timer</var>:
+    To <dfn class="dfn-paneled" data-dfn-type="dfn" data-noexport id="end-the-wait">end the wait</dfn> of an <a data-link-type="dfn" href="https://dom.spec.whatwg.org/#concept-event-listener" id="ref-for-concept-event-listener④">event listener</a> <var>listener</var> with a
+    <a data-link-type="dfn" href="#rate-limit-timer" id="ref-for-rate-limit-timer②">rate limit timer</a> <var>timer</var>:
 
 
     <ol>
@@ -2585,26 +2603,32 @@ return true.</p>
      <li data-md>
       <p>Set <var>listener</var>’s <a data-link-type="dfn" href="#event-listener-rate-limit-timer" id="ref-for-event-listener-rate-limit-timer③">rate limit timer</a> to null.</p>
      <li data-md>
-      <p>Let <var>call</var> be <var>listener</var>’s <a data-link-type="dfn" href="#event-listener-waiting-call" id="ref-for-event-listener-waiting-call②">waiting call</a>.</p>
+      <p>Let <var>call</var> be <var>listener</var>’s <a data-link-type="dfn" href="#event-listener-waiting-call" id="ref-for-event-listener-waiting-call③">waiting call</a>.</p>
      <li data-md>
       <p>If <var>call</var> is null, then return.</p>
      <li data-md>
-      <p>Set <var>listener</var>’s <a data-link-type="dfn" href="#event-listener-waiting-call" id="ref-for-event-listener-waiting-call③">waiting call</a> to null.</p>
+      <p>Set <var>listener</var>’s <a data-link-type="dfn" href="#event-listener-waiting-call" id="ref-for-event-listener-waiting-call④">waiting call</a> to null.</p>
      <li data-md>
       <p>If <var>listener</var>’s <a data-link-type="dfn" href="#event-listener-rate-limit" id="ref-for-event-listener-rate-limit⑤">rate limit</a>’s <a data-link-type="dfn" href="#rate-limit-kind" id="ref-for-rate-limit-kind③">kind</a> is "<code>throttle</code>",
-then <a data-link-type="dfn" href="#start-the-timer" id="ref-for-start-the-timer①">start the timer</a> of <var>listener</var> with the <a data-link-type="dfn" href="https://html.spec.whatwg.org/multipage/webappapis.html#concept-relevant-global" id="ref-for-concept-relevant-global">relevant global object</a> of <var>call</var>’s
+then <a data-link-type="dfn" href="#start-the-timer" id="ref-for-start-the-timer①">start the timer</a> of <var>listener</var> with the <a data-link-type="dfn" href="#target-global" id="ref-for-target-global">target global</a> of <var>call</var>’s
 <a data-link-type="dfn" href="#delayed-call-state" id="ref-for-delayed-call-state①">state</a>’s <a data-link-type="dfn" href="#dispatch-state-currenttarget" id="ref-for-dispatch-state-currenttarget">currentTarget</a>.</p>
      <li data-md>
       <p><a data-link-type="dfn" href="#run-a-delayed-call" id="ref-for-run-a-delayed-call">Run a delayed call</a> <var>call</var> of <var>listener</var>.</p>
     </ol>
    </div>
+   <div class="algorithm" data-algorithm="target global">
+    The <dfn class="dfn-paneled" data-dfn-type="dfn" data-noexport id="target-global">target global</dfn> of an <code class="idl"><a data-link-type="idl" href="https://dom.spec.whatwg.org/#eventtarget" id="ref-for-eventtarget①">EventTarget</a></code> <var>target</var> is <var>target</var>’s <a data-link-type="dfn" href="https://dom.spec.whatwg.org/#concept-node-document" id="ref-for-concept-node-document">node document</a>’s <a data-link-type="dfn" href="https://html.spec.whatwg.org/multipage/webappapis.html#concept-relevant-global" id="ref-for-concept-relevant-global①">relevant global object</a> if <var>target</var> is a <a data-link-type="dfn" href="https://dom.spec.whatwg.org/#concept-node" id="ref-for-concept-node">node</a>; otherwise <var>target</var>’s <a data-link-type="dfn" href="https://html.spec.whatwg.org/multipage/webappapis.html#concept-relevant-global" id="ref-for-concept-relevant-global②">relevant global object</a>. This is the
+    global that <a data-link-type="dfn" href="https://dom.spec.whatwg.org/#concept-event-listener-inner-invoke" id="ref-for-concept-event-listener-inner-invoke①">inner invoke</a> uses.
+</div>
    <p>While a listener has a <a data-link-type="dfn" href="#event-listener-rate-limit-timer" id="ref-for-event-listener-rate-limit-timer④">rate limit timer</a> that will end with a
-<a data-link-type="dfn" href="#event-listener-waiting-call" id="ref-for-event-listener-waiting-call④">waiting call</a>, the user agent must keep the listener and its target alive, even if
+<a data-link-type="dfn" href="#event-listener-waiting-call" id="ref-for-event-listener-waiting-call⑤">waiting call</a>, the user agent must keep the listener and its target alive, even if
 no script can reach them.</p>
-   <p class="note" role="note"><span class="marker">Note:</span> The wait is a minimum, as it is for <code>setTimeout()</code>. The user agent can run the listener
-later, for example because the page is busy or in the background.</p>
+   <p class="note" role="note"><span class="marker">Note:</span> The wait is a minimum, as it is for <code>setTimeout()</code>. The user agent can end it later, for
+example because the page is busy or in the background. Events that come before then are still part of the
+same burst or period. For a button that ignores double clicks, that is what the page wants: if the
+first click keeps the page busy for a second, a second click made meanwhile is ignored too.</p>
    <h3 class="heading settled" data-level="3.3" id="delayed-calls"><span class="secno">3.3. </span><span class="content">Delayed calls</span><a class="self-link" href="#delayed-calls"></a></h3>
-   <p>A <dfn class="dfn-paneled" data-dfn-type="dfn" data-noexport id="delayed-call">delayed call</dfn> is a <a data-link-type="dfn" href="https://infra.spec.whatwg.org/#struct" id="ref-for-struct①">struct</a> whose <a data-link-type="dfn" href="https://infra.spec.whatwg.org/#struct-item" id="ref-for-struct-item①">items</a> are:</p>
+   <p>A <dfn class="dfn-paneled" data-dfn-type="dfn" data-noexport id="delayed-call">delayed call</dfn> is a <a data-link-type="dfn" href="https://infra.spec.whatwg.org/#struct" id="ref-for-struct②">struct</a> whose <a data-link-type="dfn" href="https://infra.spec.whatwg.org/#struct-item" id="ref-for-struct-item②">items</a> are:</p>
    <ul>
     <li data-md>
      <p>an <dfn class="dfn-paneled" data-dfn-for="delayed call" data-dfn-type="dfn" data-noexport id="delayed-call-event">event</dfn> (an <code class="idl"><a data-link-type="idl" href="https://dom.spec.whatwg.org/#event" id="ref-for-event②">Event</a></code>);</p>
@@ -2613,8 +2637,8 @@ later, for example because the page is busy or in the background.</p>
     <li data-md>
      <p>an <dfn class="dfn-paneled" data-dfn-for="delayed call" data-dfn-type="dfn" data-noexport id="delayed-call-in-shadow-tree">in shadow tree</dfn> (a boolean).</p>
    </ul>
-   <p>A <dfn class="dfn-paneled" data-dfn-type="dfn" data-noexport id="dispatch-state">dispatch state</dfn> is a <a data-link-type="dfn" href="https://infra.spec.whatwg.org/#struct" id="ref-for-struct②">struct</a> that holds what an event says only while it is dispatched. Its
-<a data-link-type="dfn" href="https://infra.spec.whatwg.org/#struct-item" id="ref-for-struct-item②">items</a> are a <dfn class="dfn-paneled" data-dfn-for="dispatch state" data-dfn-type="dfn" data-noexport id="dispatch-state-type">type</dfn>, <dfn class="dfn-paneled" data-dfn-for="dispatch state" data-dfn-type="dfn" data-noexport id="dispatch-state-target">target</dfn>,
+   <p>A <dfn class="dfn-paneled" data-dfn-type="dfn" data-noexport id="dispatch-state">dispatch state</dfn> is a <a data-link-type="dfn" href="https://infra.spec.whatwg.org/#struct" id="ref-for-struct③">struct</a> that holds what an event says only while it is dispatched. Its
+<a data-link-type="dfn" href="https://infra.spec.whatwg.org/#struct-item" id="ref-for-struct-item③">items</a> are a <dfn class="dfn-paneled" data-dfn-for="dispatch state" data-dfn-type="dfn" data-noexport id="dispatch-state-type">type</dfn>, <dfn class="dfn-paneled" data-dfn-for="dispatch state" data-dfn-type="dfn" data-noexport id="dispatch-state-target">target</dfn>,
 <dfn class="dfn-paneled" data-dfn-for="dispatch state" data-dfn-type="dfn" data-noexport id="dispatch-state-relatedtarget">relatedTarget</dfn>, <dfn class="dfn-paneled" data-dfn-for="dispatch state" data-dfn-type="dfn" data-noexport id="dispatch-state-touch-target-list">touch target list</dfn>,
 <dfn class="dfn-paneled" data-dfn-for="dispatch state" data-dfn-type="dfn" data-noexport id="dispatch-state-path">path</dfn>, <dfn class="dfn-paneled" data-dfn-for="dispatch state" data-dfn-type="dfn" data-noexport id="dispatch-state-currenttarget">currentTarget</dfn>, and
 <dfn class="dfn-paneled" data-dfn-for="dispatch state" data-dfn-type="dfn" data-noexport id="dispatch-state-eventphase">eventPhase</dfn>.</p>
@@ -2643,30 +2667,30 @@ later, for example because the page is busy or in the background.</p>
      <li data-md>
       <p>Let <var>currentTarget</var> be <var>call</var>’s <a data-link-type="dfn" href="#delayed-call-state" id="ref-for-delayed-call-state②">state</a>’s <a data-link-type="dfn" href="#dispatch-state-currenttarget" id="ref-for-dispatch-state-currenttarget②">currentTarget</a>.</p>
      <li data-md>
-      <p>Let <var>targetGlobal</var> be <var>currentTarget</var>’s <a data-link-type="dfn" href="https://dom.spec.whatwg.org/#concept-node-document" id="ref-for-concept-node-document">node document</a>’s <a data-link-type="dfn" href="https://html.spec.whatwg.org/multipage/webappapis.html#concept-relevant-global" id="ref-for-concept-relevant-global①">relevant global object</a> if
-<var>currentTarget</var> is a <a data-link-type="dfn" href="https://dom.spec.whatwg.org/#concept-node" id="ref-for-concept-node">node</a>; otherwise <var>currentTarget</var>’s <a data-link-type="dfn" href="https://html.spec.whatwg.org/multipage/webappapis.html#concept-relevant-global" id="ref-for-concept-relevant-global②">relevant global object</a>.</p>
+      <p>Let <var>targetGlobal</var> be the <a data-link-type="dfn" href="#target-global" id="ref-for-target-global①">target global</a> of <var>currentTarget</var>.</p>
      <li data-md>
       <p>Let <var>listenerGlobal</var> be <var>listener</var>’s <a data-link-type="dfn" href="https://dom.spec.whatwg.org/#event-listener-callback" id="ref-for-event-listener-callback">callback</a>’s <a data-link-type="dfn" href="https://webidl.spec.whatwg.org/#dfn-associated-realm" id="ref-for-dfn-associated-realm">associated realm</a>’s
 <a data-link-type="dfn" href="https://html.spec.whatwg.org/multipage/webappapis.html#concept-realm-global" id="ref-for-concept-realm-global">global object</a>.</p>
      <li data-md>
-      <p>If <var>targetGlobal</var> or <var>listenerGlobal</var> is a <code class="idl"><a data-link-type="idl" href="https://html.spec.whatwg.org/multipage/nav-history-apis.html#window" id="ref-for-window">Window</a></code> object whose <a data-link-type="dfn" href="https://html.spec.whatwg.org/multipage/nav-history-apis.html#concept-document-window" id="ref-for-concept-document-window">associated Document</a> is
-not <a data-link-type="dfn" href="https://html.spec.whatwg.org/multipage/document-sequences.html#fully-active" id="ref-for-fully-active①">fully active</a>, then return.</p>
+      <p>If <var>targetGlobal</var> or <var>listenerGlobal</var> is a <code class="idl"><a data-link-type="idl" href="https://html.spec.whatwg.org/multipage/nav-history-apis.html#window" id="ref-for-window①">Window</a></code> object whose <a data-link-type="dfn" href="https://html.spec.whatwg.org/multipage/nav-history-apis.html#concept-document-window" id="ref-for-concept-document-window">associated Document</a> is
+not <a data-link-type="dfn" href="https://html.spec.whatwg.org/multipage/document-sequences.html#fully-active" id="ref-for-fully-active①">fully active</a>, then return. The call is lost, and the listener stays, even with
+<a data-link-type="dfn" href="https://dom.spec.whatwg.org/#event-listener-once" id="ref-for-event-listener-once②">once</a>.</p>
      <li data-md>
-      <p>If <var>listener</var>’s <a data-link-type="dfn" href="https://dom.spec.whatwg.org/#event-listener-once" id="ref-for-event-listener-once②">once</a> is true, then <a data-link-type="dfn" href="https://dom.spec.whatwg.org/#remove-an-event-listener" id="ref-for-remove-an-event-listener①">remove an event listener</a> given
+      <p>If <var>listener</var>’s <a data-link-type="dfn" href="https://dom.spec.whatwg.org/#event-listener-once" id="ref-for-event-listener-once③">once</a> is true, then <a data-link-type="dfn" href="https://dom.spec.whatwg.org/#remove-an-event-listener" id="ref-for-remove-an-event-listener①">remove an event listener</a> given
 <var>currentTarget</var> and <var>listener</var>.</p>
      <li data-md>
       <p>Let <var>oldState</var> be the result of <a data-link-type="dfn" href="#copy-the-dispatch-state" id="ref-for-copy-the-dispatch-state①">copying the dispatch state</a> of <var>event</var>.</p>
      <li data-md>
-      <p>Let <var>oldDispatchFlag</var>, <var>oldStopFlag</var>, and <var>oldStopImmediateFlag</var> be whether <var>event</var>’s
-<a data-link-type="dfn" href="https://dom.spec.whatwg.org/#dispatch-flag" id="ref-for-dispatch-flag">dispatch flag</a>, <a data-link-type="dfn" href="https://dom.spec.whatwg.org/#stop-propagation-flag" id="ref-for-stop-propagation-flag">stop propagation flag</a>, and <a data-link-type="dfn" href="https://dom.spec.whatwg.org/#stop-immediate-propagation-flag" id="ref-for-stop-immediate-propagation-flag">stop immediate propagation flag</a> are set.</p>
+      <p>Let <var>oldStopFlag</var> and <var>oldStopImmediateFlag</var> be whether <var>event</var>’s <a data-link-type="dfn" href="https://dom.spec.whatwg.org/#stop-propagation-flag" id="ref-for-stop-propagation-flag">stop propagation flag</a> and
+<a data-link-type="dfn" href="https://dom.spec.whatwg.org/#stop-immediate-propagation-flag" id="ref-for-stop-immediate-propagation-flag">stop immediate propagation flag</a> are set.</p>
      <li data-md>
       <p><a data-link-type="dfn" href="#use-the-dispatch-state" id="ref-for-use-the-dispatch-state">Use the dispatch state</a> <var>call</var>’s <a data-link-type="dfn" href="#delayed-call-state" id="ref-for-delayed-call-state③">state</a> for <var>event</var>.</p>
      <li data-md>
-      <p>Set <var>event</var>’s <a data-link-type="dfn" href="https://dom.spec.whatwg.org/#dispatch-flag" id="ref-for-dispatch-flag①">dispatch flag</a> and <a data-link-type="dfn" href="https://dom.spec.whatwg.org/#in-passive-listener-flag" id="ref-for-in-passive-listener-flag">in passive listener flag</a>, and unset its <a data-link-type="dfn" href="https://dom.spec.whatwg.org/#stop-propagation-flag" id="ref-for-stop-propagation-flag①">stop propagation flag</a> and <a data-link-type="dfn" href="https://dom.spec.whatwg.org/#stop-immediate-propagation-flag" id="ref-for-stop-immediate-propagation-flag①">stop immediate propagation flag</a>.</p>
+      <p>Set <var>event</var>’s <a data-link-type="dfn" href="#event-in-delayed-call-flag" id="ref-for-event-in-delayed-call-flag">in delayed call flag</a> and <a data-link-type="dfn" href="https://dom.spec.whatwg.org/#in-passive-listener-flag" id="ref-for-in-passive-listener-flag">in passive listener flag</a>, and unset its <a data-link-type="dfn" href="https://dom.spec.whatwg.org/#stop-propagation-flag" id="ref-for-stop-propagation-flag①">stop propagation flag</a> and <a data-link-type="dfn" href="https://dom.spec.whatwg.org/#stop-immediate-propagation-flag" id="ref-for-stop-immediate-propagation-flag①">stop immediate propagation flag</a>.</p>
      <li data-md>
       <p>Let <var>currentEvent</var> be undefined.</p>
      <li data-md>
-      <p>If <var>listenerGlobal</var> is a <code class="idl"><a data-link-type="idl" href="https://html.spec.whatwg.org/multipage/nav-history-apis.html#window" id="ref-for-window①">Window</a></code> object:</p>
+      <p>If <var>listenerGlobal</var> is a <code class="idl"><a data-link-type="idl" href="https://html.spec.whatwg.org/multipage/nav-history-apis.html#window" id="ref-for-window②">Window</a></code> object:</p>
       <ol>
        <li data-md>
         <p>Set <var>currentEvent</var> to <var>listenerGlobal</var>’s <a data-link-type="dfn" href="https://dom.spec.whatwg.org/#window-current-event" id="ref-for-window-current-event">current event</a>.</p>
@@ -2681,14 +2705,22 @@ not <a data-link-type="dfn" href="https://html.spec.whatwg.org/multipage/documen
 "<code>handleEvent</code>", « <var>event</var> », and <var>currentTarget</var>. If this throws an exception
 <var>exception</var>, then <a data-link-type="dfn" href="https://html.spec.whatwg.org/multipage/webappapis.html#report-an-exception" id="ref-for-report-an-exception">report</a> <var>exception</var> for <var>listenerGlobal</var>.</p>
      <li data-md>
-      <p>If <var>listenerGlobal</var> is a <code class="idl"><a data-link-type="idl" href="https://html.spec.whatwg.org/multipage/nav-history-apis.html#window" id="ref-for-window②">Window</a></code> object, then set <var>listenerGlobal</var>’s <a data-link-type="dfn" href="https://dom.spec.whatwg.org/#window-current-event" id="ref-for-window-current-event②">current event</a>
+      <p>If <var>listenerGlobal</var> is a <code class="idl"><a data-link-type="idl" href="https://html.spec.whatwg.org/multipage/nav-history-apis.html#window" id="ref-for-window③">Window</a></code> object, then set <var>listenerGlobal</var>’s <a data-link-type="dfn" href="https://dom.spec.whatwg.org/#window-current-event" id="ref-for-window-current-event②">current event</a>
 to <var>currentEvent</var>.</p>
      <li data-md>
-      <p>Unset <var>event</var>’s <a data-link-type="dfn" href="https://dom.spec.whatwg.org/#in-passive-listener-flag" id="ref-for-in-passive-listener-flag①">in passive listener flag</a>, and <a data-link-type="dfn" href="#use-the-dispatch-state" id="ref-for-use-the-dispatch-state①">use the dispatch state</a> <var>oldState</var> for <var>event</var>.</p>
+      <p>Unset <var>event</var>’s <a data-link-type="dfn" href="#event-in-delayed-call-flag" id="ref-for-event-in-delayed-call-flag①">in delayed call flag</a> and <a data-link-type="dfn" href="https://dom.spec.whatwg.org/#in-passive-listener-flag" id="ref-for-in-passive-listener-flag①">in passive listener flag</a>, and <a data-link-type="dfn" href="#use-the-dispatch-state" id="ref-for-use-the-dispatch-state①">use the dispatch state</a> <var>oldState</var> for <var>event</var>.</p>
      <li data-md>
-      <p>Set or unset <var>event</var>’s <a data-link-type="dfn" href="https://dom.spec.whatwg.org/#dispatch-flag" id="ref-for-dispatch-flag②">dispatch flag</a>, <a data-link-type="dfn" href="https://dom.spec.whatwg.org/#stop-propagation-flag" id="ref-for-stop-propagation-flag②">stop propagation flag</a>, and <a data-link-type="dfn" href="https://dom.spec.whatwg.org/#stop-immediate-propagation-flag" id="ref-for-stop-immediate-propagation-flag②">stop immediate propagation flag</a> to match <var>oldDispatchFlag</var>, <var>oldStopFlag</var>, and <var>oldStopImmediateFlag</var>.</p>
+      <p>Set or unset <var>event</var>’s <a data-link-type="dfn" href="https://dom.spec.whatwg.org/#stop-propagation-flag" id="ref-for-stop-propagation-flag②">stop propagation flag</a> and <a data-link-type="dfn" href="https://dom.spec.whatwg.org/#stop-immediate-propagation-flag" id="ref-for-stop-immediate-propagation-flag②">stop immediate propagation flag</a> to match
+<var>oldStopFlag</var> and <var>oldStopImmediateFlag</var>.</p>
     </ol>
    </div>
+   <p>Each <code class="idl"><a data-link-type="idl" href="https://dom.spec.whatwg.org/#event" id="ref-for-event⑤">Event</a></code> has an associated <dfn class="dfn-paneled" data-dfn-for="Event" data-dfn-type="dfn" data-noexport id="event-in-delayed-call-flag">in delayed call flag</dfn>, initially unset. While it is
+set, <code>dispatchEvent()</code> throws an "<code class="idl"><a data-link-type="idl" href="https://webidl.spec.whatwg.org/#invalidstateerror" id="ref-for-invalidstateerror">InvalidStateError</a></code>" <code class="idl"><a data-link-type="idl" href="https://webidl.spec.whatwg.org/#idl-DOMException" id="ref-for-idl-DOMException①">DOMException</a></code> for the event, and
+<code>initEvent()</code>, <code>initCustomEvent()</code>, and the other methods like them do nothing, as when
+the event’s <a data-link-type="dfn" href="https://dom.spec.whatwg.org/#dispatch-flag" id="ref-for-dispatch-flag">dispatch flag</a> is set.</p>
+   <p class="note" role="note"><span class="marker">Note:</span> The <a data-link-type="dfn" href="https://dom.spec.whatwg.org/#dispatch-flag" id="ref-for-dispatch-flag①">dispatch flag</a> itself stays unset. Other standards use it to tell whether the event can still
+be acted on. For example, <code>intercept()</code> on a <code>NavigateEvent</code> throws in a delayed call,
+because the navigation has gone ahead.</p>
    <p>So in a delayed call, <code class="idl"><a data-link-type="idl" href="https://dom.spec.whatwg.org/#dom-event-target" id="ref-for-dom-event-target①">target</a></code>, <code class="idl"><a data-link-type="idl" href="https://dom.spec.whatwg.org/#dom-event-currenttarget" id="ref-for-dom-event-currenttarget③">currentTarget</a></code>, <code class="idl"><a data-link-type="idl" href="https://dom.spec.whatwg.org/#dom-event-eventphase" id="ref-for-dom-event-eventphase①">eventPhase</a></code>, and
 <code class="idl"><a data-link-type="idl" href="https://dom.spec.whatwg.org/#dom-event-composedpath" id="ref-for-dom-event-composedpath①">composedPath()</a></code> give what they gave when the event reached the listener.
 <code class="idl"><a data-link-type="idl" href="https://dom.spec.whatwg.org/#dom-event-stoppropagation" id="ref-for-dom-event-stoppropagation">stopPropagation()</a></code> has nothing left to stop. <code class="idl"><a data-link-type="idl" href="https://dom.spec.whatwg.org/#dom-event-defaultprevented" id="ref-for-dom-event-defaultprevented①">defaultPrevented</a></code> says whether any
@@ -2704,7 +2736,7 @@ the listener runs. A <code>DataTransfer</code> object can’t be read any more, 
 
     <ol>
      <li data-md>
-      <ins>Set <var>listener</var>’s <a data-link-type="dfn" href="#event-listener-rate-limit-timer" id="ref-for-event-listener-rate-limit-timer⑤">rate limit timer</a> and <a data-link-type="dfn" href="#event-listener-waiting-call" id="ref-for-event-listener-waiting-call⑤">waiting call</a> to
+      <ins>Set <var>listener</var>’s <a data-link-type="dfn" href="#event-listener-rate-limit-timer" id="ref-for-event-listener-rate-limit-timer⑤">rate limit timer</a> and <a data-link-type="dfn" href="#event-listener-waiting-call" id="ref-for-event-listener-waiting-call⑥">waiting call</a> to
 null.</ins>
     </ol>
    </div>
@@ -2744,9 +2776,9 @@ document.addEventListener("visibilitychange", () => {
 });
 </pre>
    </div>
-   <p>For the same reason, a limit makes no sense on events such as <code>pagehide</code> and
+   <p>For the same reason, a delayed call makes no sense for events such as <code>pagehide</code> and
 <code>beforeunload</code>, or on a service worker’s <code>fetch</code>, where the page or worker has to
-answer before the event ends.</p>
+answer before the event ends. Only a call at the leading edge comes in time.</p>
    <h2 class="heading settled" data-level="4" id="using"><span class="secno">4. </span><span class="content">Using the options well</span><a class="self-link" href="#using"></a></h2>
    <p><em>This section is non-normative.</em></p>
    <h3 class="heading settled" data-level="4.1" id="prevent-default"><span class="secno">4.1. </span><span class="content">Preventing the default action</span><a class="self-link" href="#prevent-default"></a></h3>
@@ -2771,7 +2803,7 @@ each field matters, either read the whole form, or give each field a listener.</
 form.addEventListener("input", (event) => validate(event.target), { debounce: 300 });
 
 // Safe: each field has a listener, and so a limit, of its own.
-for (const field of form.elements) {
+for (const field of form.querySelectorAll("input, select, textarea")) {
   field.addEventListener("input", (event) => validate(event.target), { debounce: 300 });
 }
 </pre>
@@ -2803,7 +2835,7 @@ announcing only the last one is easier to follow. Ignoring repeated clicks helps
    <ul>
     <li data-md>
      <p>People type at very different speeds. With a short wait, someone who types slowly, or with a
-switch or by voice, gets a result for every letter. Results that move focus or replace what the user
+switch or by voice, gets a result for every letter or word. Results that move focus or replace what the user
 is reading are worse then. Pages shouldn’t do either while the user types, whatever the wait.</p>
     <li data-md>
      <p>A long wait can look as if nothing happened. A page can show at once that it is working, with a second
@@ -2820,12 +2852,12 @@ reached it. <code class="idl"><a data-link-type="idl" href="https://dom.spec.wha
 says is put back after the call.</p>
     <li data-md>
      <p><strong>Timing.</strong> The moment a listener runs is no more precise than that of a <code>setTimeout()</code>
-callback, and user agents limit both the same way in background pages.</p>
+callback, and user agents can slow both down in background pages.</p>
     <li data-md>
      <p><strong>User activation.</strong> A delayed call doesn’t extend the time in which a page may do what needs a
 click, such as opening a window. If the wait is longer than that, the call comes too late.</p>
     <li data-md>
-     <p><strong>Trusted events.</strong> <code class="idl"><a data-link-type="idl" href="https://dom.spec.whatwg.org/#dom-event-istrusted" id="ref-for-dom-event-istrusted">isTrusted</a></code> stays as it was. A page can already keep a trusted event and
+     <p><strong>Trusted events.</strong> Waiting doesn’t change <code class="idl"><a data-link-type="idl" href="https://dom.spec.whatwg.org/#dom-event-istrusted" id="ref-for-dom-event-istrusted">isTrusted</a></code>. A page can already keep a trusted event and
 use it later.</p>
    </ul>
    <h2 class="heading settled" data-level="7" id="changes"><span class="secno">7. </span><span class="content">Changes to other standards</span><a class="self-link" href="#changes"></a></h2>
@@ -2836,10 +2868,11 @@ use it later.</p>
 interface</a>, add the members in <a href="#idl">§ 2.1 Additions to AddEventListenerOptions</a>, the items in <a href="#reading-options">§ 2.2 Reading the options</a> to
 <a data-link-type="dfn" href="https://dom.spec.whatwg.org/#concept-event-listener" id="ref-for-concept-event-listener⑥">event listener</a>, and the new steps to <code>addEventListener()</code>.</p>
     <li data-md>
-     <p>Change <a data-link-type="dfn" href="https://dom.spec.whatwg.org/#concept-event-listener-inner-invoke" id="ref-for-concept-event-listener-inner-invoke①">inner invoke</a> as <a href="#when-an-event-comes">§ 3.1 When an event reaches the listener</a> says, and <a data-link-type="dfn" href="https://dom.spec.whatwg.org/#remove-an-event-listener" id="ref-for-remove-an-event-listener③">remove an event listener</a> as
+     <p>Change <a data-link-type="dfn" href="https://dom.spec.whatwg.org/#concept-event-listener-inner-invoke" id="ref-for-concept-event-listener-inner-invoke②">inner invoke</a> as <a href="#when-an-event-comes">§ 3.1 When an event reaches the listener</a> says, and <a data-link-type="dfn" href="https://dom.spec.whatwg.org/#remove-an-event-listener" id="ref-for-remove-an-event-listener③">remove an event listener</a> as
 <a href="#removing">§ 3.4 Removing a listener that is waiting</a> says.</p>
     <li data-md>
-     <p>Add the algorithms of <a href="#running">§ 3 Running a listener with a limit</a>.</p>
+     <p>Add the algorithms of <a href="#running">§ 3 Running a listener with a limit</a>, and the check of the <a data-link-type="dfn" href="#event-in-delayed-call-flag" id="ref-for-event-in-delayed-call-flag②">in delayed call flag</a> in
+<a href="#delayed-calls">§ 3.3 Delayed calls</a>. Legacy <code>init…Event()</code> methods in other standards need it too.</p>
    </ol>
    <h2 class="heading no-num settled" id="later"><span class="content">For later</span><a class="self-link" href="#later"></a></h2>
    <p><em>This section is non-normative.</em></p>
@@ -3104,6 +3137,9 @@ limit. Should booleans throw?</p>
    <li><a href="#enumdef-eventratelimitedge">EventRateLimitEdge</a><span>, in § 2.1</span>
    <li><a href="#dictdef-eventratelimitoptions">EventRateLimitOptions</a><span>, in § 2.1</span>
    <li><a href="#get-the-rate-limit">get the rate limit</a><span>, in § 2.2</span>
+   <li><a href="#get-the-rate-limit">getting the rate limit</a><span>, in § 2.2</span>
+   <li><a href="#rate-limit-timer-global">global</a><span>, in § 2.2</span>
+   <li><a href="#event-in-delayed-call-flag">in delayed call flag</a><span>, in § 3.3</span>
    <li><a href="#delayed-call-in-shadow-tree">in shadow tree</a><span>, in § 3.3</span>
    <li><a href="#rate-limit-kind">kind</a><span>, in § 2.2</span>
    <li><a href="#dom-eventratelimitedge-leading">"leading"</a><span>, in § 2.1</span>
@@ -3117,12 +3153,18 @@ limit. Should booleans throw?</p>
      <li><a href="#rate-limit">definition of</a><span>, in § 2.2</span>
      <li><a href="#event-listener-rate-limit">dfn for event listener</a><span>, in § 2.2</span>
     </ul>
-   <li><a href="#event-listener-rate-limit-timer">rate limit timer</a><span>, in § 2.2</span>
+   <li>
+    rate limit timer
+    <ul>
+     <li><a href="#rate-limit-timer">definition of</a><span>, in § 2.2</span>
+     <li><a href="#event-listener-rate-limit-timer">dfn for event listener</a><span>, in § 2.2</span>
+    </ul>
    <li><a href="#dispatch-state-relatedtarget">relatedTarget</a><span>, in § 3.3</span>
    <li><a href="#run-a-delayed-call">run a delayed call</a><span>, in § 3.3</span>
    <li><a href="#start-the-timer">start the timer</a><span>, in § 3.2</span>
    <li><a href="#delayed-call-state">state</a><span>, in § 3.3</span>
    <li><a href="#dispatch-state-target">target</a><span>, in § 3.3</span>
+   <li><a href="#target-global">target global</a><span>, in § 3.2</span>
    <li><a href="#dom-addeventlisteneroptions-throttle">throttle</a><span>, in § 2.1</span>
    <li><a href="#dispatch-state-touch-target-list">touch target list</a><span>, in § 3.3</span>
    <li><a href="#dom-eventratelimitedge-trailing">"trailing"</a><span>, in § 2.1</span>
@@ -3144,6 +3186,7 @@ limit. Should booleans throw?</p>
     <ul>
      <li><span class="dfn-paneled" id="967c15c3">AddEventListenerOptions</span>
      <li><span class="dfn-paneled" id="129bdae8">Event</span>
+     <li><span class="dfn-paneled" id="2bc0cdf4">EventTarget</span>
      <li><span class="dfn-paneled" id="622d9f0e">callback</span>
      <li><span class="dfn-paneled" id="ca46f9b8">composedPath()</span>
      <li><span class="dfn-paneled" id="65dc30ef">current event</span>
@@ -3176,6 +3219,7 @@ limit. Should booleans throw?</p>
     <a data-link-type="biblio">[HTML]</a> defines the following terms:
     <ul>
      <li><span class="dfn-paneled" id="5d7209e9">Window</span>
+     <li><span class="dfn-paneled" id="83c59a3a">WorkerGlobalScope</span>
      <li><span class="dfn-paneled" id="3349d69f">associated Document</span>
      <li><span class="dfn-paneled" id="0e3ba9f8">fully active</span>
      <li><span class="dfn-paneled" id="168f1b6e">global object</span>
@@ -3197,10 +3241,14 @@ limit. Should booleans throw?</p>
    <li>
     <a data-link-type="biblio">[WEBIDL]</a> defines the following terms:
     <ul>
+     <li><span class="dfn-paneled" id="dca2de17">DOMException</span>
      <li><span class="dfn-paneled" id="c01cbda0">EnforceRange</span>
+     <li><span class="dfn-paneled" id="797018a7">InvalidStateError</span>
+     <li><span class="dfn-paneled" id="3182eb71">NotSupportedError</span>
      <li><span class="dfn-paneled" id="82ca3efc">TypeError</span>
      <li><span class="dfn-paneled" id="3e180d35">associated realm</span>
      <li><span class="dfn-paneled" id="feb93a86">call a user object's operation</span>
+     <li><span class="dfn-paneled" id="4013a022">this</span>
      <li><span class="dfn-paneled" id="b4cfa5ce">throw</span>
      <li><span class="dfn-paneled" id="f14b47b8">unsigned long long</span>
     </ul>
@@ -3446,46 +3494,52 @@ let dfnPanelData = {
 "027e3e49": {"dfnID":"027e3e49","dfnText":"clone","external":true,"refSections":[{"refs":[{"id":"ref-for-list-clone"},{"id":"ref-for-list-clone①"}],"title":"3.3. Delayed calls"}],"url":"https://infra.spec.whatwg.org/#list-clone"},
 "06950d36": {"dfnID":"06950d36","dfnText":"event listener","external":true,"refSections":[{"refs":[{"id":"ref-for-concept-event-listener"},{"id":"ref-for-concept-event-listener①"}],"title":"2.2. Reading the options"},{"refs":[{"id":"ref-for-concept-event-listener②"}],"title":"3.1. When an event reaches the listener"},{"refs":[{"id":"ref-for-concept-event-listener③"},{"id":"ref-for-concept-event-listener④"}],"title":"3.2. When the time is up"},{"refs":[{"id":"ref-for-concept-event-listener⑤"}],"title":"3.3. Delayed calls"},{"refs":[{"id":"ref-for-concept-event-listener⑥"}],"title":"7. Changes to other standards"}],"url":"https://dom.spec.whatwg.org/#concept-event-listener"},
 "07e9cd55": {"dfnID":"07e9cd55","dfnText":"eventPhase","external":true,"refSections":[{"refs":[{"id":"ref-for-dom-event-eventphase"},{"id":"ref-for-dom-event-eventphase①"}],"title":"3.3. Delayed calls"}],"url":"https://dom.spec.whatwg.org/#dom-event-eventphase"},
-"092f2e0b": {"dfnID":"092f2e0b","dfnText":"dispatch flag","external":true,"refSections":[{"refs":[{"id":"ref-for-dispatch-flag"},{"id":"ref-for-dispatch-flag①"},{"id":"ref-for-dispatch-flag②"}],"title":"3.3. Delayed calls"}],"url":"https://dom.spec.whatwg.org/#dispatch-flag"},
+"092f2e0b": {"dfnID":"092f2e0b","dfnText":"dispatch flag","external":true,"refSections":[{"refs":[{"id":"ref-for-dispatch-flag"},{"id":"ref-for-dispatch-flag①"}],"title":"3.3. Delayed calls"}],"url":"https://dom.spec.whatwg.org/#dispatch-flag"},
 "0e3ba9f8": {"dfnID":"0e3ba9f8","dfnText":"fully active","external":true,"refSections":[{"refs":[{"id":"ref-for-fully-active"}],"title":"3.1. When an event reaches the listener"},{"refs":[{"id":"ref-for-fully-active①"}],"title":"3.3. Delayed calls"}],"url":"https://html.spec.whatwg.org/multipage/document-sequences.html#fully-active"},
 "1243a891": {"dfnID":"1243a891","dfnText":"exist","external":true,"refSections":[{"refs":[{"id":"ref-for-map-exists"},{"id":"ref-for-map-exists①"},{"id":"ref-for-map-exists②"},{"id":"ref-for-map-exists③"},{"id":"ref-for-map-exists④"}],"title":"2.2. Reading the options"}],"url":"https://infra.spec.whatwg.org/#map-exists"},
-"129bdae8": {"dfnID":"129bdae8","dfnText":"Event","external":true,"refSections":[{"refs":[{"id":"ref-for-event"}],"title":"1.1. What a wrapper can’t do"},{"refs":[{"id":"ref-for-event①"}],"title":"3.1. When an event reaches the listener"},{"refs":[{"id":"ref-for-event②"},{"id":"ref-for-event③"},{"id":"ref-for-event④"}],"title":"3.3. Delayed calls"}],"url":"https://dom.spec.whatwg.org/#event"},
+"129bdae8": {"dfnID":"129bdae8","dfnText":"Event","external":true,"refSections":[{"refs":[{"id":"ref-for-event"}],"title":"1.1. What a wrapper can’t do"},{"refs":[{"id":"ref-for-event①"}],"title":"3.1. When an event reaches the listener"},{"refs":[{"id":"ref-for-event②"},{"id":"ref-for-event③"},{"id":"ref-for-event④"},{"id":"ref-for-event⑤"}],"title":"3.3. Delayed calls"}],"url":"https://dom.spec.whatwg.org/#event"},
 "168f1b6e": {"dfnID":"168f1b6e","dfnText":"global object","external":true,"refSections":[{"refs":[{"id":"ref-for-concept-realm-global"}],"title":"3.3. Delayed calls"}],"url":"https://html.spec.whatwg.org/multipage/webappapis.html#concept-realm-global"},
 "1777dcd2": {"dfnID":"1777dcd2","dfnText":"defaultPrevented","external":true,"refSections":[{"refs":[{"id":"ref-for-dom-event-defaultprevented"}],"title":"1.1. What a wrapper can’t do"},{"refs":[{"id":"ref-for-dom-event-defaultprevented①"}],"title":"3.3. Delayed calls"}],"url":"https://dom.spec.whatwg.org/#dom-event-defaultprevented"},
-"1872ccd2": {"dfnID":"1872ccd2","dfnText":"inner invoke","external":true,"refSections":[{"refs":[{"id":"ref-for-concept-event-listener-inner-invoke"}],"title":"3.1. When an event reaches the listener"},{"refs":[{"id":"ref-for-concept-event-listener-inner-invoke①"}],"title":"7. Changes to other standards"}],"url":"https://dom.spec.whatwg.org/#concept-event-listener-inner-invoke"},
+"1872ccd2": {"dfnID":"1872ccd2","dfnText":"inner invoke","external":true,"refSections":[{"refs":[{"id":"ref-for-concept-event-listener-inner-invoke"}],"title":"3.1. When an event reaches the listener"},{"refs":[{"id":"ref-for-concept-event-listener-inner-invoke①"}],"title":"3.2. When the time is up"},{"refs":[{"id":"ref-for-concept-event-listener-inner-invoke②"}],"title":"7. Changes to other standards"}],"url":"https://dom.spec.whatwg.org/#concept-event-listener-inner-invoke"},
 "28763c99": {"dfnID":"28763c99","dfnText":"timer task source","external":true,"refSections":[{"refs":[{"id":"ref-for-timer-task-source"}],"title":"3.2. When the time is up"}],"url":"https://html.spec.whatwg.org/multipage/timers-and-user-prompts.html#timer-task-source"},
-"2ef14d2e": {"dfnID":"2ef14d2e","dfnText":"nodes","external":true,"refSections":[{"refs":[{"id":"ref-for-concept-node"}],"title":"3.3. Delayed calls"}],"url":"https://dom.spec.whatwg.org/#concept-node"},
+"2bc0cdf4": {"dfnID":"2bc0cdf4","dfnText":"EventTarget","external":true,"refSections":[{"refs":[{"id":"ref-for-eventtarget"}],"title":"2.2. Reading the options"},{"refs":[{"id":"ref-for-eventtarget①"}],"title":"3.2. When the time is up"}],"url":"https://dom.spec.whatwg.org/#eventtarget"},
+"2ef14d2e": {"dfnID":"2ef14d2e","dfnText":"nodes","external":true,"refSections":[{"refs":[{"id":"ref-for-concept-node"}],"title":"3.2. When the time is up"}],"url":"https://dom.spec.whatwg.org/#concept-node"},
+"3182eb71": {"dfnID":"3182eb71","dfnText":"NotSupportedError","external":true,"refSections":[{"refs":[{"id":"ref-for-notsupportederror"}],"title":"2.2. Reading the options"}],"url":"https://webidl.spec.whatwg.org/#notsupportederror"},
 "3349d69f": {"dfnID":"3349d69f","dfnText":"associated Document","external":true,"refSections":[{"refs":[{"id":"ref-for-concept-document-window"}],"title":"3.3. Delayed calls"}],"url":"https://html.spec.whatwg.org/multipage/nav-history-apis.html#concept-document-window"},
 "38340ce0": {"dfnID":"38340ce0","dfnText":"stop immediate propagation flag","external":true,"refSections":[{"refs":[{"id":"ref-for-stop-immediate-propagation-flag"},{"id":"ref-for-stop-immediate-propagation-flag①"},{"id":"ref-for-stop-immediate-propagation-flag②"}],"title":"3.3. Delayed calls"}],"url":"https://dom.spec.whatwg.org/#stop-immediate-propagation-flag"},
-"3a8cbd98": {"dfnID":"3a8cbd98","dfnText":"once","external":true,"refSections":[{"refs":[{"id":"ref-for-event-listener-once"},{"id":"ref-for-event-listener-once①"}],"title":"3.1. When an event reaches the listener"},{"refs":[{"id":"ref-for-event-listener-once②"}],"title":"3.3. Delayed calls"}],"url":"https://dom.spec.whatwg.org/#event-listener-once"},
+"3a8cbd98": {"dfnID":"3a8cbd98","dfnText":"once","external":true,"refSections":[{"refs":[{"id":"ref-for-event-listener-once"},{"id":"ref-for-event-listener-once①"}],"title":"3.1. When an event reaches the listener"},{"refs":[{"id":"ref-for-event-listener-once②"},{"id":"ref-for-event-listener-once③"}],"title":"3.3. Delayed calls"}],"url":"https://dom.spec.whatwg.org/#event-listener-once"},
 "3e180d35": {"dfnID":"3e180d35","dfnText":"associated realm","external":true,"refSections":[{"refs":[{"id":"ref-for-dfn-associated-realm"}],"title":"3.3. Delayed calls"}],"url":"https://webidl.spec.whatwg.org/#dfn-associated-realm"},
+"4013a022": {"dfnID":"4013a022","dfnText":"this","external":true,"refSections":[{"refs":[{"id":"ref-for-this"}],"title":"2.2. Reading the options"}],"url":"https://webidl.spec.whatwg.org/#this"},
 "48438eb3": {"dfnID":"48438eb3","dfnText":"queue a global task","external":true,"refSections":[{"refs":[{"id":"ref-for-queue-a-global-task"}],"title":"3.2. When the time is up"}],"url":"https://html.spec.whatwg.org/multipage/webappapis.html#queue-a-global-task"},
-"5216e1a0": {"dfnID":"5216e1a0","dfnText":"node document","external":true,"refSections":[{"refs":[{"id":"ref-for-concept-node-document"}],"title":"3.3. Delayed calls"}],"url":"https://dom.spec.whatwg.org/#concept-node-document"},
+"5216e1a0": {"dfnID":"5216e1a0","dfnText":"node document","external":true,"refSections":[{"refs":[{"id":"ref-for-concept-node-document"}],"title":"3.2. When the time is up"}],"url":"https://dom.spec.whatwg.org/#concept-node-document"},
 "54f44452": {"dfnID":"54f44452","dfnText":"passive (for event listener)","external":true,"refSections":[{"refs":[{"id":"ref-for-event-listener-passive"}],"title":"2.2. Reading the options"}],"url":"https://dom.spec.whatwg.org/#event-listener-passive"},
 "560275c7": {"dfnID":"560275c7","dfnText":"report an exception","external":true,"refSections":[{"refs":[{"id":"ref-for-report-an-exception"}],"title":"3.3. Delayed calls"}],"url":"https://html.spec.whatwg.org/multipage/webappapis.html#report-an-exception"},
 "5b35c261": {"dfnID":"5b35c261","dfnText":"passive (for AddEventListenerOptions)","external":true,"refSections":[{"refs":[{"id":"ref-for-dom-addeventlisteneroptions-passive"}],"title":"2.2. Reading the options"}],"url":"https://dom.spec.whatwg.org/#dom-addeventlisteneroptions-passive"},
 "5ca8693f": {"dfnID":"5ca8693f","dfnText":"currentTarget","external":true,"refSections":[{"refs":[{"id":"ref-for-dom-event-currenttarget"}],"title":"1.1. What a wrapper can’t do"},{"refs":[{"id":"ref-for-dom-event-currenttarget①"}],"title":"3.1. When an event reaches the listener"},{"refs":[{"id":"ref-for-dom-event-currenttarget②"},{"id":"ref-for-dom-event-currenttarget③"}],"title":"3.3. Delayed calls"}],"url":"https://dom.spec.whatwg.org/#dom-event-currenttarget"},
-"5d7209e9": {"dfnID":"5d7209e9","dfnText":"Window","external":true,"refSections":[{"refs":[{"id":"ref-for-window"},{"id":"ref-for-window①"},{"id":"ref-for-window②"}],"title":"3.3. Delayed calls"}],"url":"https://html.spec.whatwg.org/multipage/nav-history-apis.html#window"},
+"5d7209e9": {"dfnID":"5d7209e9","dfnText":"Window","external":true,"refSections":[{"refs":[{"id":"ref-for-window"}],"title":"2.2. Reading the options"},{"refs":[{"id":"ref-for-window①"},{"id":"ref-for-window②"},{"id":"ref-for-window③"}],"title":"3.3. Delayed calls"}],"url":"https://html.spec.whatwg.org/multipage/nav-history-apis.html#window"},
 "622d9f0e": {"dfnID":"622d9f0e","dfnText":"callback","external":true,"refSections":[{"refs":[{"id":"ref-for-event-listener-callback"},{"id":"ref-for-event-listener-callback①"}],"title":"3.3. Delayed calls"}],"url":"https://dom.spec.whatwg.org/#event-listener-callback"},
 "65dc30ef": {"dfnID":"65dc30ef","dfnText":"current event","external":true,"refSections":[{"refs":[{"id":"ref-for-window-current-event"},{"id":"ref-for-window-current-event①"},{"id":"ref-for-window-current-event②"}],"title":"3.3. Delayed calls"}],"url":"https://dom.spec.whatwg.org/#window-current-event"},
 "6b3c3a50": {"dfnID":"6b3c3a50","dfnText":"in passive listener flag","external":true,"refSections":[{"refs":[{"id":"ref-for-in-passive-listener-flag"},{"id":"ref-for-in-passive-listener-flag①"}],"title":"3.3. Delayed calls"}],"url":"https://dom.spec.whatwg.org/#in-passive-listener-flag"},
+"797018a7": {"dfnID":"797018a7","dfnText":"InvalidStateError","external":true,"refSections":[{"refs":[{"id":"ref-for-invalidstateerror"}],"title":"3.3. Delayed calls"}],"url":"https://webidl.spec.whatwg.org/#invalidstateerror"},
 "82407139": {"dfnID":"82407139","dfnText":"relatedTarget","external":true,"refSections":[{"refs":[{"id":"ref-for-event-relatedtarget"}],"title":"3.3. Delayed calls"}],"url":"https://dom.spec.whatwg.org/#event-relatedtarget"},
 "82ca3efc": {"dfnID":"82ca3efc","dfnText":"TypeError","external":true,"refSections":[{"refs":[{"id":"ref-for-exceptiondef-typeerror"}],"title":"2.1. Additions to AddEventListenerOptions"},{"refs":[{"id":"ref-for-exceptiondef-typeerror①"},{"id":"ref-for-exceptiondef-typeerror②"}],"title":"2.2. Reading the options"}],"url":"https://webidl.spec.whatwg.org/#exceptiondef-typeerror"},
 "838900a7": {"dfnID":"838900a7","dfnText":"isTrusted","external":true,"refSections":[{"refs":[{"id":"ref-for-dom-event-istrusted"}],"title":"6. Security and privacy considerations"}],"url":"https://dom.spec.whatwg.org/#dom-event-istrusted"},
+"83c59a3a": {"dfnID":"83c59a3a","dfnText":"WorkerGlobalScope","external":true,"refSections":[{"refs":[{"id":"ref-for-workerglobalscope"}],"title":"2.2. Reading the options"}],"url":"https://html.spec.whatwg.org/multipage/workers.html#workerglobalscope"},
 "849d98ef": {"dfnID":"849d98ef","dfnText":"record timing info for event listener","external":true,"refSections":[{"refs":[{"id":"ref-for-record-timing-info-for-event-listener"}],"title":"3.3. Delayed calls"}],"url":"https://dom.spec.whatwg.org/https://w3c.github.io/long-animation-frames/#record-timing-info-for-event-listener"},
 "8596ac55": {"dfnID":"8596ac55","dfnText":"run steps after a timeout","external":true,"refSections":[{"refs":[{"id":"ref-for-run-steps-after-a-timeout"}],"title":"3.2. When the time is up"}],"url":"https://html.spec.whatwg.org/multipage/timers-and-user-prompts.html#run-steps-after-a-timeout"},
 "90ac043f": {"dfnID":"90ac043f","dfnText":"path","external":true,"refSections":[{"refs":[{"id":"ref-for-event-path"}],"title":"3.3. Delayed calls"}],"url":"https://dom.spec.whatwg.org/#event-path"},
 "95d8b94a": {"dfnID":"95d8b94a","dfnText":"remove an event listener","external":true,"refSections":[{"refs":[{"id":"ref-for-remove-an-event-listener"}],"title":"3.1. When an event reaches the listener"},{"refs":[{"id":"ref-for-remove-an-event-listener①"}],"title":"3.3. Delayed calls"},{"refs":[{"id":"ref-for-remove-an-event-listener②"}],"title":"3.4. Removing a listener that is waiting"},{"refs":[{"id":"ref-for-remove-an-event-listener③"}],"title":"7. Changes to other standards"}],"url":"https://dom.spec.whatwg.org/#remove-an-event-listener"},
 "967c15c3": {"dfnID":"967c15c3","dfnText":"AddEventListenerOptions","external":true,"refSections":[{"refs":[{"id":"ref-for-dictdef-addeventlisteneroptions"}],"title":"2.1. Additions to AddEventListenerOptions"},{"refs":[{"id":"ref-for-dictdef-addeventlisteneroptions①"}],"title":"2.2. Reading the options"}],"url":"https://dom.spec.whatwg.org/#dictdef-addeventlisteneroptions"},
-"984221ca": {"dfnID":"984221ca","dfnText":"struct","external":true,"refSections":[{"refs":[{"id":"ref-for-struct"}],"title":"2.2. Reading the options"},{"refs":[{"id":"ref-for-struct①"},{"id":"ref-for-struct②"}],"title":"3.3. Delayed calls"}],"url":"https://infra.spec.whatwg.org/#struct"},
+"984221ca": {"dfnID":"984221ca","dfnText":"struct","external":true,"refSections":[{"refs":[{"id":"ref-for-struct"},{"id":"ref-for-struct①"}],"title":"2.2. Reading the options"},{"refs":[{"id":"ref-for-struct②"},{"id":"ref-for-struct③"}],"title":"3.3. Delayed calls"}],"url":"https://infra.spec.whatwg.org/#struct"},
 "9d09d04c": {"dfnID":"9d09d04c","dfnText":"type","external":true,"refSections":[{"refs":[{"id":"ref-for-dom-event-type"}],"title":"3.3. Delayed calls"}],"url":"https://dom.spec.whatwg.org/#dom-event-type"},
 "aef6885c": {"dfnID":"aef6885c","dfnText":"stopPropagation()","external":true,"refSections":[{"refs":[{"id":"ref-for-dom-event-stoppropagation"}],"title":"3.3. Delayed calls"}],"url":"https://dom.spec.whatwg.org/#dom-event-stoppropagation"},
-"b4cfa5ce": {"dfnID":"b4cfa5ce","dfnText":"throw","external":true,"refSections":[{"refs":[{"id":"ref-for-dfn-throw"},{"id":"ref-for-dfn-throw①"}],"title":"2.2. Reading the options"}],"url":"https://webidl.spec.whatwg.org/#dfn-throw"},
+"b4cfa5ce": {"dfnID":"b4cfa5ce","dfnText":"throw","external":true,"refSections":[{"refs":[{"id":"ref-for-dfn-throw"},{"id":"ref-for-dfn-throw①"},{"id":"ref-for-dfn-throw②"}],"title":"2.2. Reading the options"}],"url":"https://webidl.spec.whatwg.org/#dfn-throw"},
 "c01cbda0": {"dfnID":"c01cbda0","dfnText":"EnforceRange","external":true,"refSections":[{"refs":[{"id":"ref-for-EnforceRange"},{"id":"ref-for-EnforceRange①"},{"id":"ref-for-EnforceRange②"}],"title":"2.1. Additions to AddEventListenerOptions"}],"url":"https://webidl.spec.whatwg.org/#EnforceRange"},
-"c88f3887": {"dfnID":"c88f3887","dfnText":"item","external":true,"refSections":[{"refs":[{"id":"ref-for-struct-item"}],"title":"2.2. Reading the options"},{"refs":[{"id":"ref-for-struct-item①"},{"id":"ref-for-struct-item②"}],"title":"3.3. Delayed calls"}],"url":"https://infra.spec.whatwg.org/#struct-item"},
+"c88f3887": {"dfnID":"c88f3887","dfnText":"item","external":true,"refSections":[{"refs":[{"id":"ref-for-struct-item"},{"id":"ref-for-struct-item①"}],"title":"2.2. Reading the options"},{"refs":[{"id":"ref-for-struct-item②"},{"id":"ref-for-struct-item③"}],"title":"3.3. Delayed calls"}],"url":"https://infra.spec.whatwg.org/#struct-item"},
 "c89908b4": {"dfnID":"c89908b4","dfnText":"stop propagation flag","external":true,"refSections":[{"refs":[{"id":"ref-for-stop-propagation-flag"},{"id":"ref-for-stop-propagation-flag①"},{"id":"ref-for-stop-propagation-flag②"}],"title":"3.3. Delayed calls"}],"url":"https://dom.spec.whatwg.org/#stop-propagation-flag"},
 "ca46f9b8": {"dfnID":"ca46f9b8","dfnText":"composedPath()","external":true,"refSections":[{"refs":[{"id":"ref-for-dom-event-composedpath"}],"title":"1.1. What a wrapper can’t do"},{"refs":[{"id":"ref-for-dom-event-composedpath①"}],"title":"3.3. Delayed calls"},{"refs":[{"id":"ref-for-dom-event-composedpath②"}],"title":"6. Security and privacy considerations"}],"url":"https://dom.spec.whatwg.org/#dom-event-composedpath"},
 "copy-the-dispatch-state": {"dfnID":"copy-the-dispatch-state","dfnText":"copy the dispatch state","external":false,"refSections":[{"refs":[{"id":"ref-for-copy-the-dispatch-state"}],"title":"3.1. When an event reaches the listener"},{"refs":[{"id":"ref-for-copy-the-dispatch-state①"}],"title":"3.3. Delayed calls"}],"url":"#copy-the-dispatch-state"},
+"dca2de17": {"dfnID":"dca2de17","dfnText":"DOMException","external":true,"refSections":[{"refs":[{"id":"ref-for-idl-DOMException"}],"title":"2.2. Reading the options"},{"refs":[{"id":"ref-for-idl-DOMException①"}],"title":"3.3. Delayed calls"}],"url":"https://webidl.spec.whatwg.org/#idl-DOMException"},
 "delayed-call": {"dfnID":"delayed-call","dfnText":"delayed call","external":false,"refSections":[{"refs":[{"id":"ref-for-delayed-call"}],"title":"2.2. Reading the options"},{"refs":[{"id":"ref-for-delayed-call①"}],"title":"3.1. When an event reaches the listener"}],"url":"#delayed-call"},
 "delayed-call-event": {"dfnID":"delayed-call-event","dfnText":"event","external":false,"refSections":[{"refs":[{"id":"ref-for-delayed-call-event"}],"title":"3.1. When an event reaches the listener"},{"refs":[{"id":"ref-for-delayed-call-event①"}],"title":"3.3. Delayed calls"}],"url":"#delayed-call-event"},
 "delayed-call-in-shadow-tree": {"dfnID":"delayed-call-in-shadow-tree","dfnText":"in shadow tree","external":false,"refSections":[{"refs":[{"id":"ref-for-delayed-call-in-shadow-tree"}],"title":"3.1. When an event reaches the listener"},{"refs":[{"id":"ref-for-delayed-call-in-shadow-tree①"}],"title":"3.3. Delayed calls"}],"url":"#delayed-call-in-shadow-tree"},
@@ -3507,12 +3561,13 @@ let dfnPanelData = {
 "dom-eventratelimitoptions-edge": {"dfnID":"dom-eventratelimitoptions-edge","dfnText":"edge","external":false,"refSections":[{"refs":[{"id":"ref-for-dom-eventratelimitoptions-edge"}],"title":"2.1. Additions to AddEventListenerOptions"},{"refs":[{"id":"ref-for-dom-eventratelimitoptions-edge①"}],"title":"2.2. Reading the options"}],"url":"#dom-eventratelimitoptions-edge"},
 "dom-eventratelimitoptions-wait": {"dfnID":"dom-eventratelimitoptions-wait","dfnText":"wait","external":false,"refSections":[{"refs":[{"id":"ref-for-dom-eventratelimitoptions-wait"}],"title":"2.1. Additions to AddEventListenerOptions"},{"refs":[{"id":"ref-for-dom-eventratelimitoptions-wait①"}],"title":"2.2. Reading the options"}],"url":"#dom-eventratelimitoptions-wait"},
 "e8478f36": {"dfnID":"e8478f36","dfnText":"target","external":true,"refSections":[{"refs":[{"id":"ref-for-dom-event-target"}],"title":"1.1. What a wrapper can’t do"},{"refs":[{"id":"ref-for-dom-event-target①"}],"title":"3.3. Delayed calls"}],"url":"https://dom.spec.whatwg.org/#dom-event-target"},
-"e99bd18e": {"dfnID":"e99bd18e","dfnText":"relevant global object","external":true,"refSections":[{"refs":[{"id":"ref-for-concept-relevant-global"}],"title":"3.2. When the time is up"},{"refs":[{"id":"ref-for-concept-relevant-global①"},{"id":"ref-for-concept-relevant-global②"}],"title":"3.3. Delayed calls"}],"url":"https://html.spec.whatwg.org/multipage/webappapis.html#concept-relevant-global"},
+"e99bd18e": {"dfnID":"e99bd18e","dfnText":"relevant global object","external":true,"refSections":[{"refs":[{"id":"ref-for-concept-relevant-global"}],"title":"2.2. Reading the options"},{"refs":[{"id":"ref-for-concept-relevant-global①"},{"id":"ref-for-concept-relevant-global②"}],"title":"3.2. When the time is up"}],"url":"https://html.spec.whatwg.org/multipage/webappapis.html#concept-relevant-global"},
 "end-the-wait": {"dfnID":"end-the-wait","dfnText":"end the wait","external":false,"refSections":[{"refs":[{"id":"ref-for-end-the-wait"}],"title":"3.2. When the time is up"}],"url":"#end-the-wait"},
 "enumdef-eventratelimitedge": {"dfnID":"enumdef-eventratelimitedge","dfnText":"EventRateLimitEdge","external":false,"refSections":[{"refs":[{"id":"ref-for-enumdef-eventratelimitedge"},{"id":"ref-for-enumdef-eventratelimitedge①"}],"title":"2.1. Additions to AddEventListenerOptions"},{"refs":[{"id":"ref-for-enumdef-eventratelimitedge②"}],"title":"2.2. Reading the options"}],"url":"#enumdef-eventratelimitedge"},
+"event-in-delayed-call-flag": {"dfnID":"event-in-delayed-call-flag","dfnText":"in delayed call flag","external":false,"refSections":[{"refs":[{"id":"ref-for-event-in-delayed-call-flag"},{"id":"ref-for-event-in-delayed-call-flag①"}],"title":"3.3. Delayed calls"},{"refs":[{"id":"ref-for-event-in-delayed-call-flag②"}],"title":"7. Changes to other standards"}],"url":"#event-in-delayed-call-flag"},
 "event-listener-rate-limit": {"dfnID":"event-listener-rate-limit","dfnText":"rate limit","external":false,"refSections":[{"refs":[{"id":"ref-for-event-listener-rate-limit"}],"title":"2.2. Reading the options"},{"refs":[{"id":"ref-for-event-listener-rate-limit①"},{"id":"ref-for-event-listener-rate-limit②"},{"id":"ref-for-event-listener-rate-limit③"}],"title":"3.1. When an event reaches the listener"},{"refs":[{"id":"ref-for-event-listener-rate-limit④"},{"id":"ref-for-event-listener-rate-limit⑤"}],"title":"3.2. When the time is up"}],"url":"#event-listener-rate-limit"},
 "event-listener-rate-limit-timer": {"dfnID":"event-listener-rate-limit-timer","dfnText":"rate limit timer","external":false,"refSections":[{"refs":[{"id":"ref-for-event-listener-rate-limit-timer"}],"title":"3.1. When an event reaches the listener"},{"refs":[{"id":"ref-for-event-listener-rate-limit-timer①"},{"id":"ref-for-event-listener-rate-limit-timer②"},{"id":"ref-for-event-listener-rate-limit-timer③"},{"id":"ref-for-event-listener-rate-limit-timer④"}],"title":"3.2. When the time is up"},{"refs":[{"id":"ref-for-event-listener-rate-limit-timer⑤"}],"title":"3.4. Removing a listener that is waiting"}],"url":"#event-listener-rate-limit-timer"},
-"event-listener-waiting-call": {"dfnID":"event-listener-waiting-call","dfnText":"waiting call","external":false,"refSections":[{"refs":[{"id":"ref-for-event-listener-waiting-call"},{"id":"ref-for-event-listener-waiting-call①"}],"title":"3.1. When an event reaches the listener"},{"refs":[{"id":"ref-for-event-listener-waiting-call②"},{"id":"ref-for-event-listener-waiting-call③"},{"id":"ref-for-event-listener-waiting-call④"}],"title":"3.2. When the time is up"},{"refs":[{"id":"ref-for-event-listener-waiting-call⑤"}],"title":"3.4. Removing a listener that is waiting"}],"url":"#event-listener-waiting-call"},
+"event-listener-waiting-call": {"dfnID":"event-listener-waiting-call","dfnText":"waiting call","external":false,"refSections":[{"refs":[{"id":"ref-for-event-listener-waiting-call"},{"id":"ref-for-event-listener-waiting-call①"},{"id":"ref-for-event-listener-waiting-call②"}],"title":"3.1. When an event reaches the listener"},{"refs":[{"id":"ref-for-event-listener-waiting-call③"},{"id":"ref-for-event-listener-waiting-call④"},{"id":"ref-for-event-listener-waiting-call⑤"}],"title":"3.2. When the time is up"},{"refs":[{"id":"ref-for-event-listener-waiting-call⑥"}],"title":"3.4. Removing a listener that is waiting"}],"url":"#event-listener-waiting-call"},
 "f14b47b8": {"dfnID":"f14b47b8","dfnText":"unsigned long long","external":true,"refSections":[{"refs":[{"id":"ref-for-idl-unsigned-long-long"},{"id":"ref-for-idl-unsigned-long-long①"},{"id":"ref-for-idl-unsigned-long-long②"},{"id":"ref-for-idl-unsigned-long-long③"}],"title":"2.1. Additions to AddEventListenerOptions"}],"url":"https://webidl.spec.whatwg.org/#idl-unsigned-long-long"},
 "f824d6be": {"dfnID":"f824d6be","dfnText":"touch target list","external":true,"refSections":[{"refs":[{"id":"ref-for-event-touch-target-list"}],"title":"3.3. Delayed calls"}],"url":"https://dom.spec.whatwg.org/#event-touch-target-list"},
 "f937b7b6": {"dfnID":"f937b7b6","dfnText":"continue","external":true,"refSections":[{"refs":[{"id":"ref-for-iteration-continue"}],"title":"3.1. When an event reaches the listener"}],"url":"https://infra.spec.whatwg.org/#iteration-continue"},
@@ -3523,9 +3578,12 @@ let dfnPanelData = {
 "rate-limit": {"dfnID":"rate-limit","dfnText":"rate limit","external":false,"refSections":[{"refs":[{"id":"ref-for-rate-limit"},{"id":"ref-for-rate-limit①"},{"id":"ref-for-rate-limit②"}],"title":"2.2. Reading the options"}],"url":"#rate-limit"},
 "rate-limit-edge": {"dfnID":"rate-limit-edge","dfnText":"edge","external":false,"refSections":[{"refs":[{"id":"ref-for-rate-limit-edge"},{"id":"ref-for-rate-limit-edge①"}],"title":"2.2. Reading the options"},{"refs":[{"id":"ref-for-rate-limit-edge②"},{"id":"ref-for-rate-limit-edge③"}],"title":"3.1. When an event reaches the listener"}],"url":"#rate-limit-edge"},
 "rate-limit-kind": {"dfnID":"rate-limit-kind","dfnText":"kind","external":false,"refSections":[{"refs":[{"id":"ref-for-rate-limit-kind"},{"id":"ref-for-rate-limit-kind①"}],"title":"2.2. Reading the options"},{"refs":[{"id":"ref-for-rate-limit-kind②"}],"title":"3.1. When an event reaches the listener"},{"refs":[{"id":"ref-for-rate-limit-kind③"}],"title":"3.2. When the time is up"}],"url":"#rate-limit-kind"},
+"rate-limit-timer": {"dfnID":"rate-limit-timer","dfnText":"rate limit timer","external":false,"refSections":[{"refs":[{"id":"ref-for-rate-limit-timer"}],"title":"2.2. Reading the options"},{"refs":[{"id":"ref-for-rate-limit-timer①"},{"id":"ref-for-rate-limit-timer②"}],"title":"3.2. When the time is up"}],"url":"#rate-limit-timer"},
+"rate-limit-timer-global": {"dfnID":"rate-limit-timer-global","dfnText":"global","external":false,"refSections":[{"refs":[{"id":"ref-for-rate-limit-timer-global"}],"title":"3.1. When an event reaches the listener"},{"refs":[{"id":"ref-for-rate-limit-timer-global①"}],"title":"3.2. When the time is up"}],"url":"#rate-limit-timer-global"},
 "rate-limit-wait": {"dfnID":"rate-limit-wait","dfnText":"wait","external":false,"refSections":[{"refs":[{"id":"ref-for-rate-limit-wait"},{"id":"ref-for-rate-limit-wait①"}],"title":"2.2. Reading the options"},{"refs":[{"id":"ref-for-rate-limit-wait②"}],"title":"3.2. When the time is up"}],"url":"#rate-limit-wait"},
 "run-a-delayed-call": {"dfnID":"run-a-delayed-call","dfnText":"run a delayed call","external":false,"refSections":[{"refs":[{"id":"ref-for-run-a-delayed-call"}],"title":"3.2. When the time is up"}],"url":"#run-a-delayed-call"},
 "start-the-timer": {"dfnID":"start-the-timer","dfnText":"start the timer","external":false,"refSections":[{"refs":[{"id":"ref-for-start-the-timer"}],"title":"3.1. When an event reaches the listener"},{"refs":[{"id":"ref-for-start-the-timer①"}],"title":"3.2. When the time is up"}],"url":"#start-the-timer"},
+"target-global": {"dfnID":"target-global","dfnText":"target global","external":false,"refSections":[{"refs":[{"id":"ref-for-target-global"}],"title":"3.2. When the time is up"},{"refs":[{"id":"ref-for-target-global①"}],"title":"3.3. Delayed calls"}],"url":"#target-global"},
 "use-the-dispatch-state": {"dfnID":"use-the-dispatch-state","dfnText":"use the dispatch state","external":false,"refSections":[{"refs":[{"id":"ref-for-use-the-dispatch-state"},{"id":"ref-for-use-the-dispatch-state①"}],"title":"3.3. Delayed calls"}],"url":"#use-the-dispatch-state"},
 };
 
@@ -4413,17 +4471,21 @@ let refsData = {
 "#dom-eventratelimitoptions-wait": {"displayText":"wait","export":true,"for_":["EventRateLimitOptions"],"level":"","normative":true,"shortname":"calmer-events","spec":"calmer-events","status":"local","text":"wait","type":"dict-member","url":"#dom-eventratelimitoptions-wait"},
 "#end-the-wait": {"displayText":"end the wait","export":true,"for_":[],"level":"","normative":true,"shortname":"calmer-events","spec":"calmer-events","status":"local","text":"end the wait","type":"dfn","url":"#end-the-wait"},
 "#enumdef-eventratelimitedge": {"displayText":"EventRateLimitEdge","export":true,"for_":[],"level":"","normative":true,"shortname":"calmer-events","spec":"calmer-events","status":"local","text":"EventRateLimitEdge","type":"enum","url":"#enumdef-eventratelimitedge"},
+"#event-in-delayed-call-flag": {"displayText":"in delayed call flag","export":true,"for_":["Event"],"level":"","normative":true,"shortname":"calmer-events","spec":"calmer-events","status":"local","text":"in delayed call flag","type":"dfn","url":"#event-in-delayed-call-flag"},
 "#event-listener-rate-limit": {"displayText":"rate limit","export":true,"for_":["event listener"],"level":"","normative":true,"shortname":"calmer-events","spec":"calmer-events","status":"local","text":"rate limit","type":"dfn","url":"#event-listener-rate-limit"},
 "#event-listener-rate-limit-timer": {"displayText":"rate limit timer","export":true,"for_":["event listener"],"level":"","normative":true,"shortname":"calmer-events","spec":"calmer-events","status":"local","text":"rate limit timer","type":"dfn","url":"#event-listener-rate-limit-timer"},
 "#event-listener-waiting-call": {"displayText":"waiting call","export":true,"for_":["event listener"],"level":"","normative":true,"shortname":"calmer-events","spec":"calmer-events","status":"local","text":"waiting call","type":"dfn","url":"#event-listener-waiting-call"},
-"#get-the-rate-limit": {"displayText":"get the rate limit","export":true,"for_":[],"level":"","normative":true,"shortname":"calmer-events","spec":"calmer-events","status":"local","text":"get the rate limit","type":"dfn","url":"#get-the-rate-limit"},
+"#get-the-rate-limit": {"displayText":"getting the rate limit","export":true,"for_":[],"level":"","normative":true,"shortname":"calmer-events","spec":"calmer-events","status":"local","text":"getting the rate limit","type":"dfn","url":"#get-the-rate-limit"},
 "#limit-an-event": {"displayText":"limiting an event","export":true,"for_":[],"level":"","normative":true,"shortname":"calmer-events","spec":"calmer-events","status":"local","text":"limiting an event","type":"dfn","url":"#limit-an-event"},
 "#rate-limit": {"displayText":"rate limit","export":true,"for_":[],"level":"","normative":true,"shortname":"calmer-events","spec":"calmer-events","status":"local","text":"rate limit","type":"dfn","url":"#rate-limit"},
 "#rate-limit-edge": {"displayText":"edge","export":true,"for_":["rate limit"],"level":"","normative":true,"shortname":"calmer-events","spec":"calmer-events","status":"local","text":"edge","type":"dfn","url":"#rate-limit-edge"},
 "#rate-limit-kind": {"displayText":"kind","export":true,"for_":["rate limit"],"level":"","normative":true,"shortname":"calmer-events","spec":"calmer-events","status":"local","text":"kind","type":"dfn","url":"#rate-limit-kind"},
+"#rate-limit-timer": {"displayText":"rate limit timer","export":true,"for_":[],"level":"","normative":true,"shortname":"calmer-events","spec":"calmer-events","status":"local","text":"rate limit timer","type":"dfn","url":"#rate-limit-timer"},
+"#rate-limit-timer-global": {"displayText":"global","export":true,"for_":["rate limit timer"],"level":"","normative":true,"shortname":"calmer-events","spec":"calmer-events","status":"local","text":"global","type":"dfn","url":"#rate-limit-timer-global"},
 "#rate-limit-wait": {"displayText":"wait","export":true,"for_":["rate limit"],"level":"","normative":true,"shortname":"calmer-events","spec":"calmer-events","status":"local","text":"wait","type":"dfn","url":"#rate-limit-wait"},
 "#run-a-delayed-call": {"displayText":"run a delayed call","export":true,"for_":[],"level":"","normative":true,"shortname":"calmer-events","spec":"calmer-events","status":"local","text":"run a delayed call","type":"dfn","url":"#run-a-delayed-call"},
 "#start-the-timer": {"displayText":"start the timer","export":true,"for_":[],"level":"","normative":true,"shortname":"calmer-events","spec":"calmer-events","status":"local","text":"start the timer","type":"dfn","url":"#start-the-timer"},
+"#target-global": {"displayText":"target global","export":true,"for_":[],"level":"","normative":true,"shortname":"calmer-events","spec":"calmer-events","status":"local","text":"target global","type":"dfn","url":"#target-global"},
 "#use-the-dispatch-state": {"displayText":"use the dispatch state","export":true,"for_":[],"level":"","normative":true,"shortname":"calmer-events","spec":"calmer-events","status":"local","text":"use the dispatch state","type":"dfn","url":"#use-the-dispatch-state"},
 "https://dom.spec.whatwg.org/#concept-event-listener": {"displayText":"event listener","export":true,"for_":[],"level":"","normative":true,"shortname":"dom","spec":"dom","status":"anchor-block","text":"event listener","type":"dfn","url":"https://dom.spec.whatwg.org/#concept-event-listener"},
 "https://dom.spec.whatwg.org/#concept-event-listener-inner-invoke": {"displayText":"inner invoke","export":true,"for_":[],"level":"","normative":true,"shortname":"dom","spec":"dom","status":"anchor-block","text":"inner invoke","type":"dfn","url":"https://dom.spec.whatwg.org/#concept-event-listener-inner-invoke"},
@@ -4449,6 +4511,7 @@ let refsData = {
 "https://dom.spec.whatwg.org/#event-relatedtarget": {"displayText":"relatedTarget","export":true,"for_":["Event"],"level":"","normative":true,"shortname":"dom","spec":"dom","status":"anchor-block","text":"relatedtarget","type":"dfn","url":"https://dom.spec.whatwg.org/#event-relatedtarget"},
 "https://dom.spec.whatwg.org/#event-target": {"displayText":"target","export":true,"for_":["Event"],"level":"","normative":true,"shortname":"dom","spec":"dom","status":"anchor-block","text":"target","type":"dfn","url":"https://dom.spec.whatwg.org/#event-target"},
 "https://dom.spec.whatwg.org/#event-touch-target-list": {"displayText":"touch target list","export":true,"for_":["Event"],"level":"","normative":true,"shortname":"dom","spec":"dom","status":"anchor-block","text":"touch target list","type":"dfn","url":"https://dom.spec.whatwg.org/#event-touch-target-list"},
+"https://dom.spec.whatwg.org/#eventtarget": {"displayText":"EventTarget","export":true,"for_":[],"level":"1","normative":true,"shortname":"dom","spec":"dom","status":"current","text":"EventTarget","type":"interface","url":"https://dom.spec.whatwg.org/#eventtarget"},
 "https://dom.spec.whatwg.org/#in-passive-listener-flag": {"displayText":"in passive listener flag","export":true,"for_":[],"level":"","normative":true,"shortname":"dom","spec":"dom","status":"anchor-block","text":"in passive listener flag","type":"dfn","url":"https://dom.spec.whatwg.org/#in-passive-listener-flag"},
 "https://dom.spec.whatwg.org/#remove-an-event-listener": {"displayText":"remove an event listener","export":true,"for_":[],"level":"","normative":true,"shortname":"dom","spec":"dom","status":"anchor-block","text":"remove an event listener","type":"dfn","url":"https://dom.spec.whatwg.org/#remove-an-event-listener"},
 "https://dom.spec.whatwg.org/#stop-immediate-propagation-flag": {"displayText":"stop immediate propagation flag","export":true,"for_":[],"level":"","normative":true,"shortname":"dom","spec":"dom","status":"anchor-block","text":"stop immediate propagation flag","type":"dfn","url":"https://dom.spec.whatwg.org/#stop-immediate-propagation-flag"},
@@ -4464,6 +4527,7 @@ let refsData = {
 "https://html.spec.whatwg.org/multipage/webappapis.html#concept-relevant-global": {"displayText":"relevant global object","export":true,"for_":[],"level":"","normative":true,"shortname":"html","spec":"html","status":"anchor-block","text":"relevant global object","type":"dfn","url":"https://html.spec.whatwg.org/multipage/webappapis.html#concept-relevant-global"},
 "https://html.spec.whatwg.org/multipage/webappapis.html#queue-a-global-task": {"displayText":"queue a global task","export":true,"for_":[],"level":"","normative":true,"shortname":"html","spec":"html","status":"anchor-block","text":"queue a global task","type":"dfn","url":"https://html.spec.whatwg.org/multipage/webappapis.html#queue-a-global-task"},
 "https://html.spec.whatwg.org/multipage/webappapis.html#report-an-exception": {"displayText":"report an exception","export":true,"for_":[],"level":"","normative":true,"shortname":"html","spec":"html","status":"anchor-block","text":"report an exception","type":"dfn","url":"https://html.spec.whatwg.org/multipage/webappapis.html#report-an-exception"},
+"https://html.spec.whatwg.org/multipage/workers.html#workerglobalscope": {"displayText":"WorkerGlobalScope","export":true,"for_":[],"level":"1","normative":true,"shortname":"html","spec":"html","status":"current","text":"WorkerGlobalScope","type":"interface","url":"https://html.spec.whatwg.org/multipage/workers.html#workerglobalscope"},
 "https://infra.spec.whatwg.org/#iteration-continue": {"displayText":"continue","export":true,"for_":["iteration"],"level":"1","normative":true,"shortname":"infra","spec":"infra","status":"current","text":"continue","type":"dfn","url":"https://infra.spec.whatwg.org/#iteration-continue"},
 "https://infra.spec.whatwg.org/#list-clone": {"displayText":"clone","export":true,"for_":["list","stack","queue","set"],"level":"1","normative":true,"shortname":"infra","spec":"infra","status":"current","text":"clone","type":"dfn","url":"https://infra.spec.whatwg.org/#list-clone"},
 "https://infra.spec.whatwg.org/#map-exists": {"displayText":"exist","export":true,"for_":["map"],"level":"1","normative":true,"shortname":"infra","spec":"infra","status":"current","text":"exist","type":"dfn","url":"https://infra.spec.whatwg.org/#map-exists"},
@@ -4474,7 +4538,11 @@ let refsData = {
 "https://webidl.spec.whatwg.org/#dfn-associated-realm": {"displayText":"associated realm","export":true,"for_":[],"level":"","normative":true,"shortname":"webidl","spec":"webidl","status":"anchor-block","text":"associated realm","type":"dfn","url":"https://webidl.spec.whatwg.org/#dfn-associated-realm"},
 "https://webidl.spec.whatwg.org/#dfn-throw": {"displayText":"throw","export":true,"for_":["exception"],"level":"1","normative":true,"shortname":"webidl","spec":"webidl","status":"current","text":"throw","type":"dfn","url":"https://webidl.spec.whatwg.org/#dfn-throw"},
 "https://webidl.spec.whatwg.org/#exceptiondef-typeerror": {"displayText":"TypeError","export":true,"for_":[],"level":"1","normative":true,"shortname":"webidl","spec":"webidl","status":"current","text":"TypeError","type":"exception","url":"https://webidl.spec.whatwg.org/#exceptiondef-typeerror"},
+"https://webidl.spec.whatwg.org/#idl-DOMException": {"displayText":"DOMException","export":true,"for_":[],"level":"1","normative":true,"shortname":"webidl","spec":"webidl","status":"current","text":"DOMException","type":"interface","url":"https://webidl.spec.whatwg.org/#idl-DOMException"},
 "https://webidl.spec.whatwg.org/#idl-unsigned-long-long": {"displayText":"unsigned long long","export":true,"for_":[],"level":"1","normative":true,"shortname":"webidl","spec":"webidl","status":"current","text":"unsigned long long","type":"interface","url":"https://webidl.spec.whatwg.org/#idl-unsigned-long-long"},
+"https://webidl.spec.whatwg.org/#invalidstateerror": {"displayText":"InvalidStateError","export":true,"for_":[],"level":"1","normative":true,"shortname":"webidl","spec":"webidl","status":"current","text":"InvalidStateError","type":"exception","url":"https://webidl.spec.whatwg.org/#invalidstateerror"},
+"https://webidl.spec.whatwg.org/#notsupportederror": {"displayText":"NotSupportedError","export":true,"for_":[],"level":"1","normative":true,"shortname":"webidl","spec":"webidl","status":"current","text":"NotSupportedError","type":"exception","url":"https://webidl.spec.whatwg.org/#notsupportederror"},
+"https://webidl.spec.whatwg.org/#this": {"displayText":"this","export":true,"for_":[],"level":"1","normative":true,"shortname":"webidl","spec":"webidl","status":"current","text":"this","type":"dfn","url":"https://webidl.spec.whatwg.org/#this"},
 };
 
 function mkRefHint(link, ref) {

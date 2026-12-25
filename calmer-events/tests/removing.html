@@ -45,6 +45,39 @@
 
   promise_test(async (t) => {
     const target = new EventTarget();
+    const controller = new AbortController();
+    controller.signal.addEventListener('abort', (event) => event.stopImmediatePropagation());
+    const calls = listen(target, { debounce: WAIT, signal: controller.signal });
+    send(target, 1);
+    controller.abort();
+    send(target, 2);
+    await assertDropped(t, calls);
+  }, 'aborting the signal removes the listener even if another listener stops the abort event');
+
+  promise_test(async (t) => {
+    const target = new EventTarget();
+    const { signal } = new AbortController();
+    const calls = listen(target, { debounce: WAIT, signal });
+    send(target, 1);
+    signal.dispatchEvent(new Event('abort'));
+    assert_array_equals(calls, [], 'the call is delayed');
+    await waitForCalls(t, calls, 1);
+    assert_array_equals(calls, [1]);
+  }, 'an abort event from script removes nothing');
+
+  test(() => {
+    const target = new EventTarget();
+    const controller = new AbortController();
+    const { calls, listener } = recorder();
+    target.addEventListener('test', listener, { throttle: { wait: LONG, edge: 'leading' } });
+    target.addEventListener('test', listener, { throttle: LONG, signal: controller.signal });
+    controller.abort();
+    burst(target, 1, 2);
+    assert_array_equals(calls, [1]);
+  }, 'the signal of a second add that does nothing does not remove the first listener');
+
+  promise_test(async (t) => {
+    const target = new EventTarget();
     const { calls, listener } = recorder();
     target.addEventListener('test', listener, { debounce: WAIT });
     send(target, 1);

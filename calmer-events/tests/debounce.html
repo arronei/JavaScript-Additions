@@ -57,6 +57,21 @@
   }, 'debounce, edge: "both": the listener runs at the start, and at the end if more events came');
 
   promise_test(async (t) => {
+    const target = new EventTarget();
+    const calls = [];
+    await new Promise((resolve) => {
+      target.addEventListener('test', (event) => {
+        calls.push(event.detail);
+        // Right after the delayed call, before any timer can run.
+        if (event.detail === 2) queueMicrotask(() => { send(target, 3); resolve(); });
+      }, { debounce: { wait: WAIT, edge: 'both' } });
+      burst(target, 1, 2);
+      assert_array_equals(calls, [1]);
+    });
+    assert_array_equals(calls, [1, 2, 3]);
+  }, 'debounce, edge: "both": an event right after the delayed call starts a new burst at once');
+
+  promise_test(async (t) => {
     // The page may be too slow for the events to come close together, so the test goes by the gaps that it saw.
     for (let tries = 0; tries < 5; tries++) {
       const target = new EventTarget();

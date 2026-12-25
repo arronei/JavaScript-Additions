@@ -1,4 +1,7 @@
 'use strict';
+// In a web-platform-tests checkout, this does nothing.
+if (location.search.includes('polyfill')) importScripts('../../polyfill/calmer-events.js');
+
 const target = new EventTarget();
 const calls = [];
 target.addEventListener('test', (event) => {

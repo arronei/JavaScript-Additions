@@ -144,13 +144,13 @@
     const results = [];
     target.addEventListener('test', (event) => {
       try { target.dispatchEvent(event); results.push('dispatched'); } catch (error) { results.push(error.name); }
-      event.initEvent('changed', false, false);
-      results.push(event.type);
+      event.initEvent('changed', true, true);
+      results.push(event.type, event.bubbles);
     }, { debounce: WAIT });
     target.dispatchEvent(new Event('test'));
     assert_equals(results.length, 0, 'the call is delayed');
-    await waitForCalls(t, results, 2);
-    assert_array_equals(results, ['InvalidStateError', 'test']);
+    await waitForCalls(t, results, 3);
+    assert_array_equals(results, ['InvalidStateError', 'test', false]);
   }, 'an event cannot be dispatched or initialized again during its delayed call');
 
   promise_test(async (t) => {
@@ -188,6 +188,80 @@
     await waitForCalls(t, events, 2);
     assert_array_equals(events, ['the event', undefined], 'outside and inside a shadow tree');
   }, 'window.event is the event during a delayed call, except in a shadow tree');
+
+  promise_test(async (t) => {
+    const host = document.createElement('div');
+    const b = host.attachShadow({ mode: 'open' }).appendChild(document.createElement('b'));
+    t.add_cleanup(() => b.remove());
+    const seen = [];
+    b.addEventListener('test', () => seen.push(window.event), { debounce: WAIT });
+    b.dispatchEvent(new Event('test'));
+    assert_equals(seen.length, 0, 'the call is delayed');
+    document.body.append(b);
+    await waitForCalls(t, seen, 1);
+    assert_array_equals(seen, [undefined]);
+  }, 'window.event goes by where the listener was when the event reached it');
+
+  promise_test(async (t) => {
+    const [outside, inside] = [new EventTarget(), new EventTarget()];
+    const seen = [];
+    inside.addEventListener('test', (event) => seen.push(window.event === event));
+    outside.addEventListener('test', (event) => {
+      inside.dispatchEvent(new Event('test'));
+      seen.push(window.event === event);
+    }, { debounce: WAIT });
+    outside.dispatchEvent(new Event('test'));
+    assert_equals(seen.length, 0, 'the call is delayed');
+    await waitForCalls(t, seen, 2);
+    assert_array_equals(seen, [true, true]);
+  }, 'an event dispatched during a delayed call is window.event for its own listeners');
+
+  promise_test(async (t) => {
+    const target = new EventTarget();
+    const seen = [];
+    target.addEventListener('test', (event) => seen.push(event.cancelBubble), { debounce: WAIT });
+    target.addEventListener('test', (event) => event.stopImmediatePropagation());
+    target.dispatchEvent(new Event('test'));
+    assert_equals(seen.length, 0, 'the call is delayed');
+    await waitForCalls(t, seen, 1);
+    assert_array_equals(seen, [false]);
+  }, 'a later listener that stops the event does not stop the delayed call, or show in cancelBubble');
+
+  promise_test(async (t) => {
+    const target = new EventTarget();
+    const seen = [];
+    const event = new Event('test');
+    target.addEventListener('test', (event) => seen.push(event.type, event.target), { debounce: WAIT });
+    target.dispatchEvent(event);
+    assert_equals(seen.length, 0, 'the call is delayed');
+    event.initEvent('other');
+    await waitForCalls(t, seen, 2);
+    assert_array_equals(seen, ['test', target]);
+    assert_equals(event.type, 'other', 'after the call');
+  }, 'type and target are as they were even if the event was initialized again while the call waited');
+
+  promise_test(async (t) => {
+    const target = new EventTarget();
+    const seen = [];
+    target.addEventListener('test', (event) => {
+      event.composedPath().length = 0;
+      seen.push(event.composedPath().length);
+    }, { debounce: WAIT });
+    target.dispatchEvent(new Event('test'));
+    assert_equals(seen.length, 0, 'the call is delayed');
+    await waitForCalls(t, seen, 1);
+    assert_array_equals(seen, [1]);
+  }, 'composedPath() gives a new array each time in a delayed call');
+
+  promise_test(async (t) => {
+    const log = [];
+    const image = new Image();
+    image.addEventListener('error', (event) => log.push(['delayed', event.isTrusted]), { debounce: WAIT });
+    image.addEventListener('error', (event) => log.push(['now', event.isTrusted]));
+    image.src = 'data:,';
+    await waitForCalls(t, log, 2);
+    assert_object_equals(log, [['now', true], ['delayed', true]]);
+  }, 'an event from the browser is still trusted in a delayed call');
 
   promise_test(async (t) => {
     const calls = [];

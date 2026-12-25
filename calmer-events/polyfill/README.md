@@ -54,13 +54,20 @@ All 13 tests pass in Chromium.
 
 1. **A callback that already has no limit** can be added again with one, and then runs twice for an event. A page can't
    ask which listeners there are, and the polyfill only knows the ones with a limit.
-2. **Workers and frames** need to load the polyfill themselves.
+2. **Workers and frames** each need to load the polyfill themselves.
 3. **Waits over 2<sup>31</sup> − 1 milliseconds**, some 25 days, are cut to that, the most `setTimeout()` can take.
-4. **`initEvent()`** during a delayed call does change the event, though its `type` stays the same until the call ends.
-5. **Options that the polyfill doesn't know**, such as ones that browsers add later, are not passed on.
-6. **Developer tools** show the wrapper in place of the page's function.
+4. **`document.open()`** removes every listener, and the polyfill doesn't notice. A waiting call still comes, and a
+   callback that had a limit can't be added again until it is removed.
+5. **`window.event`** is the delayed call's event in listeners that the browser itself runs during that call, for example
+   for `element.click()`.
+6. **A frozen event** can't be given its values back, so its delayed call is lost and an error is reported.
+7. **A node that comes from a frame** loses its listeners with a limit when the frame goes away, because their wrappers
+   belong to the frame.
+8. **Short waits** can be stretched to 4 milliseconds, as `setTimeout()` does in long chains.
+9. **Options that the polyfill doesn't know**, such as ones that browsers add later, are not passed on.
+10. **Developer tools** show the wrapper in place of the page's function.
 
-The first two make a conformance test each fail: see [expected-failures.json](expected-failures.json).
+The first and the seventh each make a conformance test fail: see [expected-failures.json](expected-failures.json).
 
 ## Notes for browser engines
 

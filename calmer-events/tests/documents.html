@@ -35,7 +35,35 @@
   }, 'a waiting call is lost when its document goes away');
 
   promise_test(async (t) => {
-    const worker = new Worker('resources/worker.js');
+    const frame = await openFrame(t);
+    const node = frame.contentDocument.body.appendChild(frame.contentDocument.createElement('p'));
+    const calls = [];
+    node.addEventListener('test', (event) => calls.push(event.detail), { throttle: { wait: LONG, edge: 'leading' } });
+    burst(node, 1, 2);
+    assert_array_equals(calls, [1], 'in the frame');
+    document.body.append(node);
+    t.add_cleanup(() => node.remove());
+    frame.remove();
+    burst(node, 3, 4);
+    assert_array_equals(calls, [1, 3], 'in the new document');
+  }, 'a listener starts fresh when its node moves to another document, so a timer of a document that is gone does not hold it');
+
+  promise_test(async (t) => {
+    const frame = await openFrame(t);
+    const node = document.body.appendChild(document.createElement('p'));
+    t.add_cleanup(() => node.remove());
+    const calls = [];
+    node.addEventListener('test', (event) => calls.push(event.detail), { throttle: WAIT });
+    burst(node, 1, 2);
+    frame.contentDocument.body.append(node);
+    send(node, 3);
+    assert_array_equals(calls, [1, 3], 'at once');
+    await settle(t);
+    assert_array_equals(calls, [1, 3], 'the call that waited is replaced');
+  }, 'when a listener starts fresh in another document, an older waiting call is dropped');
+
+  promise_test(async (t) => {
+    const worker = new Worker(`resources/worker.js${location.search.includes('polyfill') ? '?polyfill' : ''}`);
     t.add_cleanup(() => worker.terminate());
     const calls = await new Promise((resolve, reject) => {
       worker.onmessage = (event) => resolve(event.data);

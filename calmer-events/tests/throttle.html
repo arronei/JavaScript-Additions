@@ -75,12 +75,16 @@
 
   promise_test(async (t) => {
     const target = new EventTarget();
-    const calls = listen(target, { throttle: WAIT });
+    const calls = [];
+    let atOnce;
+    target.addEventListener('test', (event) => {
+      calls.push(event.detail);
+      // Right after the delayed call, before any timer can run.
+      if (event.detail === 2) queueMicrotask(() => { send(target, 3); atOnce = [...calls]; });
+    }, { throttle: WAIT });
     burst(target, 1, 2);
-    await waitForCalls(t, calls, 2);
-    send(target, 3);
-    assert_array_equals(calls, [1, 2], 'an event right after a delayed call waits');
     await waitForCalls(t, calls, 3);
+    assert_array_equals(atOnce, [1, 2], 'an event right after a delayed call waits');
     assert_array_equals(calls, [1, 2, 3]);
   }, 'throttle: a delayed call starts a new period');
 

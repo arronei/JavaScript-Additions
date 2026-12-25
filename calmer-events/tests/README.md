@@ -5,7 +5,7 @@ not the polyfill, and load no polyfill unless the URL has `?polyfill`. The polyf
 see [the polyfill](../polyfill/).
 
 - [REQUIREMENTS.md](REQUIREMENTS.md) lists the testable requirements in the spec, the subtests that check them, and what
-  isn't tested.
+  isn't tested. It also records the independent review, and the broken implementations that the tests catch.
 - [baseline-passes.json](baseline-passes.json) lists the subtests that pass in a browser without the feature on
   purpose. There are none: `node tools/run-tests.mjs --baseline calmer-events` checks that every subtest fails there.
 
@@ -20,7 +20,7 @@ These use [testharness.js](https://web-platform-tests.org/writing-tests/testharn
 repository's test runner or a web-platform-tests server, not from this site. [Tests](../../tests/) says how. Select a
 test to read it.
 
-`resources/calmer.js` has the helpers. Timers can be late, so the tests never rely on a call coming soon: they send a
+`resources/calmer.js` has the helpers, `resources/frame.html` is a second document, and `resources/worker.js` a worker. Timers can be late, so the tests never rely on a call coming soon: they send a
 burst of events in one go, or use a wait that is much longer than the test.
 
 | Test | What it checks |
@@ -31,9 +31,9 @@ burst of events in one go, or use a wait that is much longer than the test.
 | [prevent-default.html](https://github.com/arronei/JavaScript-Additions/blob/main/calmer-events/tests/prevent-default.html) | `preventDefault()` does nothing, in calls that are delayed and in ones that aren't. |
 | [delayed-calls.html](https://github.com/arronei/JavaScript-Additions/blob/main/calmer-events/tests/delayed-calls.html) | The event during a delayed call and after it, shadow trees, `window.event`, and exceptions. |
 | [removing.html](https://github.com/arronei/JavaScript-Additions/blob/main/calmer-events/tests/removing.html) | `removeEventListener()`, `signal`, and `once`. |
-| [documents.html](https://github.com/arronei/JavaScript-Additions/blob/main/calmer-events/tests/documents.html) | A frame that goes away, and a worker. |
+| [documents.html](https://github.com/arronei/JavaScript-Additions/blob/main/calmer-events/tests/documents.html) | A frame that goes away, nodes that move to another document, and a worker. |
 
 ## With the polyfill
 
-`node tools/run-tests.mjs --polyfill calmer-events` runs these tests against the polyfill. 93 of the 95 subtests pass.
+`node tools/run-tests.mjs --polyfill calmer-events` runs these tests against the polyfill. 105 of the 107 subtests pass.
 [The polyfill's notes](../polyfill/#where-the-polyfill-differs-from-the-spec) say why the other two can't.
