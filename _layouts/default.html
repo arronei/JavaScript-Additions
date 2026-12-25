@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="{{ page.lang | default: site.lang | default: "en-US" }}">
+  <head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+{% seo %}
+    <link rel="stylesheet" href="{{ "/assets/css/style.css?v=" | append: site.github.build_revision | relative_url }}">
+    {% include head-custom.html %}
+    <script>document.documentElement.dataset.theme = localStorage.theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");</script>
+    <style>
+      #theme-toggle { position: fixed; top: 12px; right: 12px; z-index: 10; width: 36px; height: 36px; padding: 0; display: grid; place-items: center; border: 1px solid #d0d7de; border-radius: 6px; background: #f6f8fa; color: #24292f; cursor: pointer; }
+      #theme-toggle svg { width: 18px; height: 18px; fill: currentColor; }
+      #theme-toggle .sun, [data-theme=dark] #theme-toggle .moon { display: none; }
+      [data-theme=dark] #theme-toggle .sun { display: block; }
+      [data-theme=dark] { color-scheme: dark; }
+      [data-theme=dark] body, [data-theme=dark] .markdown-body { background: #0d1117; color: #e6edf3; }
+      [data-theme=dark] a { color: #58a6ff; }
+      [data-theme=dark] h1, [data-theme=dark] h2, [data-theme=dark] hr, [data-theme=dark] table th, [data-theme=dark] table td, [data-theme=dark] .footer { border-color: #30363d; }
+      [data-theme=dark] code, [data-theme=dark] pre, [data-theme=dark] tt { background: #161b22; color: #e6edf3; }
+      [data-theme=dark] table tr { background: #0d1117; border-color: #30363d; }
+      [data-theme=dark] table tr:nth-child(2n) { background: #161b22; }
+      [data-theme=dark] blockquote { color: #8b949e; border-color: #30363d; }
+      [data-theme=dark] .text-gray { color: #8b949e !important; }
+      [data-theme=dark] .markdown-body pre, [data-theme=dark] .highlight, [data-theme=dark] .markdown-body .highlight pre { background: #161b22; color: #e6edf3; }
+      [data-theme=dark] .markdown-body pre code, [data-theme=dark] .markdown-body pre tt { background: transparent; }
+      [data-theme=dark] .highlight .c, [data-theme=dark] .highlight .c1, [data-theme=dark] .highlight .cm, [data-theme=dark] .highlight .cs { color: #8b949e; }
+      [data-theme=dark] .highlight .k, [data-theme=dark] .highlight .kd, [data-theme=dark] .highlight .kr, [data-theme=dark] .highlight .kt, [data-theme=dark] .highlight .kc, [data-theme=dark] .highlight .ow { color: #ff7b72; }
+      [data-theme=dark] .highlight .s, [data-theme=dark] .highlight .s1, [data-theme=dark] .highlight .s2, [data-theme=dark] .highlight .sr, [data-theme=dark] .highlight .sx { color: #a5d6ff; }
+      [data-theme=dark] .highlight .m, [data-theme=dark] .highlight .mi, [data-theme=dark] .highlight .mf, [data-theme=dark] .highlight .mh, [data-theme=dark] .highlight .nb, [data-theme=dark] .highlight .na, [data-theme=dark] .highlight .no, [data-theme=dark] .highlight .bp, [data-theme=dark] .highlight .vc, [data-theme=dark] .highlight .vg, [data-theme=dark] .highlight .vi { color: #79c0ff; }
+      [data-theme=dark] .highlight .nc, [data-theme=dark] .highlight .nf, [data-theme=dark] .highlight .nn, [data-theme=dark] .highlight .nd { color: #d2a8ff; }
+      [data-theme=dark] .highlight .nt, [data-theme=dark] .highlight .ni, [data-theme=dark] .highlight .ne, [data-theme=dark] .highlight .nl { color: #7ee787; }
+      [data-theme=dark] .highlight .o, [data-theme=dark] .highlight .p, [data-theme=dark] .highlight .n, [data-theme=dark] .highlight .nv { color: #e6edf3; }
+      [data-theme=dark] #theme-toggle { background: #21262d; border-color: #30363d; color: #e6edf3; }
+    </style>
+    {% if content contains "<th>Patch</th>" %}
+    <style>
+      /* Proposals tables (the front page, umbrella pages): room for two links per line in Details and Patch. */
+      .markdown-body table td:nth-last-child(2) { min-width: 9em; }
+      .markdown-body table td:last-child { white-space: nowrap; }
+    </style>
+    {% endif %}
+  </head>
+  <body>
+    <button id="theme-toggle" type="button" aria-label="Toggle light/dark mode" title="Toggle light/dark mode">
+      <svg class="moon" viewBox="0 0 16 16" aria-hidden="true"><path d="M9.598 1.591a.75.75 0 0 1 .785-.175 7 7 0 1 1-8.967 8.967.75.75 0 0 1 .961-.96 5.5 5.5 0 0 0 7.046-7.046.75.75 0 0 1 .175-.786z"/></svg>
+      <svg class="sun" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 12a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm0-1.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM8 0a.75.75 0 0 1 .75.75v1.5a.75.75 0 0 1-1.5 0V.75A.75.75 0 0 1 8 0zm0 13a.75.75 0 0 1 .75.75v1.5a.75.75 0 0 1-1.5 0v-1.5A.75.75 0 0 1 8 13zM2.343 2.343a.75.75 0 0 1 1.061 0l1.06 1.061a.75.75 0 0 1-1.06 1.06l-1.061-1.06a.75.75 0 0 1 0-1.061zm9.193 9.193a.75.75 0 0 1 1.06 0l1.061 1.06a.75.75 0 0 1-1.06 1.061l-1.061-1.06a.75.75 0 0 1 0-1.061zM0 8a.75.75 0 0 1 .75-.75h1.5a.75.75 0 0 1 0 1.5H.75A.75.75 0 0 1 0 8zm13 0a.75.75 0 0 1 .75-.75h1.5a.75.75 0 0 1 0 1.5h-1.5A.75.75 0 0 1 13 8zM2.343 13.657a.75.75 0 0 1 0-1.061l1.06-1.06a.75.75 0 1 1 1.061 1.06l-1.06 1.061a.75.75 0 0 1-1.061 0zm9.193-9.193a.75.75 0 0 1 0-1.06l1.061-1.061a.75.75 0 1 1 1.06 1.06l-1.06 1.061a.75.75 0 0 1-1.061 0z"/></svg>
+    </button>
+    <div class="container-lg px-3 my-5 markdown-body">
+      {{ content }}
+
+      {% if site.github.private != true and site.github.license %}
+      <div class="footer border-top border-gray-light mt-5 pt-3 text-right text-gray">
+        This site is open source. {% github_edit_link "Improve this page" %}.
+      </div>
+      {% endif %}
+    </div>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/anchor-js/4.1.0/anchor.min.js" integrity="sha256-lZaRhKri35AyJSypXXs4o6OPFTbTmUoltBbDCbdzegg=" crossorigin="anonymous"></script>
+    <script>anchors.add();</script>
+    <script>matchMedia("(prefers-color-scheme: dark)").onchange = e => { if (!localStorage.theme) document.documentElement.dataset.theme = e.matches ? "dark" : "light"; };
+    document.getElementById("theme-toggle").onclick = () => { const t = document.documentElement.dataset.theme === "dark" ? "light" : "dark"; document.documentElement.dataset.theme = localStorage.theme = t; };</script>
+  </body>
+</html>

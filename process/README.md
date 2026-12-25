@@ -1,0 +1,38 @@
+# Proposal stages
+
+Each proposal in JavaScript Additions is at one of three stages, or shelved. The stages are a simpler take on the
+[TC39 process](https://tc39.es/process-document/), and their numbers aren't TC39's: they say how far a proposal has got
+toward a standard, not whether it will ship. Every proposal is at stage 0 unless the
+[README](https://github.com/arronei/JavaScript-Additions#readme) says otherwise.
+
+| Stage | Status | Entrance criteria | Purpose |
+| --- | --- | --- | --- |
+| 0 | Proposal | • A folder in this repository with a README that explains the problem and the solution<br>• A spec in Bikeshed<br>• A polyfill and a demo<br>• Conformance tests in web-platform-tests format<br>• A row in the README, an entry with a picture in `_data/proposals.yml`, and a row in `tests/README.md` | Write the idea down in enough detail to discuss, try, and test. Nobody else has agreed to anything. |
+| 1 | Under consideration | • Everything for stage 0<br>• An issue or proposal filed with the [group that would own it](#where-proposals-go)<br>• The group has responded: a reply from an editor or chair, a label, or a place on an agenda<br>• The README row links to that discussion | Find out whether a standards group wants to solve the problem, and change the design based on what it says. The design may change a lot. |
+| 2 | Complete | • Everything for stage 1<br>• The group has taken over the work, such as TC39 stage 2 or later or a draft in the group's own repository, or the change has landed in a standard<br>• The tests are in [test262](https://github.com/tc39/test262) for the language, or [web-platform-tests](https://github.com/web-platform-tests/wpt) for web APIs, or in a pull request to one of them | Nothing more happens here. The spec here stays as a record and points to where the work continues. |
+| -1 | Shelved | • A group decided not to pursue it, or it was withdrawn here<br>• The README row links to the decision and says why | Keep the idea and the reasons it stopped. It can go back to stage 0 or 1 if the reasons change, such as a new use case or a group's change of mind. |
+
+A proposal can skip a stage, such as one that goes straight to a group that adopts it.
+
+## Where proposals go
+
+Stage 1 needs a discussion in the group that owns the part of the platform the proposal changes. Most proposals touch
+more than one: file in the group that owns the main feature, and link from there to the others.
+
+| What the proposal changes | Group | Where to file |
+| --- | --- | --- |
+| The language: syntax, built-in objects, and their methods | TC39 | A topic on the [TC39 Discourse](https://es.discourse.group/), not an issue in tc39/ecma262. It needs a champion, a TC39 member who presents it to the committee, before it can enter the [TC39 process](https://tc39.es/process-document/). |
+| Internationalization, the `Intl` object | TC39's ECMA-402 task group | [tc39/ecma402 issues](https://github.com/tc39/ecma402/issues) |
+| DOM APIs, events, timers, and workers | WHATWG | The issues of the standard that defines them, such as [whatwg/dom](https://github.com/whatwg/dom/issues) or [whatwg/html](https://github.com/whatwg/html/issues/new/choose), following the [WHATWG stages](https://whatwg.org/stages) |
+| A new API with no group yet | WICG | [WICG/proposals issues](https://github.com/WICG/proposals/issues) |
+
+## Moving a proposal
+
+1. Check the entrance criteria for the next stage.
+2. In the [README](https://github.com/arronei/JavaScript-Additions#readme), move the proposal's row to a section for that
+   stage, and add the section above the stage 0 groups if it's the first. The stage sections go most advanced first, in
+   the order 2, 1, 0, and then -1, which is always last. From stage 1, the table has a Discussion column that links to
+   the issue in each group. For the home page, add `stage` and `discussion` to its entry in
+   [_data/proposals.yml](https://github.com/arronei/JavaScript-Additions/blob/main/_data/proposals.yml).
+3. Update the stage line under the title of the proposal's README, and from stage 1 link the discussion:
+   `**Stage 1: Under consideration** at [TC39](https://es.discourse.group/t/…). [What the stages mean](../process/)`
