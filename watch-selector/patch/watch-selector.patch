@@ -1,0 +1,3374 @@
+From 521a9fb3223e40859969024bd9b18839d78e2d24 Mon Sep 17 00:00:00 2001
+From: Arron Eicholz <arronei@me.com>
+Date: Fri, 25 Dec 2026 20:56:50 +0000
+Subject: [PATCH] [Project Incubator] watchSelector()
+
+Adds document.watchSelector(), also on shadow roots and elements. It calls back
+for each element that matches a selector, once per frame after the animation
+frame callbacks, with an AbortSignal that aborts when the element stops
+matching. Behind the WatchSelector runtime feature, which the JavaScript
+Additions switch turns on. Tests are in wpt_internal/watch-selector.
+
+Not upstreamed: an experiment published by Project Incubator.
+---
+ chrome/browser/about_flags.cc                 |   3 +
+ chrome/browser/flag-metadata.json             |   7 +
+ chrome/browser/flag_descriptions.h            |   5 +
+ .../renderer/bindings/generated_in_core.gni   |   4 +
+ .../blink/renderer/bindings/idl_in_core.gni   |   3 +
+ .../bindings/scripts/bind_gen/codegen_expr.py |  15 +
+ .../bindings/scripts/bind_gen/interface.py    |  83 ++-
+ .../blink/renderer/core/css/selector_query.cc |   9 +
+ .../blink/renderer/core/css/selector_query.h  |   7 +
+ .../blink/renderer/core/css/style_engine.cc   |  11 +
+ third_party/blink/renderer/core/dom/build.gni |   4 +
+ .../blink/renderer/core/dom/container_node.cc |   3 +
+ .../blink/renderer/core/dom/container_node.h  |   9 +
+ .../blink/renderer/core/dom/document.cc       |  10 +
+ .../blink/renderer/core/dom/element.cc        |   9 +
+ .../core/dom/scripted_animation_controller.cc |   8 +-
+ .../blink/renderer/core/dom/selector_watch.cc | 503 ++++++++++++++++++
+ .../blink/renderer/core/dom/selector_watch.h  | 257 +++++++++
+ .../renderer/core/dom/selector_watcher.cc     | 253 +++++++++
+ .../renderer/core/dom/selector_watcher.h      |  80 +++
+ .../renderer/core/dom/tree_scope_adopter.cc   |   2 +
+ .../renderer/core/dom/watch_selector.idl      |  14 +
+ .../core/dom/watch_selector_callback.idl      |   8 +
+ .../core/dom/watch_selector_options.idl       |  10 +
+ .../blink/renderer/core/page/page_animator.cc |  27 +
+ .../platform/runtime_enabled_features.json5   |  14 +
+ ...ent-instance-property-listing-expected.txt |   2 +
+ .../global-interface-listing-expected.txt     |   4 +
+ .../wpt_internal/watch-selector/README.md     |  39 ++
+ .../watch-selector/REQUIREMENTS.md            |  76 +++
+ .../watch-selector/baseline-passes.json       |   1 +
+ .../watch-selector/before-layout.html         |  37 ++
+ .../watch-selector/callbacks.html             | 216 ++++++++
+ .../watch-selector/edge-cases.html            | 236 ++++++++
+ .../watch-selector/exceptions.html            |  30 ++
+ .../wpt_internal/watch-selector/idl.html      |  74 +++
+ .../watch-selector/reporting.html             | 225 ++++++++
+ .../watch-selector/resources/watch.js         |  28 +
+ .../watch-selector/scheduling.html            |  37 ++
+ .../watch-selector/selectors.html             | 105 ++++
+ .../watch-selector/shadow-trees.html          |  80 +++
+ .../wpt_internal/watch-selector/states.html   |  96 ++++
+ .../wpt_internal/watch-selector/stopping.html | 101 ++++
+ tools/metrics/histograms/enums.xml            |   2 +
+ 44 files changed, 2745 insertions(+), 2 deletions(-)
+ create mode 100644 third_party/blink/renderer/core/dom/selector_watch.cc
+ create mode 100644 third_party/blink/renderer/core/dom/selector_watch.h
+ create mode 100644 third_party/blink/renderer/core/dom/selector_watcher.cc
+ create mode 100644 third_party/blink/renderer/core/dom/selector_watcher.h
+ create mode 100644 third_party/blink/renderer/core/dom/watch_selector.idl
+ create mode 100644 third_party/blink/renderer/core/dom/watch_selector_callback.idl
+ create mode 100644 third_party/blink/renderer/core/dom/watch_selector_options.idl
+ create mode 100644 third_party/blink/web_tests/wpt_internal/watch-selector/README.md
+ create mode 100644 third_party/blink/web_tests/wpt_internal/watch-selector/REQUIREMENTS.md
+ create mode 100644 third_party/blink/web_tests/wpt_internal/watch-selector/baseline-passes.json
+ create mode 100644 third_party/blink/web_tests/wpt_internal/watch-selector/before-layout.html
+ create mode 100644 third_party/blink/web_tests/wpt_internal/watch-selector/callbacks.html
+ create mode 100644 third_party/blink/web_tests/wpt_internal/watch-selector/edge-cases.html
+ create mode 100644 third_party/blink/web_tests/wpt_internal/watch-selector/exceptions.html
+ create mode 100644 third_party/blink/web_tests/wpt_internal/watch-selector/idl.html
+ create mode 100644 third_party/blink/web_tests/wpt_internal/watch-selector/reporting.html
+ create mode 100644 third_party/blink/web_tests/wpt_internal/watch-selector/resources/watch.js
+ create mode 100644 third_party/blink/web_tests/wpt_internal/watch-selector/scheduling.html
+ create mode 100644 third_party/blink/web_tests/wpt_internal/watch-selector/selectors.html
+ create mode 100644 third_party/blink/web_tests/wpt_internal/watch-selector/shadow-trees.html
+ create mode 100644 third_party/blink/web_tests/wpt_internal/watch-selector/states.html
+ create mode 100644 third_party/blink/web_tests/wpt_internal/watch-selector/stopping.html
+
+diff --git a/chrome/browser/about_flags.cc b/chrome/browser/about_flags.cc
+index a306559577d2cb56a9d64c28e360cc9d9d1d18d4..08591e5025a54a5ee830e4eca67a25b0f0f8e708 100644
+--- a/chrome/browser/about_flags.cc
++++ b/chrome/browser/about_flags.cc
+@@ -5335,6 +5335,9 @@ const FeatureEntry kFeatureEntries[] = {
+      flag_descriptions::kJavascriptHarmonyShippingName,
+      flag_descriptions::kJavascriptHarmonyShippingDescription, kOsAll,
+      SINGLE_DISABLE_VALUE_TYPE(switches::kDisableJavaScriptHarmonyShipping)},
++    {"enable-javascript-additions", flag_descriptions::kJavaScriptAdditionsName,
++     flag_descriptions::kJavaScriptAdditionsDescription, kOsAll,
++     FEATURE_VALUE_TYPE(blink::features::kJavaScriptAdditions)},
+     {"enable-javascript-harmony", flag_descriptions::kJavascriptHarmonyName,
+      flag_descriptions::kJavascriptHarmonyDescription, kOsAll,
+      SINGLE_VALUE_TYPE(switches::kJavaScriptHarmony)},
+diff --git a/chrome/browser/flag-metadata.json b/chrome/browser/flag-metadata.json
+index 0fdfe4ba40fcf77db0df15db158f69ca4f599bda..aaa5652f7e4aea6190597137122d24edabd60d6e 100644
+--- a/chrome/browser/flag-metadata.json
++++ b/chrome/browser/flag-metadata.json
+@@ -4215,6 +4215,13 @@
+     "owners": ["greengrape@google.com", "rferens@google.com", "iwa-team@google.com" ],
+     "expiry_milestone": 164
+   },
++  {
++    "name": "enable-javascript-additions",
++    "owners": [ "//third_party/blink/renderer/OWNERS" ],
++    // Project Incubator: turns on the JavaScript Additions proposals patched into
++    // this build. Never upstreamed, so it doesn't expire.
++    "expiry_milestone": -1
++  },
+   {
+     "name": "enable-javascript-harmony",
+     "owners": [ "adamk@chromium.org", "syg@chromium.org" ],
+diff --git a/chrome/browser/flag_descriptions.h b/chrome/browser/flag_descriptions.h
+index 47919e80f5d33845665e08e5700e89b5df85c74f..af0714998c972fe3bd6357fc23aa3ed8862d1dfd 100644
+--- a/chrome/browser/flag_descriptions.h
++++ b/chrome/browser/flag_descriptions.h
+@@ -3269,6 +3269,11 @@ inline constexpr char kIsolatedWebAppInlineUpdateName[] =
+ inline constexpr char kIsolatedWebAppInlineUpdateDescription[] =
+     "Enables the inline manual update flow for Isolated Web Apps in Settings.";
+ 
++inline constexpr char kJavaScriptAdditionsName[] = "Enable JavaScript Additions";
++inline constexpr char kJavaScriptAdditionsDescription[] =
++    "Turns on the JavaScript Additions proposals patched into this build: new "
++    "JavaScript APIs being explored by Project Incubator. See https://arronei.github.io/JavaScript-Additions/";
++
+ inline constexpr char kJavascriptHarmonyName[] = "Experimental JavaScript";
+ inline constexpr char kJavascriptHarmonyDescription[] =
+     "Enable web pages to use experimental JavaScript features.";
+diff --git a/third_party/blink/renderer/bindings/generated_in_core.gni b/third_party/blink/renderer/bindings/generated_in_core.gni
+index 646b7598e6ef81c1f5ef85498082c4e23a2f128d..f87e0d4fdcfc063fa99911a8c37918b36686127f 100644
+--- a/third_party/blink/renderer/bindings/generated_in_core.gni
++++ b/third_party/blink/renderer/bindings/generated_in_core.gni
+@@ -110,6 +110,8 @@ generated_callback_function_sources_in_core = [
+   "$root_gen_dir/third_party/blink/renderer/bindings/core/v8/v8_visitor.h",
+   "$root_gen_dir/third_party/blink/renderer/bindings/core/v8/v8_void_function.cc",
+   "$root_gen_dir/third_party/blink/renderer/bindings/core/v8/v8_void_function.h",
++  "$root_gen_dir/third_party/blink/renderer/bindings/core/v8/v8_watch_selector_callback.cc",
++  "$root_gen_dir/third_party/blink/renderer/bindings/core/v8/v8_watch_selector_callback.h",
+ ]
+ 
+ generated_callback_interface_sources_in_core = [
+@@ -578,6 +580,8 @@ generated_dictionary_sources_in_core = [
+   "$root_gen_dir/third_party/blink/renderer/bindings/core/v8/v8_view_timeline_options.h",
+   "$root_gen_dir/third_party/blink/renderer/bindings/core/v8/v8_view_transition_options.cc",
+   "$root_gen_dir/third_party/blink/renderer/bindings/core/v8/v8_view_transition_options.h",
++  "$root_gen_dir/third_party/blink/renderer/bindings/core/v8/v8_watch_selector_options.cc",
++  "$root_gen_dir/third_party/blink/renderer/bindings/core/v8/v8_watch_selector_options.h",
+   "$root_gen_dir/third_party/blink/renderer/bindings/core/v8/v8_wheel_event_init.cc",
+   "$root_gen_dir/third_party/blink/renderer/bindings/core/v8/v8_wheel_event_init.h",
+   "$root_gen_dir/third_party/blink/renderer/bindings/core/v8/v8_window_post_message_options.cc",
+diff --git a/third_party/blink/renderer/bindings/idl_in_core.gni b/third_party/blink/renderer/bindings/idl_in_core.gni
+index 4dbd2026e3a8c0c0c75daea0fc379f2636442a22..ee90d04422e95ac219bd10e5e359387e3216fa89 100644
+--- a/third_party/blink/renderer/bindings/idl_in_core.gni
++++ b/third_party/blink/renderer/bindings/idl_in_core.gni
+@@ -209,6 +209,9 @@ static_idl_files_in_core = [
+   "//third_party/blink/renderer/core/dom/subscriber.idl",
+   "//third_party/blink/renderer/core/dom/text.idl",
+   "//third_party/blink/renderer/core/dom/tree_walker.idl",
++  "//third_party/blink/renderer/core/dom/watch_selector.idl",
++  "//third_party/blink/renderer/core/dom/watch_selector_callback.idl",
++  "//third_party/blink/renderer/core/dom/watch_selector_options.idl",
+   "//third_party/blink/renderer/core/dom/void_function.idl",
+   "//third_party/blink/renderer/core/dom/xml_document.idl",
+   "//third_party/blink/renderer/core/editing/get_composed_ranges_options.idl",
+diff --git a/third_party/blink/renderer/bindings/scripts/bind_gen/codegen_expr.py b/third_party/blink/renderer/bindings/scripts/bind_gen/codegen_expr.py
+index aafb09af75d6adb990bf7b71f3ea5d4abe5da2dd..bf56dea9fc9c7090350db393845b145b6576f54a 100644
+--- a/third_party/blink/renderer/bindings/scripts/bind_gen/codegen_expr.py
++++ b/third_party/blink/renderer/bindings/scripts/bind_gen/codegen_expr.py
+@@ -146,6 +146,21 @@ def expr_uniq(terms):
+     return uniq_terms
+ 
+ 
++def expr_from_runtime_enabled_features(features):
++    """
++    Project Incubator: returns an expression to determine whether any of the
++    context independent |features| is enabled. No features means always.
++    """
++    if not features:
++        return _Expr(True)
++    return expr_or(
++        [
++            _Expr("RuntimeEnabledFeatures::{}Enabled()".format(feature))
++            for feature in features
++        ]
++    )
++
++
+ def expr_from_exposure(
+     exposure, global_names=None, may_use_feature_selector=False
+ ):
+diff --git a/third_party/blink/renderer/bindings/scripts/bind_gen/interface.py b/third_party/blink/renderer/bindings/scripts/bind_gen/interface.py
+index f9ca7680fa17f021e4869c1a94534113508019bc..97ae5c677bfef94c6fe213bc599da851c063aef7 100644
+--- a/third_party/blink/renderer/bindings/scripts/bind_gen/interface.py
++++ b/third_party/blink/renderer/bindings/scripts/bind_gen/interface.py
+@@ -39,6 +39,7 @@ from .codegen_accumulator import CodeGenAccumulator
+ from .codegen_context import CodeGenContext
+ from .codegen_expr import CodeGenExpr
+ from .codegen_expr import expr_from_exposure
++from .codegen_expr import expr_from_runtime_enabled_features
+ from .codegen_expr import expr_not
+ from .codegen_expr import expr_or
+ from .codegen_format import format_template as _format
+@@ -6732,6 +6733,76 @@ def make_property_entries_and_callback_defs(
+     return callback_def_nodes
+ 
+ 
++def _make_install_disableable_unscopables(interface, unscopables):
++    """Project Incubator: installs @@unscopables where some of the members have
++    a runtime enabled feature that can be off."""
++
++    def is_enabled(member):
++        return expr_from_runtime_enabled_features(
++            member.exposure.context_independent_runtime_enabled_features
++        )
++
++    install_nodes = [
++        TextNode("Vector<const char*, 16> unscopable_property_names;"),
++    ]
++    for member in sorted(unscopables, key=lambda member: member.identifier):
++        push_back_node = TextNode(
++            "unscopable_property_names.push_back(\"{}\");".format(
++                member.identifier
++            )
++        )
++        cond = is_enabled(member)
++        if not cond.is_always_true:
++            push_back_node = CxxLikelyIfNode(
++                cond=cond, attribute=None, body=push_back_node
++            )
++        install_nodes.append(push_back_node)
++    install_nodes.append(
++        TextNode("""\
++bindings::InstallUnscopablePropertyNames(
++    ${isolate}, ${v8_context}, ${prototype_object}, unscopable_property_names);\
++""")
++    )
++
++    # Without an exposed unscopable member of its own, the interface has no
++    # @@unscopables object.
++    cond = expr_or(
++        [
++            is_enabled(member)
++            for member in unscopables
++            if member.owner == interface
++        ]
++    )
++    if cond.is_always_true:
++        install_node = CxxBlockNode(install_nodes)
++    else:
++        install_node = CxxLikelyIfNode(
++            cond=cond, attribute=None, body=install_nodes
++        )
++
++    node = SequenceNode(
++        [
++            TextNode("""\
++// [Unscopable]
++// 3.7.3. Interface prototype object
++// https://webidl.spec.whatwg.org/#interface-prototype-object
++// step 10. If interface has any member declared with the [Unscopable]
++//   extended attribute, then:\
++"""),
++            install_node,
++        ]
++    )
++    node.accumulate(
++        CodeGenAccumulator.require_include_headers(
++            [
++                "third_party/blink/renderer/platform/runtime_enabled_features.h",
++                "third_party/blink/renderer/platform/wtf/vector.h",
++            ]
++        )
++    )
++    return node
++
++
+ def _make_install_prototype_object(cg_context):
+     assert isinstance(cg_context, CodeGenContext)
+ 
+@@ -6756,7 +6827,17 @@ def _make_install_prototype_object(cg_context):
+                     continue
+                 unscopables.extend(filter(is_unscopable, i.attributes))
+                 unscopables.extend(filter(is_unscopable, i.operations))
+-    if unscopables:
++    # Project Incubator: a member whose runtime enabled feature is off isn't
++    # exposed, so it isn't unscopable either.
++    has_disableable_unscopable = any(
++        member.exposure.context_independent_runtime_enabled_features
++        for member in unscopables
++    )
++    if has_disableable_unscopable:
++        nodes.append(
++            _make_install_disableable_unscopables(interface, unscopables)
++        )
++    elif unscopables:
+         nodes.extend(
+             [
+                 TextNode("""\
+diff --git a/third_party/blink/renderer/core/css/selector_query.cc b/third_party/blink/renderer/core/css/selector_query.cc
+index ef4725e48c20381111d4f11f4c4a7d65a9dd9ae4..0fabdea0a7f9dc7924215d8fb724e6ff12cb09f0 100644
+--- a/third_party/blink/renderer/core/css/selector_query.cc
++++ b/third_party/blink/renderer/core/css/selector_query.cc
+@@ -127,6 +127,15 @@ bool SelectorQuery::Matches(Element& target_element) const {
+   }
+ }
+ 
++// Project Incubator: see the header.
++bool SelectorQuery::MatchesInScope(ContainerNode& scope,
++                                   Element& element) const {
++  QUERY_STATS_RESET();
++  CheckPseudoHasCacheScope check_pseudo_has_cache_scope(
++      &scope.GetDocument(), /*within_selector_checking=*/false);
++  return SelectorListMatches(scope, element);
++}
++
+ Element* SelectorQuery::Closest(Element& target_element) const {
+   QUERY_STATS_RESET();
+   CheckPseudoHasCacheScope check_pseudo_has_cache_scope(
+diff --git a/third_party/blink/renderer/core/css/selector_query.h b/third_party/blink/renderer/core/css/selector_query.h
+index 85135c66bb5ba0d32aef440c6c2e6723cac9c1e5..f8bb7a8d6e6cb9496873fdbaa92bac7d67a88112 100644
+--- a/third_party/blink/renderer/core/css/selector_query.h
++++ b/third_party/blink/renderer/core/css/selector_query.h
+@@ -125,6 +125,10 @@ class CORE_EXPORT SelectorQuery : public GarbageCollected<SelectorQuery> {
+   // https://dom.spec.whatwg.org/#dom-element-matches
+   bool Matches(Element&) const;
+ 
++  // Project Incubator: whether `element`, a descendant of `scope`, is one of
++  // the elements that QueryAll(scope) finds.
++  bool MatchesInScope(ContainerNode& scope, Element& element) const;
++
+   // https://dom.spec.whatwg.org/#dom-element-closest
+   Element* Closest(Element&) const;
+ 
+@@ -134,6 +138,9 @@ class CORE_EXPORT SelectorQuery : public GarbageCollected<SelectorQuery> {
+   // https://dom.spec.whatwg.org/#dom-parentnode-queryselector
+   Element* QueryFirst(ContainerNode& root_node) const;
+ 
++  // Project Incubator: the parsed selectors.
++  const CSSSelectorList* SelectorList() const { return selector_list_.Get(); }
++
+   struct QueryStats {
+     unsigned elements_seen = 0;
+     unsigned fast_id_roots = 0;
+diff --git a/third_party/blink/renderer/core/css/style_engine.cc b/third_party/blink/renderer/core/css/style_engine.cc
+index 6ddb9b383ea3168001e60ca3b87ac57df82b2cbc..062f1671d041a68962ace197ed4d9fce3bc7af06 100644
+--- a/third_party/blink/renderer/core/css/style_engine.cc
++++ b/third_party/blink/renderer/core/css/style_engine.cc
+@@ -97,6 +97,7 @@
+ #include "third_party/blink/renderer/core/dom/nth_index_cache.h"
+ #include "third_party/blink/renderer/core/dom/processing_instruction.h"
+ #include "third_party/blink/renderer/core/dom/scriptable_document_parser.h"
++#include "third_party/blink/renderer/core/dom/selector_watch.h"
+ #include "third_party/blink/renderer/core/dom/shadow_root.h"
+ #include "third_party/blink/renderer/core/dom/slot_assignment_recalc_forbidden_scope.h"
+ #include "third_party/blink/renderer/core/frame/frame_owner.h"
+@@ -1972,6 +1973,10 @@ void StyleEngine::InvalidateChangedElementAffectedByLogicalCombinationsInHas(
+ void StyleEngine::ClassChangedForElement(
+     const SpaceSplitString& changed_classes,
+     Element& element) {
++  // Project Incubator: for watchSelector() and SelectorObserver. Before the
++  // checks below, which are about what styles need.
++  SelectorWatchRegistry::ClassesChanged(SpaceSplitString(), changed_classes,
++                                        element);
+   if (ShouldSkipInvalidationFor(element)) {
+     return;
+   }
+@@ -2009,6 +2014,8 @@ void StyleEngine::ClassChangedForElement(
+ void StyleEngine::ClassChangedForElement(const SpaceSplitString& old_classes,
+                                          const SpaceSplitString& new_classes,
+                                          Element& element) {
++  // Project Incubator: as above.
++  SelectorWatchRegistry::ClassesChanged(old_classes, new_classes, element);
+   if (ShouldSkipInvalidationFor(element)) {
+     return;
+   }
+@@ -2113,6 +2120,8 @@ bool HasAttributeDependentStyle(const Element& element) {
+ void StyleEngine::AttributeChangedForElement(
+     const QualifiedName& attribute_name,
+     Element& element) {
++  // Project Incubator: as above.
++  SelectorWatchRegistry::AttributeChanged(attribute_name, element);
+   if (ShouldSkipInvalidationFor(element)) {
+     return;
+   }
+@@ -2155,6 +2164,8 @@ void StyleEngine::AttributeChangedForElement(
+ void StyleEngine::IdChangedForElement(const AtomicString& old_id,
+                                       const AtomicString& new_id,
+                                       Element& element) {
++  // Project Incubator: as above.
++  SelectorWatchRegistry::IdChanged(old_id, new_id, element);
+   if (ShouldSkipInvalidationFor(element)) {
+     return;
+   }
+diff --git a/third_party/blink/renderer/core/dom/build.gni b/third_party/blink/renderer/core/dom/build.gni
+index 1a50665e5bcd7a3ab2e38a5ab68fff93ac6ccf18..4534a50a6cc0dbeb2dc5f38d8a0289b677504a86 100644
+--- a/third_party/blink/renderer/core/dom/build.gni
++++ b/third_party/blink/renderer/core/dom/build.gni
+@@ -261,6 +261,8 @@ blink_core_sources_dom = [
+   "scriptable_document_parser.h",
+   "scripted_animation_controller.cc",
+   "scripted_animation_controller.h",
++  "selector_watcher.cc",
++  "selector_watcher.h",
+   "scroll_button_pseudo_element.cc",
+   "scroll_button_pseudo_element.h",
+   "scroll_marker_group_data.cc",
+@@ -272,6 +274,8 @@ blink_core_sources_dom = [
+   "shadow_root.cc",
+   "shadow_root.h",
+   "shadow_including_tree_order_traversal.h",
++  "selector_watch.cc",
++  "selector_watch.h",
+   "sink_document.cc",
+   "sink_document.h",
+   "slot_assignment.cc",
+diff --git a/third_party/blink/renderer/core/dom/container_node.cc b/third_party/blink/renderer/core/dom/container_node.cc
+index 74d1341d5f26beb035396751eab34d9317708a4e..cd39a9e4e0019b457753a754242de2e545f7d41c 100644
+--- a/third_party/blink/renderer/core/dom/container_node.cc
++++ b/third_party/blink/renderer/core/dom/container_node.cc
+@@ -54,6 +54,7 @@
+ #include "third_party/blink/renderer/core/dom/node_lists_node_data.h"
+ #include "third_party/blink/renderer/core/dom/node_rare_data.h"
+ #include "third_party/blink/renderer/core/dom/node_traversal.h"
++#include "third_party/blink/renderer/core/dom/selector_watch.h"
+ #include "third_party/blink/renderer/core/dom/shadow_root.h"
+ #include "third_party/blink/renderer/core/dom/slot_assignment_recalc_forbidden_scope.h"
+ #include "third_party/blink/renderer/core/dom/slot_assignment_recalc_in_progress_scope.h"
+@@ -1677,6 +1678,8 @@ bool ContainerNode::ChildrenChange::IsStatePreservingAtomicMove() const {
+ void ContainerNode::ChildrenChanged(const ChildrenChange& change) {
+   GetDocument().IncDOMTreeVersion();
+   GetDocument().NotifyChangeChildren(*this, change);
++  // Project Incubator: for watchSelector() and SelectorObserver.
++  SelectorWatchRegistry::ChildrenChanged(*this, change);
+   if (change.type ==
+       ChildrenChangeType::kFinishedBuildingDocumentFragmentTree) {
+     // The rest of this is not necessary when building a DocumentFragment.
+diff --git a/third_party/blink/renderer/core/dom/container_node.h b/third_party/blink/renderer/core/dom/container_node.h
+index b53d0a337e1555ddc84e8deb022f09e0f9e890ad..de5c4c3af11ecfb7fcdc3c72fed4185acc9b3743 100644
+--- a/third_party/blink/renderer/core/dom/container_node.h
++++ b/third_party/blink/renderer/core/dom/container_node.h
+@@ -53,6 +53,8 @@ class ScriptState;
+ class SetHTMLOptions;
+ class V8UnionSetHTMLUnsafeOptionsOrTrustedHTMLParserOptions;
+ class StyleRecalcContext;
++class V8WatchSelectorCallback;
++class WatchSelectorOptions;
+ class WhitespaceAttacher;
+ class WritableStream;
+ 
+@@ -120,6 +122,13 @@ class CORE_EXPORT ContainerNode : public Node {
+   Element* querySelector(const AtomicString& selectors, ExceptionState&);
+   StaticElementList* querySelectorAll(const AtomicString& selectors,
+                                       ExceptionState&);
++  // Project Incubator:
++  // https://arronei.github.io/JavaScript-Additions/watch-selector/spec/#watch-selector
++  void watchSelector(ScriptState*,
++                     const AtomicString& selectors,
++                     V8WatchSelectorCallback*,
++                     const WatchSelectorOptions*,
++                     ExceptionState&);
+ 
+   Node* firstChild() const { return first_child_.Get(); }
+   Node* lastChild() const {
+diff --git a/third_party/blink/renderer/core/dom/document.cc b/third_party/blink/renderer/core/dom/document.cc
+index 975bdf096b6c051fa29fa3c517c85dc2aa9549ba..5746ee9acc476e3576b95395e745e31471c1c3bf 100644
+--- a/third_party/blink/renderer/core/dom/document.cc
++++ b/third_party/blink/renderer/core/dom/document.cc
+@@ -187,6 +187,7 @@
+ #include "third_party/blink/renderer/core/dom/scroll_marker_group_data.h"
+ #include "third_party/blink/renderer/core/dom/scroll_marker_group_pseudo_element.h"
+ #include "third_party/blink/renderer/core/dom/scroll_marker_pseudo_element.h"
++#include "third_party/blink/renderer/core/dom/selector_watch.h"
+ #include "third_party/blink/renderer/core/dom/shadow_including_tree_order_traversal.h"
+ #include "third_party/blink/renderer/core/dom/shadow_root.h"
+ #include "third_party/blink/renderer/core/dom/slot_assignment.h"
+@@ -3682,6 +3683,9 @@ void Document::Shutdown() {
+   // explicit in each of the callers of Document::detachLayoutTree().
+   dom_window_ = nullptr;
+   execution_context_ = nullptr;
++
++  // Project Incubator: for watchSelector() and SelectorObserver.
++  SelectorWatchRegistry::DocumentWasShutDown(*this);
+ }
+ 
+ void Document::AddedEventListener(
+@@ -8152,6 +8156,12 @@ void Document::setDesignMode(const String& value) {
+   GetStyleEngine().MarkViewportStyleDirty();
+   GetStyleEngine().MarkAllElementsForStyleRecalc(
+       StyleChangeReasonForTracing::Create(style_change_reason::kDesignMode));
++  if (Element* root = documentElement()) {
++    SelectorWatchRegistry::PseudoStateChanged(CSSSelector::kPseudoReadOnly,
++                                              *root);
++    SelectorWatchRegistry::PseudoStateChanged(CSSSelector::kPseudoReadWrite,
++                                              *root);
++  }
+ }
+ 
+ Document* Document::ParentDocument() const {
+diff --git a/third_party/blink/renderer/core/dom/element.cc b/third_party/blink/renderer/core/dom/element.cc
+index 31202e2644b58e4af2b69c31c35e76d281b0a056..1187ecf2d625754eeca2d1d27ecc820d70517ebc 100644
+--- a/third_party/blink/renderer/core/dom/element.cc
++++ b/third_party/blink/renderer/core/dom/element.cc
+@@ -168,6 +168,7 @@
+ #include "third_party/blink/renderer/core/dom/scroll_button_pseudo_element.h"
+ #include "third_party/blink/renderer/core/dom/scroll_marker_group_pseudo_element.h"
+ #include "third_party/blink/renderer/core/dom/scroll_marker_pseudo_element.h"
++#include "third_party/blink/renderer/core/dom/selector_watch.h"
+ #include "third_party/blink/renderer/core/dom/shadow_root.h"
+ #include "third_party/blink/renderer/core/dom/slot_assignment.h"
+ #include "third_party/blink/renderer/core/dom/slot_assignment_recalc_forbidden_scope.h"
+@@ -7472,6 +7473,9 @@ void Element::PseudoStateChanged(
+     AffectedByPseudoStateChange&& affected_by_pseudo) {
+   DCHECK(CSSSelector::SupportsPseudoStateChange(pseudo))
+       << CSSSelector::FormatPseudoTypeForDebugging(pseudo);
++  // Project Incubator: for watchSelector() and SelectorObserver. Before the
++  // checks below, which are about what styles need.
++  SelectorWatchRegistry::PseudoStateChanged(pseudo, *this);
+   // We can't schedule invaliation sets from inside style recalc otherwise
+   // we'd never process them.
+   // TODO(esprehn): Make this an ASSERT and fix places that call into this
+@@ -9159,6 +9163,11 @@ void Element::SetFocused(bool now_focused,
+     GetDocument().SetHadKeyboardEvent(false);
+   }
+   GetDocument().UserActionElements().SetFocused(this, now_focused);
++  // Project Incubator: FocusStateChanged() does nothing for an element with no
++  // box, but watchSelector() and SelectorObserver report those too.
++  SelectorWatchRegistry::PseudoStateChanged(CSSSelector::kPseudoFocus, *this);
++  SelectorWatchRegistry::PseudoStateChanged(CSSSelector::kPseudoFocusVisible,
++                                            *this);
+ 
+   FocusStateChanged();
+ 
+diff --git a/third_party/blink/renderer/core/dom/scripted_animation_controller.cc b/third_party/blink/renderer/core/dom/scripted_animation_controller.cc
+index a37b180533fc2aa606ea04e3e09444e5f10bd128..b4f3f29dcc4f25ecdbe243e9afbcd74ff6772662 100644
+--- a/third_party/blink/renderer/core/dom/scripted_animation_controller.cc
++++ b/third_party/blink/renderer/core/dom/scripted_animation_controller.cc
+@@ -35,6 +35,7 @@
+ #include "third_party/blink/renderer/core/css/media_query_list_listener.h"
+ #include "third_party/blink/renderer/core/dom/document.h"
+ #include "third_party/blink/renderer/core/dom/events/event.h"
++#include "third_party/blink/renderer/core/dom/selector_watch.h"
+ #include "third_party/blink/renderer/core/event_interface_names.h"
+ #include "third_party/blink/renderer/core/event_type_names.h"
+ #include "third_party/blink/renderer/core/frame/local_dom_window.h"
+@@ -106,8 +107,13 @@ void ScriptedAnimationController::Trace(Visitor* visitor) const {
+ 
+ void ScriptedAnimationController::ContextLifecycleStateChanged(
+     mojom::FrameLifecycleState state) {
+-  if (state == mojom::FrameLifecycleState::kRunning)
++  if (state == mojom::FrameLifecycleState::kRunning) {
+     ScheduleAnimationIfNeeded();
++    // Project Incubator: for watchSelector() and SelectorObserver.
++    if (Document* document = GetWindow()->document()) {
++      SelectorWatchRegistry::ScheduleFrames(*document);
++    }
++  }
+ }
+ 
+ void ScriptedAnimationController::DispatchMediaQueryListEventsAndCallbacks() {
+diff --git a/third_party/blink/renderer/core/dom/selector_watch.cc b/third_party/blink/renderer/core/dom/selector_watch.cc
+new file mode 100644
+index 0000000000000000000000000000000000000000..54a8c21d8f8fc2537aba9a428b4e2913eced7701
+--- /dev/null
++++ b/third_party/blink/renderer/core/dom/selector_watch.cc
+@@ -0,0 +1,503 @@
++// Copyright 2026 The Chromium Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#include "third_party/blink/renderer/core/dom/selector_watch.h"
++
++#include <algorithm>
++
++#include "third_party/blink/renderer/core/css/css_selector_list.h"
++#include "third_party/blink/renderer/core/css/selector_query.h"
++#include "third_party/blink/renderer/core/dom/document.h"
++#include "third_party/blink/renderer/core/dom/element.h"
++#include "third_party/blink/renderer/core/dom/qualified_name.h"
++#include "third_party/blink/renderer/core/dom/space_split_string.h"
++#include "third_party/blink/renderer/core/dom/static_node_list.h"
++#include "third_party/blink/renderer/core/execution_context/agent.h"
++#include "third_party/blink/renderer/core/frame/local_dom_window.h"
++#include "third_party/blink/renderer/core/frame/local_frame.h"
++#include "third_party/blink/renderer/core/frame/local_frame_view.h"
++#include "third_party/blink/renderer/core/html_names.h"
++#include "third_party/blink/renderer/core/page/page.h"
++#include "third_party/blink/renderer/core/page/page_animator.h"
++#include "third_party/blink/renderer/platform/bindings/exception_state.h"
++#include "third_party/blink/renderer/platform/wtf/text/string_view.h"
++
++namespace blink {
++
++namespace {
++
++bool IsFullyActive(const Document& document) {
++  return document.domWindow() && document.GetFrame() && document.IsActive();
++}
++
++// Class names and IDs ignore case in quirks mode, and attribute names do in
++// HTML documents. An extra check does no harm, so ignore case everywhere.
++bool ContainsIgnoringCase(const Vector<AtomicString>& names,
++                          const AtomicString& name) {
++  return std::ranges::any_of(names, [&name](const AtomicString& other) {
++    return other == name || EqualIgnoringAsciiCase(other, name);
++  });
++}
++
++bool HasClass(const SpaceSplitString& classes, const AtomicString& watched) {
++  for (const AtomicString& name : classes) {
++    if (name == watched || EqualIgnoringAsciiCase(name, watched)) {
++      return true;
++    }
++  }
++  return false;
++}
++
++void ScheduleFrame(Document& document) {
++  LocalFrameView* view = document.View();
++  if (!view || !document.GetPage()) {
++    return;
++  }
++  // ScriptedAnimationController asks again when the window runs again.
++  if (!document.domWindow() ||
++      document.domWindow()->IsContextFrozenOrPaused()) {
++    return;
++  }
++  view->ScheduleAnimation(cc::BeginMainFrameReason::kServiceScriptedAnimations);
++}
++
++}  // namespace
++
++SelectorWatch::SelectorWatch(SelectorWatchClient& client,
++                             ContainerNode& root,
++                             const AtomicString& selectors,
++                             SelectorQuery& query)
++    : client_(&client),
++      root_(&root),
++      selectors_(selectors),
++      query_(&query),
++      query_is_for_quirks_mode_(root.GetDocument().InQuirksMode()),
++      query_is_for_html_(root.GetDocument().IsHTMLDocument()) {
++  CollectFeatures(query.SelectorList());
++}
++
++void SelectorWatch::CollectFeatures(const CSSSelectorList* list) {
++  if (!list) {
++    return;
++  }
++  for (const CSSSelector* complex = list->First(); complex;
++       complex = CSSSelectorList::Next(*complex)) {
++    for (const CSSSelector* simple = complex; simple;
++         simple = simple->NextSimpleSelector()) {
++      if (simple->Match() == CSSSelector::kClass) {
++        classes_.push_back(simple->Value());
++      } else if (simple->Match() == CSSSelector::kId) {
++        ids_.push_back(simple->Value());
++      } else if (simple->IsAttributeSelector()) {
++        attributes_.push_back(simple->Attribute().LocalName());
++      } else if (simple->Match() == CSSSelector::kPseudoClass) {
++        CollectPseudoClass(simple->GetPseudoType());
++      }
++      CollectFeatures(simple->SelectorList());
++    }
++  }
++}
++
++void SelectorWatch::CollectPseudoClass(CSSSelector::PseudoType type) {
++  switch (type) {
++    // These depend on the elements in the tree, and on the selectors in them.
++    case CSSSelector::kPseudoAny:
++    case CSSSelector::kPseudoFirstChild:
++    case CSSSelector::kPseudoFirstOfType:
++    case CSSSelector::kPseudoHas:
++    case CSSSelector::kPseudoHost:
++    case CSSSelector::kPseudoHostContext:
++    case CSSSelector::kPseudoIs:
++    case CSSSelector::kPseudoLastChild:
++    case CSSSelector::kPseudoLastOfType:
++    case CSSSelector::kPseudoNot:
++    case CSSSelector::kPseudoNthChild:
++    case CSSSelector::kPseudoNthLastChild:
++    case CSSSelector::kPseudoNthLastOfType:
++    case CSSSelector::kPseudoNthOfType:
++    case CSSSelector::kPseudoOnlyChild:
++    case CSSSelector::kPseudoOnlyOfType:
++    case CSSSelector::kPseudoParent:
++    case CSSSelector::kPseudoRelativeAnchor:
++    case CSSSelector::kPseudoRoot:
++    case CSSSelector::kPseudoScope:
++    case CSSSelector::kPseudoWhere:
++    // These never match.
++    case CSSSelector::kPseudoUnknown:
++    case CSSSelector::kPseudoUnparsed:
++    case CSSSelector::kPseudoVisited:
++      return;
++    case CSSSelector::kPseudoEmpty:
++      depends_on_text_ = true;
++      return;
++    case CSSSelector::kPseudoReadOnly:
++    case CSSSelector::kPseudoReadWrite:
++      // Form controls and Document::setDesignMode() announce their changes.
++      // The rest comes from an attribute.
++      pseudo_classes_.push_back(type);
++      attributes_.push_back(html_names::kContenteditableAttr.LocalName());
++      attributes_.push_back(html_names::kDisabledAttr.LocalName());
++      attributes_.push_back(html_names::kReadonlyAttr.LocalName());
++      return;
++    default:
++      if (CSSSelector::SupportsPseudoStateChange(type)) {
++        pseudo_classes_.push_back(type);
++      } else {
++        checks_every_frame_ = true;
++      }
++      return;
++  }
++}
++
++Document* SelectorWatch::FullyActiveRootDocument() const {
++  return root_ && IsFullyActive(root_->GetDocument()) ? &root_->GetDocument()
++                                                      : nullptr;
++}
++
++bool SelectorWatch::IsRootShown() const {
++  return FullyActiveRootDocument() && root_->isConnected();
++}
++
++SelectorQuery* SelectorWatch::PrepareQuery() {
++  if (!IsRootShown()) {
++    return nullptr;
++  }
++  Document& document = root_->GetDocument();
++  // A parsed selector is only right for one mode and one type of document, and
++  // the root can move to another document.
++  if (query_is_for_quirks_mode_ != document.InQuirksMode() ||
++      query_is_for_html_ != document.IsHTMLDocument()) {
++    query_is_for_quirks_mode_ = document.InQuirksMode();
++    query_is_for_html_ = document.IsHTMLDocument();
++    query_ = document.GetSelectorQueryCache().Add(selectors_, document,
++                                                  IGNORE_EXCEPTION);
++  }
++  return query_.Get();
++}
++
++HeapVector<Member<Element>> SelectorWatch::MatchingDescendants() {
++  HeapVector<Member<Element>> result;
++  if (SelectorQuery* query = PrepareQuery()) {
++    StaticElementList* matches = query->QueryAll(*root_);
++    result.ReserveInitialCapacity(matches->length());
++    for (unsigned i = 0; i < matches->length(); ++i) {
++      result.push_back(matches->item(i));
++    }
++  }
++  return result;
++}
++
++bool SelectorWatch::MatchesDescendant(Element& element) {
++  SelectorQuery* query = PrepareQuery();
++  return query && element.IsDescendantOf(root_.Get()) &&
++         query->MatchesInScope(*root_, element);
++}
++
++bool SelectorWatch::MatchesRoot() {
++  SelectorQuery* query = PrepareQuery();
++  auto* element = DynamicTo<Element>(root_.Get());
++  return query && element && query->Matches(*element);
++}
++
++void SelectorWatch::Trace(Visitor* visitor) const {
++  visitor->Trace(client_);
++  visitor->Trace(root_);
++  visitor->Trace(query_);
++}
++
++// static
++bool SelectorWatchRegistry::is_in_use_ = false;
++
++// static
++SelectorWatchRegistry& SelectorWatchRegistry::From(Agent& agent) {
++  auto* registry = Supplement<Agent>::From<SelectorWatchRegistry>(agent);
++  if (!registry) {
++    registry = MakeGarbageCollected<SelectorWatchRegistry>(agent);
++    ProvideTo(agent, registry);
++  }
++  return *registry;
++}
++
++// static
++SelectorWatchRegistry* SelectorWatchRegistry::FromIfExists(
++    const Document& document) {
++  return Supplement<Agent>::From<SelectorWatchRegistry>(document.GetAgent());
++}
++
++SelectorWatchRegistry::SelectorWatchRegistry(Agent& agent)
++    : Supplement<Agent>(agent) {}
++
++void SelectorWatchRegistry::AddClient(SelectorWatchClient& client) {
++  clients_.insert(&client);
++}
++
++void SelectorWatchRegistry::RemoveClient(SelectorWatchClient& client) {
++  clients_.erase(&client);
++}
++
++void SelectorWatchRegistry::AddWatch(SelectorWatch& watch) {
++  is_in_use_ = true;
++  auto result = watches_by_root_.insert(watch.Root(), nullptr);
++  if (result.is_new_entry) {
++    result.stored_value->value = MakeGarbageCollected<WatchList>();
++  }
++  result.stored_value->value->push_back(&watch);
++  watches_.insert(&watch);
++  if (watch.checks_every_frame_) {
++    every_frame_watches_.insert(&watch);
++  }
++  RequestCheck(watch);
++}
++
++void SelectorWatchRegistry::RemoveWatch(SelectorWatch& watch) {
++  if (ContainerNode* root = watch.Root()) {
++    auto it = watches_by_root_.find(root);
++    if (it != watches_by_root_.end()) {
++      WatchList& list = *it->value;
++      wtf_size_t index = list.Find(&watch);
++      if (index != kNotFound) {
++        list.EraseAt(index);
++      }
++      if (list.empty()) {
++        watches_by_root_.erase(it);
++      }
++    }
++  }
++  watches_.erase(&watch);
++  every_frame_watches_.erase(&watch);
++  WillCheck(watch);
++}
++
++void SelectorWatchRegistry::RequestCheck(SelectorWatch& watch) {
++  if (watch.needs_check_) {
++    return;
++  }
++  watch.needs_check_ = true;
++  waiting_watches_.insert(&watch);
++  RequestFrame(watch);
++}
++
++// static
++void SelectorWatchRegistry::RequestFrame(const SelectorWatch& watch) {
++  Document* document = watch.Client().CheckingDocument(watch);
++  // While a page services animations, its checks are still to come, and after
++  // them ScheduleFrames() asks for the next frame.
++  if (document && document->GetPage() &&
++      !document->GetPage()->Animator().IsServicingAnimations()) {
++    ScheduleFrame(*document);
++  }
++}
++
++void SelectorWatchRegistry::WillCheck(SelectorWatch& watch) {
++  watch.needs_check_ = false;
++  waiting_watches_.erase(&watch);
++}
++
++// static
++void SelectorWatchRegistry::CheckSelectors(Document& document) {
++  SelectorWatchRegistry* registry = FromIfExists(document);
++  if (!registry) {
++    return;
++  }
++  const auto has_check = [&document](const auto& watches) {
++    for (const SelectorWatch* watch : watches) {
++      if (watch->Client().CheckingDocument(*watch) == &document) {
++        return true;
++      }
++    }
++    return false;
++  };
++  if (!has_check(registry->waiting_watches_) &&
++      !has_check(registry->every_frame_watches_)) {
++    return;
++  }
++
++  // Clients that a callback adds wait for the next frame.
++  HeapVector<Member<SelectorWatchClient>> clients;
++  clients.ReserveInitialCapacity(registry->clients_.size());
++  for (SelectorWatchClient* client : registry->clients_) {
++    clients.push_back(client);
++  }
++  for (SelectorWatchClient* client : clients) {
++    // A callback can remove the frame.
++    if (!IsFullyActive(document)) {
++      return;
++    }
++    client->CheckSelectors(document);
++  }
++}
++
++// static
++void SelectorWatchRegistry::ScheduleFramesInternal(Document& document) {
++  SelectorWatchRegistry* registry = FromIfExists(document);
++  if (!registry) {
++    return;
++  }
++  for (SelectorWatch* watch : registry->waiting_watches_) {
++    Document* checking_document = watch->Client().CheckingDocument(*watch);
++    // LocalFrameView asks for a frame when it stops throttling.
++    if (checking_document &&
++        checking_document->GetPage() == document.GetPage() &&
++        checking_document->View() &&
++        !checking_document->View()->CanThrottleRendering()) {
++      ScheduleFrame(*checking_document);
++    }
++  }
++}
++
++template <typename Predicate>
++void SelectorWatchRegistry::RequestChecks(const Document& document,
++                                          const Predicate& is_affected) {
++  // In a script that makes many changes, the first ones settle it.
++  if (waiting_watches_.size() >= watches_.size()) {
++    return;
++  }
++  for (SelectorWatch* watch : watches_) {
++    if (watch->needs_check_ || !watch->Root() ||
++        watch->Root()->GetDocument() != document ||
++        // Nothing matches now, and nothing did.
++        (!watch->has_matches_ && !watch->IsRootShown())) {
++      continue;
++    }
++    if (watch->checks_every_frame_ || is_affected(*watch)) {
++      RequestCheck(*watch);
++    }
++  }
++}
++
++// static
++void SelectorWatchRegistry::ClassesChangedInternal(
++    const SpaceSplitString& old_classes,
++    const SpaceSplitString& new_classes,
++    const Element& element) {
++  SelectorWatchRegistry* registry = FromIfExists(element.GetDocument());
++  if (!registry || !element.isConnected()) {
++    return;
++  }
++  registry->RequestChecks(
++      element.GetDocument(),
++      [&old_classes, &new_classes](const SelectorWatch& watch) {
++        // Vectors of classes are short.
++        return std::ranges::any_of(
++            watch.classes_,
++            [&old_classes, &new_classes](const AtomicString& watched) {
++              return HasClass(old_classes, watched) !=
++                     HasClass(new_classes, watched);
++            });
++      });
++}
++
++// static
++void SelectorWatchRegistry::IdChangedInternal(const AtomicString& old_id,
++                                              const AtomicString& new_id,
++                                              const Element& element) {
++  SelectorWatchRegistry* registry = FromIfExists(element.GetDocument());
++  if (!registry || !element.isConnected()) {
++    return;
++  }
++  registry->RequestChecks(element.GetDocument(),
++                          [&old_id, &new_id](const SelectorWatch& watch) {
++                            return ContainsIgnoringCase(watch.ids_, old_id) ||
++                                   ContainsIgnoringCase(watch.ids_, new_id);
++                          });
++}
++
++// static
++void SelectorWatchRegistry::AttributeChangedInternal(const QualifiedName& name,
++                                                     const Element& element) {
++  SelectorWatchRegistry* registry = FromIfExists(element.GetDocument());
++  if (!registry || !element.isConnected()) {
++    return;
++  }
++  registry->RequestChecks(
++      element.GetDocument(), [&name](const SelectorWatch& watch) {
++        return ContainsIgnoringCase(watch.attributes_, name.LocalName());
++      });
++}
++
++// static
++void SelectorWatchRegistry::PseudoStateChangedInternal(
++    CSSSelector::PseudoType type,
++    const Element& element) {
++  SelectorWatchRegistry* registry = FromIfExists(element.GetDocument());
++  if (!registry || !element.isConnected()) {
++    return;
++  }
++  registry->RequestChecks(element.GetDocument(),
++                          [type](const SelectorWatch& watch) {
++                            return watch.pseudo_classes_.Contains(type);
++                          });
++}
++
++// static
++void SelectorWatchRegistry::ChildrenChangedInternal(
++    const ContainerNode& container,
++    const ContainerNode::ChildrenChange& change) {
++  SelectorWatchRegistry* registry = FromIfExists(container.GetDocument());
++  if (!registry || !container.isConnected()) {
++    return;
++  }
++  const bool affects_elements =
++      change.affects_elements ==
++      ContainerNode::ChildrenChangeAffectsElements::kYes;
++  registry->RequestChecks(container.GetDocument(),
++                          [affects_elements](const SelectorWatch& watch) {
++                            return affects_elements || watch.depends_on_text_;
++                          });
++}
++
++// static
++void SelectorWatchRegistry::NodeMovedToNewDocumentInternal(Node& node) {
++  auto* root = DynamicTo<ContainerNode>(node);
++  SelectorWatchRegistry* registry = FromIfExists(node.GetDocument());
++  if (!root || !registry) {
++    return;
++  }
++  auto it = registry->watches_by_root_.find(root);
++  if (it == registry->watches_by_root_.end()) {
++    return;
++  }
++  // The frame that they asked for can be one of the old document's page.
++  for (const SelectorWatch* watch : *it->value) {
++    if (watch->needs_check_) {
++      RequestFrame(*watch);
++    }
++  }
++}
++
++// static
++void SelectorWatchRegistry::DocumentWasShutDownInternal(Document& document) {
++  SelectorWatchRegistry* registry = FromIfExists(document);
++  if (!registry) {
++    return;
++  }
++  // Clients of the document stop.
++  HeapVector<Member<SelectorWatchClient>> clients;
++  for (SelectorWatchClient* client : registry->clients_) {
++    clients.push_back(client);
++  }
++  for (SelectorWatchClient* client : clients) {
++    client->DocumentWasShutDown(document);
++  }
++  // Those of other documents hear that what they watched here is gone. If they
++  // waited for a frame of this document, another one has to report it now.
++  for (SelectorWatch* watch : registry->waiting_watches_) {
++    if (watch->Root() && watch->Root()->GetDocument() == document) {
++      RequestFrame(*watch);
++    }
++  }
++  registry->RequestChecks(document,
++                          [](const SelectorWatch& watch) { return true; });
++}
++
++void SelectorWatchRegistry::Trace(Visitor* visitor) const {
++  visitor->Trace(clients_);
++  visitor->Trace(watches_by_root_);
++  visitor->Trace(watches_);
++  visitor->Trace(every_frame_watches_);
++  visitor->Trace(waiting_watches_);
++  Supplement<Agent>::Trace(visitor);
++}
++
++}  // namespace blink
+diff --git a/third_party/blink/renderer/core/dom/selector_watch.h b/third_party/blink/renderer/core/dom/selector_watch.h
+new file mode 100644
+index 0000000000000000000000000000000000000000..89e7a8fef7d2b2d7872643631889e022787d41f4
+--- /dev/null
++++ b/third_party/blink/renderer/core/dom/selector_watch.h
+@@ -0,0 +1,257 @@
++// Copyright 2026 The Chromium Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#ifndef THIRD_PARTY_BLINK_RENDERER_CORE_DOM_SELECTOR_WATCH_H_
++#define THIRD_PARTY_BLINK_RENDERER_CORE_DOM_SELECTOR_WATCH_H_
++
++#include "third_party/blink/renderer/core/core_export.h"
++#include "third_party/blink/renderer/core/css/css_selector.h"
++#include "third_party/blink/renderer/core/dom/container_node.h"
++#include "third_party/blink/renderer/platform/heap/collection_support/heap_hash_map.h"
++#include "third_party/blink/renderer/platform/heap/collection_support/heap_hash_set.h"
++#include "third_party/blink/renderer/platform/heap/collection_support/heap_linked_hash_set.h"
++#include "third_party/blink/renderer/platform/heap/collection_support/heap_vector.h"
++#include "third_party/blink/renderer/platform/heap/garbage_collected.h"
++#include "third_party/blink/renderer/platform/heap/member.h"
++#include "third_party/blink/renderer/platform/supplementable.h"
++#include "third_party/blink/renderer/platform/wtf/text/atomic_string.h"
++#include "third_party/blink/renderer/platform/wtf/vector.h"
++
++namespace blink {
++
++class Agent;
++class CSSSelectorList;
++class Document;
++class Element;
++class QualifiedName;
++class SelectorQuery;
++class SelectorWatch;
++class SpaceSplitString;
++
++// Project Incubator: the matching and timing code that watchSelector() and
++// SelectorObserver share. The patch of each of them carries this file, so that
++// it applies on its own, and a build with both has one list of both.
++// https://arronei.github.io/JavaScript-Additions/watch-selector/spec/#updating
++// https://arronei.github.io/JavaScript-Additions/selector-observer/spec/#checking
++
++// Something that script made to watch selectors.
++class CORE_EXPORT SelectorWatchClient : public GarbageCollectedMixin {
++ public:
++  virtual ~SelectorWatchClient() = default;
++
++  // The document whose frames check `watch`, or null if there is none.
++  virtual Document* CheckingDocument(const SelectorWatch& watch) const = 0;
++
++  // Reports what changed for the watches that `document`'s frames check. Runs
++  // script.
++  virtual void CheckSelectors(Document& document) = 0;
++
++  // `document` was shut down, and is not coming back.
++  virtual void DocumentWasShutDown(Document& document) = 0;
++};
++
++// One selector, watched below one root.
++class CORE_EXPORT SelectorWatch final : public GarbageCollected<SelectorWatch> {
++ public:
++  // `query` is `selectors`, parsed for the root's document.
++  SelectorWatch(SelectorWatchClient& client,
++                ContainerNode& root,
++                const AtomicString& selectors,
++                SelectorQuery& query);
++
++  // Null once the root was garbage collected.
++  ContainerNode* Root() const { return root_.Get(); }
++  SelectorWatchClient& Client() const { return *client_; }
++  const AtomicString& SelectorText() const { return selectors_; }
++
++  // Whether something changed that can affect the selector, since the last
++  // SelectorWatchRegistry::WillCheck().
++  bool NeedsCheck() const { return needs_check_ || checks_every_frame_; }
++
++  // Whether the client has elements to report as gone when they stop matching.
++  void SetHasMatches(bool has_matches) { has_matches_ = has_matches; }
++
++  // The document that the root is in, if a window shows it. Otherwise null.
++  Document* FullyActiveRootDocument() const;
++
++  // Whether anything can match: the root is connected, and its document is
++  // fully active.
++  bool IsRootShown() const;
++
++  // The elements that match, in tree order, as querySelectorAll() finds them.
++  HeapVector<Member<Element>> MatchingDescendants();
++
++  // Whether `element` is one of MatchingDescendants().
++  bool MatchesDescendant(Element& element);
++
++  // Whether the root is an element that matches, as matches() finds it.
++  bool MatchesRoot();
++
++  void Trace(Visitor*) const;
++
++ private:
++  friend class SelectorWatchRegistry;
++
++  void CollectFeatures(const CSSSelectorList* list);
++  void CollectPseudoClass(CSSSelector::PseudoType type);
++
++  // Returns the query for the root's document as it is now, or null.
++  SelectorQuery* PrepareQuery();
++
++  Member<SelectorWatchClient> client_;
++  // Weak, so that watching a node doesn't keep it alive.
++  WeakMember<ContainerNode> root_;
++  const AtomicString selectors_;
++  Member<SelectorQuery> query_;
++
++  // What the selector depends on, apart from the elements in the tree.
++  Vector<AtomicString> classes_;
++  Vector<AtomicString> ids_;
++  Vector<AtomicString> attributes_;
++  Vector<CSSSelector::PseudoType> pseudo_classes_;
++
++  bool query_is_for_quirks_mode_;
++  bool query_is_for_html_;
++  bool depends_on_text_ = false;
++  // The selector has a state whose changes nothing announces.
++  bool checks_every_frame_ = false;
++  bool needs_check_ = false;
++  bool has_matches_ = false;
++};
++
++// All the watches of a similar-origin window agent, and what they wait for.
++//
++// The root of a watch keeps the watch alive, and through it the client, its
++// callback, and what that refers to. Nothing here keeps a root alive, except
++// that a watch which waits for its check is held until then. That way, the
++// last matches are still reported as gone when the root was removed.
++class CORE_EXPORT SelectorWatchRegistry final
++    : public GarbageCollected<SelectorWatchRegistry>,
++      public Supplement<Agent> {
++ public:
++  constexpr static const char kSupplementName[] = "SelectorWatchRegistry";
++
++  static SelectorWatchRegistry& From(Agent&);
++
++  explicit SelectorWatchRegistry(Agent&);
++
++  // Clients are checked in the order in which they were added.
++  void AddClient(SelectorWatchClient&);
++  void RemoveClient(SelectorWatchClient&);
++
++  void AddWatch(SelectorWatch&);
++  void RemoveWatch(SelectorWatch&);
++
++  // Checks the watch in the next frame, whether or not anything changes.
++  void RequestCheck(SelectorWatch&);
++
++  // The client is about to check the watch. Later changes need a new check.
++  void WillCheck(SelectorWatch&);
++
++  // Whether script has watched a selector in this process.
++  static bool IsInUse() { return is_in_use_; }
++
++  // The step of "update the rendering" after the animation frame callbacks.
++  static void CheckSelectors(Document& document);
++
++  // Asks for a frame for each document that waits for a check, among those in
++  // the same page as `document` and with the same agent.
++  static void ScheduleFrames(Document& document) {
++    if (is_in_use_) [[unlikely]] {
++      ScheduleFramesInternal(document);
++    }
++  }
++
++  // What can change the elements that a selector matches. Each of these does
++  // nothing until script watches a selector for the first time.
++  static void ClassesChanged(const SpaceSplitString& old_classes,
++                             const SpaceSplitString& new_classes,
++                             const Element& element) {
++    if (is_in_use_) [[unlikely]] {
++      ClassesChangedInternal(old_classes, new_classes, element);
++    }
++  }
++  static void IdChanged(const AtomicString& old_id,
++                        const AtomicString& new_id,
++                        const Element& element) {
++    if (is_in_use_) [[unlikely]] {
++      IdChangedInternal(old_id, new_id, element);
++    }
++  }
++  static void AttributeChanged(const QualifiedName& name,
++                               const Element& element) {
++    if (is_in_use_) [[unlikely]] {
++      AttributeChangedInternal(name, element);
++    }
++  }
++  static void PseudoStateChanged(CSSSelector::PseudoType type,
++                                 const Element& element) {
++    if (is_in_use_) [[unlikely]] {
++      PseudoStateChangedInternal(type, element);
++    }
++  }
++  static void ChildrenChanged(const ContainerNode& container,
++                              const ContainerNode::ChildrenChange& change) {
++    if (is_in_use_) [[unlikely]] {
++      ChildrenChangedInternal(container, change);
++    }
++  }
++  // For a node that has just moved to the document that it is in now.
++  static void NodeMovedToNewDocument(Node& node) {
++    if (is_in_use_) [[unlikely]] {
++      NodeMovedToNewDocumentInternal(node);
++    }
++  }
++  static void DocumentWasShutDown(Document& document) {
++    if (is_in_use_) [[unlikely]] {
++      DocumentWasShutDownInternal(document);
++    }
++  }
++
++  void Trace(Visitor*) const override;
++
++ private:
++  using WatchList = GCedHeapVector<Member<SelectorWatch>>;
++
++  static SelectorWatchRegistry* FromIfExists(const Document&);
++
++  static void ScheduleFramesInternal(Document&);
++  static void ClassesChangedInternal(const SpaceSplitString&,
++                                     const SpaceSplitString&,
++                                     const Element&);
++  static void IdChangedInternal(const AtomicString&,
++                                const AtomicString&,
++                                const Element&);
++  static void AttributeChangedInternal(const QualifiedName&, const Element&);
++  static void PseudoStateChangedInternal(CSSSelector::PseudoType,
++                                         const Element&);
++  static void ChildrenChangedInternal(const ContainerNode&,
++                                      const ContainerNode::ChildrenChange&);
++  static void NodeMovedToNewDocumentInternal(Node&);
++  static void DocumentWasShutDownInternal(Document&);
++
++  // Asks for a frame for the document that checks the watch now.
++  static void RequestFrame(const SelectorWatch&);
++
++  // Requests a check of the watches that a change in the connected tree of
++  // `document` can affect: those that `is_affected` returns true for, and those
++  // that depend on states whose changes nothing announces.
++  template <typename Predicate>
++  void RequestChecks(const Document& document, const Predicate& is_affected);
++
++  // Set when script first watches a selector, and never reset.
++  static bool is_in_use_;
++
++  HeapLinkedHashSet<WeakMember<SelectorWatchClient>> clients_;
++  HeapHashMap<WeakMember<ContainerNode>, Member<WatchList>> watches_by_root_;
++  HeapHashSet<WeakMember<SelectorWatch>> watches_;
++  // The watches with `checks_every_frame_`.
++  HeapHashSet<WeakMember<SelectorWatch>> every_frame_watches_;
++  // The watches with `needs_check_`.
++  HeapHashSet<Member<SelectorWatch>> waiting_watches_;
++};
++
++}  // namespace blink
++
++#endif  // THIRD_PARTY_BLINK_RENDERER_CORE_DOM_SELECTOR_WATCH_H_
+diff --git a/third_party/blink/renderer/core/dom/selector_watcher.cc b/third_party/blink/renderer/core/dom/selector_watcher.cc
+new file mode 100644
+index 0000000000000000000000000000000000000000..aeeb4a4d9bd93392db604d78924b91997e5f6838
+--- /dev/null
++++ b/third_party/blink/renderer/core/dom/selector_watcher.cc
+@@ -0,0 +1,253 @@
++// Copyright 2026 The Chromium Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#include "third_party/blink/renderer/core/dom/selector_watcher.h"
++
++#include <tuple>
++
++#include "third_party/blink/renderer/bindings/core/v8/to_v8_traits.h"
++#include "third_party/blink/renderer/bindings/core/v8/v8_abort_signal.h"
++#include "third_party/blink/renderer/bindings/core/v8/v8_watch_selector_callback.h"
++#include "third_party/blink/renderer/bindings/core/v8/v8_watch_selector_options.h"
++#include "third_party/blink/renderer/core/css/selector_query.h"
++#include "third_party/blink/renderer/core/dom/abort_controller.h"
++#include "third_party/blink/renderer/core/dom/container_node.h"
++#include "third_party/blink/renderer/core/dom/document.h"
++#include "third_party/blink/renderer/core/dom/element.h"
++#include "third_party/blink/renderer/core/frame/local_dom_window.h"
++#include "third_party/blink/renderer/platform/bindings/exception_state.h"
++#include "third_party/blink/renderer/platform/bindings/script_state.h"
++#include "third_party/blink/renderer/platform/heap/collection_support/heap_hash_set.h"
++#include "third_party/blink/renderer/platform/heap/collection_support/heap_vector.h"
++
++namespace blink {
++
++namespace {
++
++class StopWatcherAlgorithm final : public AbortSignal::Algorithm {
++ public:
++  explicit StopWatcherAlgorithm(SelectorWatcher& watcher)
++      : watcher_(&watcher) {}
++
++  void Run() override { watcher_->Stop(); }
++
++  void Trace(Visitor* visitor) const override {
++    visitor->Trace(watcher_);
++    Algorithm::Trace(visitor);
++  }
++
++ private:
++  Member<SelectorWatcher> watcher_;
++};
++
++}  // namespace
++
++// static
++void SelectorWatcher::Start(ScriptState* script_state,
++                            ContainerNode& root,
++                            const AtomicString& selectors,
++                            V8WatchSelectorCallback* callback,
++                            const WatchSelectorOptions* options,
++                            ExceptionState& exception_state) {
++  Document& root_document = root.GetDocument();
++  SelectorQuery* query = root_document.GetSelectorQueryCache().Add(
++      selectors, root_document, exception_state);
++  if (!query) {
++    return;
++  }
++
++  AbortSignal* signal = options->hasSignal() ? options->signal() : nullptr;
++  if (signal && signal->aborted()) {
++    return;
++  }
++
++  // The window that the root was made in. It is gone after its frame was
++  // removed, and then no frame would ever update the watcher.
++  if (!script_state->ContextIsValid()) {
++    return;
++  }
++  LocalDOMWindow* window = LocalDOMWindow::From(script_state);
++  if (!window || !window->GetFrame()) {
++    return;
++  }
++
++  Document& document = *window->document();
++  auto* watcher =
++      MakeGarbageCollected<SelectorWatcher>(script_state, document, callback);
++  watcher->watch_ =
++      MakeGarbageCollected<SelectorWatch>(*watcher, root, selectors, *query);
++  auto& registry = SelectorWatchRegistry::From(document.GetAgent());
++  registry.AddClient(*watcher);
++  registry.AddWatch(*watcher->watch_);
++
++  if (signal) {
++    watcher->signal_ = signal;
++    watcher->abort_handle_ = signal->AddAlgorithm(
++        MakeGarbageCollected<StopWatcherAlgorithm>(*watcher));
++  }
++}
++
++SelectorWatcher::SelectorWatcher(ScriptState* script_state,
++                                 Document& document,
++                                 V8WatchSelectorCallback* callback)
++    : script_state_(script_state), document_(&document), callback_(callback) {}
++
++Document* SelectorWatcher::CheckingDocument(const SelectorWatch&) const {
++  return document_.Get();
++}
++
++void SelectorWatcher::RemoveFromDocument() {
++  auto& registry = SelectorWatchRegistry::From(document_->GetAgent());
++  registry.RemoveWatch(*watch_);
++  registry.RemoveClient(*this);
++  document_ = nullptr;
++}
++
++void SelectorWatcher::DocumentWasShutDown(Document& document) {
++  if (document_ != &document) {
++    return;
++  }
++  // The signals that were given out don't abort.
++  RemoveFromDocument();
++  reported_elements_.clear();
++  controllers_.clear();
++}
++
++// https://arronei.github.io/JavaScript-Additions/watch-selector/spec/#stop-a-selector-watcher
++void SelectorWatcher::Stop() {
++  if (!document_) {
++    return;
++  }
++  RemoveFromDocument();
++
++  HeapVector<Member<AbortController>> controllers;
++  controllers.ReserveInitialCapacity(reported_elements_.size());
++  for (const auto& element : reported_elements_) {
++    controllers.push_back(controllers_.at(element));
++  }
++  reported_elements_.clear();
++  controllers_.clear();
++
++  for (AbortController* controller : controllers) {
++    // A listener can remove the frame.
++    if (!script_state_->ContextIsValid()) {
++      return;
++    }
++    ScriptState::Scope scope(script_state_);
++    controller->abort(script_state_, signal_->reason(script_state_));
++  }
++}
++
++// https://arronei.github.io/JavaScript-Additions/watch-selector/spec/#report-what-changed
++void SelectorWatcher::CheckSelectors(Document& document) {
++  if (document_ != &document || !watch_->NeedsCheck()) {
++    return;
++  }
++  SelectorWatchRegistry::From(document.GetAgent()).WillCheck(*watch_);
++  HeapVector<Member<Element>> matches = watch_->MatchingDescendants();
++  if (AbortSignals(matches) && document_) {
++    matches = watch_->MatchingDescendants();
++  }
++  if (document_) {
++    ReportElements(matches);
++  }
++}
++
++bool SelectorWatcher::AbortSignals(const HeapVector<Member<Element>>& matches) {
++  if (reported_elements_.empty()) {
++    return false;
++  }
++  HeapHashSet<Member<Element>> matching_elements;
++  for (const auto& element : matches) {
++    matching_elements.insert(element);
++  }
++  HeapVector<Member<Element>> elements;
++  elements.ReserveInitialCapacity(reported_elements_.size());
++  for (const auto& element : reported_elements_) {
++    elements.push_back(element);
++  }
++
++  bool ran_script = false;
++  for (Element* element : elements) {
++    if (!document_) {
++      break;
++    }
++    // A listener can change what matches. Then the set is out of date.
++    const bool is_match = ran_script && watch_->NeedsCheck()
++                              ? watch_->MatchesDescendant(*element)
++                              : matching_elements.Contains(element);
++    if (is_match) {
++      continue;
++    }
++    AbortController* controller = TakeController(*element);
++    ScriptState::Scope scope(script_state_);
++    ran_script = true;
++    controller->abort(script_state_);
++  }
++  return ran_script;
++}
++
++AbortController* SelectorWatcher::TakeController(Element& element) {
++  AbortController* controller = controllers_.Take(&element);
++  reported_elements_.erase(&element);
++  watch_->SetHasMatches(!reported_elements_.empty());
++  return controller;
++}
++
++void SelectorWatcher::ReportElements(
++    const HeapVector<Member<Element>>& matches) {
++  // Keeps the root alive while its callbacks run.
++  ContainerNode* root = watch_->Root();
++  bool ran_script = false;
++  for (Element* element : matches) {
++    if (!document_) {
++      return;
++    }
++    if (controllers_.Contains(element)) {
++      continue;
++    }
++    // An earlier callback can change what matches.
++    if (ran_script && watch_->NeedsCheck() &&
++        !watch_->MatchesDescendant(*element)) {
++      continue;
++    }
++
++    AbortController* controller = AbortController::Create(script_state_);
++    reported_elements_.insert(element);
++    controllers_.insert(element, controller);
++    watch_->SetHasMatches(true);
++    {
++      // The signal belongs to the root's realm, and not to the callback's.
++      ScriptState::Scope scope(script_state_);
++      std::ignore =
++          ToV8Traits<AbortSignal>::ToV8(script_state_, controller->signal());
++    }
++    ran_script = true;
++    callback_->InvokeAndReportException(root, element, controller->signal());
++  }
++}
++
++void SelectorWatcher::Trace(Visitor* visitor) const {
++  visitor->Trace(script_state_);
++  visitor->Trace(document_);
++  visitor->Trace(callback_);
++  visitor->Trace(watch_);
++  visitor->Trace(reported_elements_);
++  visitor->Trace(controllers_);
++  visitor->Trace(signal_);
++  visitor->Trace(abort_handle_);
++  SelectorWatchClient::Trace(visitor);
++}
++
++// Here, so that container_node.cc needs no change of its own for this.
++void ContainerNode::watchSelector(ScriptState* script_state,
++                                  const AtomicString& selectors,
++                                  V8WatchSelectorCallback* callback,
++                                  const WatchSelectorOptions* options,
++                                  ExceptionState& exception_state) {
++  SelectorWatcher::Start(script_state, *this, selectors, callback, options,
++                         exception_state);
++}
++
++}  // namespace blink
+diff --git a/third_party/blink/renderer/core/dom/selector_watcher.h b/third_party/blink/renderer/core/dom/selector_watcher.h
+new file mode 100644
+index 0000000000000000000000000000000000000000..bb824babc4654e519eac918f8728fb839535e988
+--- /dev/null
++++ b/third_party/blink/renderer/core/dom/selector_watcher.h
+@@ -0,0 +1,80 @@
++// Copyright 2026 The Chromium Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#ifndef THIRD_PARTY_BLINK_RENDERER_CORE_DOM_SELECTOR_WATCHER_H_
++#define THIRD_PARTY_BLINK_RENDERER_CORE_DOM_SELECTOR_WATCHER_H_
++
++#include "third_party/blink/renderer/core/core_export.h"
++#include "third_party/blink/renderer/core/dom/abort_signal.h"
++#include "third_party/blink/renderer/core/dom/selector_watch.h"
++#include "third_party/blink/renderer/platform/heap/collection_support/heap_hash_map.h"
++#include "third_party/blink/renderer/platform/heap/collection_support/heap_linked_hash_set.h"
++#include "third_party/blink/renderer/platform/heap/garbage_collected.h"
++#include "third_party/blink/renderer/platform/heap/member.h"
++
++namespace blink {
++
++class AbortController;
++class ExceptionState;
++class ScriptState;
++class V8WatchSelectorCallback;
++class WatchSelectorOptions;
++
++// Project Incubator: what a call to watchSelector() makes.
++// https://arronei.github.io/JavaScript-Additions/watch-selector/spec/#watchers
++class CORE_EXPORT SelectorWatcher final
++    : public GarbageCollected<SelectorWatcher>,
++      public SelectorWatchClient {
++ public:
++  // The method steps of root.watchSelector().
++  static void Start(ScriptState*,
++                    ContainerNode& root,
++                    const AtomicString& selectors,
++                    V8WatchSelectorCallback*,
++                    const WatchSelectorOptions*,
++                    ExceptionState&);
++
++  SelectorWatcher(ScriptState*, Document&, V8WatchSelectorCallback*);
++
++  // Stops the watcher because the signal in the options aborted.
++  void Stop();
++
++  // SelectorWatchClient:
++  Document* CheckingDocument(const SelectorWatch&) const override;
++  void CheckSelectors(Document&) override;
++  void DocumentWasShutDown(Document&) override;
++
++  void Trace(Visitor*) const override;
++
++ private:
++  // Stops all future checks. Doesn't abort anything.
++  void RemoveFromDocument();
++
++  // Aborts the signals of reported elements that aren't in `matches`. Returns
++  // whether script ran, so that `matches` can be out of date.
++  bool AbortSignals(const HeapVector<Member<Element>>& matches);
++  // Runs the callback for those of `matches` that weren't reported before.
++  void ReportElements(const HeapVector<Member<Element>>& matches);
++  AbortController* TakeController(Element&);
++
++  // The relevant realm of the root.
++  const Member<ScriptState> script_state_;
++  // The document whose frames update this, or null once it stopped.
++  Member<Document> document_;
++  const Member<V8WatchSelectorCallback> callback_;
++  Member<SelectorWatch> watch_;
++
++  // The spec's ordered map from elements to controllers: its keys in order,
++  // and the map.
++  HeapLinkedHashSet<Member<Element>> reported_elements_;
++  HeapHashMap<Member<Element>, Member<AbortController>> controllers_;
++
++  // The signal in the options, and the steps that it runs when it aborts.
++  Member<AbortSignal> signal_;
++  Member<AbortSignal::AlgorithmHandle> abort_handle_;
++};
++
++}  // namespace blink
++
++#endif  // THIRD_PARTY_BLINK_RENDERER_CORE_DOM_SELECTOR_WATCHER_H_
+diff --git a/third_party/blink/renderer/core/dom/tree_scope_adopter.cc b/third_party/blink/renderer/core/dom/tree_scope_adopter.cc
+index 7483709abbf46cea0bbd939fc68981460c996f7e..0ea4b3a6bfcc84515b8cce13756ffd199e10058a 100644
+--- a/third_party/blink/renderer/core/dom/tree_scope_adopter.cc
++++ b/third_party/blink/renderer/core/dom/tree_scope_adopter.cc
+@@ -36,6 +36,7 @@
+ #include "third_party/blink/renderer/core/dom/node_rare_data.h"
+ #include "third_party/blink/renderer/core/dom/node_traversal.h"
+ #include "third_party/blink/renderer/core/dom/pseudo_element.h"
++#include "third_party/blink/renderer/core/dom/selector_watch.h"
+ #include "third_party/blink/renderer/core/dom/shadow_root.h"
+ #include "third_party/blink/renderer/core/dom/slot_assignment_engine.h"
+ #include "third_party/blink/renderer/core/html/custom/custom_element.h"
+@@ -374,6 +375,7 @@ inline void TreeScopeAdopter::MoveNodeToNewDocument(
+ #if DCHECK_IS_ON()
+   DCHECK(g_did_move_to_new_document_was_called);
+ #endif
++  SelectorWatchRegistry::NodeMovedToNewDocument(node);
+ }
+ 
+ inline bool TreeScopeAdopter::IsDocumentEligibleForFastAdoption(
+diff --git a/third_party/blink/renderer/core/dom/watch_selector.idl b/third_party/blink/renderer/core/dom/watch_selector.idl
+new file mode 100644
+index 0000000000000000000000000000000000000000..a878df90bae35b794f50ed1e5112ca6b615dfc48
+--- /dev/null
++++ b/third_party/blink/renderer/core/dom/watch_selector.idl
+@@ -0,0 +1,14 @@
++// Copyright 2026 The Chromium Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++// Project Incubator:
++// https://arronei.github.io/JavaScript-Additions/watch-selector/spec/#api
++
++interface mixin SelectorWatching {
++  [Unscopable, RuntimeEnabled=WatchSelector, CallWith=ScriptState, RaisesException] undefined watchSelector(DOMString selectors, WatchSelectorCallback callback, optional WatchSelectorOptions options = {});
++};
++
++Document includes SelectorWatching;
++ShadowRoot includes SelectorWatching;
++Element includes SelectorWatching;
+diff --git a/third_party/blink/renderer/core/dom/watch_selector_callback.idl b/third_party/blink/renderer/core/dom/watch_selector_callback.idl
+new file mode 100644
+index 0000000000000000000000000000000000000000..eebc31a50b9de43b64544129e806fe9f4c6cd91c
+--- /dev/null
++++ b/third_party/blink/renderer/core/dom/watch_selector_callback.idl
+@@ -0,0 +1,8 @@
++// Copyright 2026 The Chromium Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++// Project Incubator:
++// https://arronei.github.io/JavaScript-Additions/watch-selector/spec/#callbackdef-watchselectorcallback
++
++callback WatchSelectorCallback = undefined (Element element, AbortSignal signal);
+diff --git a/third_party/blink/renderer/core/dom/watch_selector_options.idl b/third_party/blink/renderer/core/dom/watch_selector_options.idl
+new file mode 100644
+index 0000000000000000000000000000000000000000..c3eb79d0077dcb24e7b10aec644c28c7a8fe6bbd
+--- /dev/null
++++ b/third_party/blink/renderer/core/dom/watch_selector_options.idl
+@@ -0,0 +1,10 @@
++// Copyright 2026 The Chromium Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++// Project Incubator:
++// https://arronei.github.io/JavaScript-Additions/watch-selector/spec/#dictdef-watchselectoroptions
++
++dictionary WatchSelectorOptions {
++  AbortSignal signal;
++};
+diff --git a/third_party/blink/renderer/core/page/page_animator.cc b/third_party/blink/renderer/core/page/page_animator.cc
+index d54de809d36596bc7b773d013e13f733be6be8f9..eb7495873b675a29482d658a01eb82ed11158ca9 100644
+--- a/third_party/blink/renderer/core/page/page_animator.cc
++++ b/third_party/blink/renderer/core/page/page_animator.cc
+@@ -17,6 +17,7 @@
+ #include "third_party/blink/renderer/core/dom/document_lifecycle.h"
+ #include "third_party/blink/renderer/core/dom/events/event.h"
+ #include "third_party/blink/renderer/core/dom/scripted_animation_controller.h"
++#include "third_party/blink/renderer/core/dom/selector_watch.h"
+ #include "third_party/blink/renderer/core/event_interface_names.h"
+ #include "third_party/blink/renderer/core/event_type_names.h"
+ #include "third_party/blink/renderer/core/execution_context/execution_context.h"
+@@ -421,6 +422,32 @@ void PageAnimator::ServiceScriptedAnimations(
+         cc::BeginMainFrameReason::kServiceScriptedAnimations);
+   });
+ 
++  // Project Incubator: for each doc of docs, update the selector watchers and
++  // notify the selector observers of doc.
++  // https://arronei.github.io/JavaScript-Additions/watch-selector/spec/#updating
++  // https://arronei.github.io/JavaScript-Additions/selector-observer/spec/#changes
++  if (SelectorWatchRegistry::IsInUse()) [[unlikely]] {
++    const auto document_to_check = [&](wtf_size_t i) -> Document* {
++      const auto& [controller, can_throttle] = controllers[i];
++      LocalDOMWindow* window = controller->GetWindow();
++      return !can_throttle && window && !window->IsContextFrozenOrPaused() &&
++                     window->document()->Loader()
++                 ? window->document()
++                 : nullptr;
++    };
++    run_for_all_controllers_with_timing([&](wtf_size_t i) {
++      if (Document* document = document_to_check(i)) {
++        SelectorWatchRegistry::CheckSelectors(*document);
++      }
++    });
++    // What a callback changed can need another check, in the next frame.
++    run_for_all_controllers_with_timing([&](wtf_size_t i) {
++      if (Document* document = document_to_check(i)) {
++        SelectorWatchRegistry::ScheduleFrames(*document);
++      }
++    });
++  }
++
+   // Add task timings.
+   for (wtf_size_t i = 0; i < active_controllers.size(); ++i) {
+     if (const auto* window = active_controllers[i]->GetWindow()) {
+diff --git a/third_party/blink/renderer/platform/runtime_enabled_features.json5 b/third_party/blink/renderer/platform/runtime_enabled_features.json5
+index 90770fa9e1fa20570df78fe9b613047ea9c34559..5b1ae66b4cc5d49b808b8939f64922d32274c45a 100644
+--- a/third_party/blink/renderer/platform/runtime_enabled_features.json5
++++ b/third_party/blink/renderer/platform/runtime_enabled_features.json5
+@@ -4590,6 +4590,13 @@
+       name: "IsolatedWorldCrossContextAccessCheck",
+       status: "stable",
+     },
++    // Project Incubator: the Enable JavaScript Additions switch in chrome://flags.
++    // Turns on every JavaScript Additions proposal patched into this build.
++    // https://arronei.github.io/JavaScript-Additions/
++    {
++      name: "JavaScriptAdditions",
++      status: "experimental",
++    },
+     {
+       name: "JavaScriptCompileHintsPerFunctionMagicRuntime",
+       status: "experimental",
+@@ -8361,6 +8368,13 @@
+       // content-visibility: auto and content-visibility: hidden).
+       name: "WarnOnContentVisibilityRenderAccess",
+     },
++    // Project Incubator: document.watchSelector(), which calls back for elements that match.
++    // https://arronei.github.io/JavaScript-Additions/watch-selector/
++    {
++      name: "WatchSelector",
++      status: "experimental",
++      implied_by: ["JavaScriptAdditions"],
++    },
+     {
+       // Anchors the wavy text decoration pattern at the decorating box so the
+       // wave phase continues across inline fragment boundaries. Enabled by
+diff --git a/third_party/blink/web_tests/webexposed/element-instance-property-listing-expected.txt b/third_party/blink/web_tests/webexposed/element-instance-property-listing-expected.txt
+index 2608357129e1df00a86182077a00e3af8b17d4f3..bd7b7705c693368a48843a6454e88c8cbdb24e2f 100644
+--- a/third_party/blink/web_tests/webexposed/element-instance-property-listing-expected.txt
++++ b/third_party/blink/web_tests/webexposed/element-instance-property-listing-expected.txt
+@@ -400,6 +400,7 @@ namespace http://www.w3.org/1999/xhtml
+     property togglePopover
+     property translate
+     property virtualKeyboardPolicy
++    property watchSelector
+     property webkitMatchesSelector
+     property webkitRequestFullScreen
+     property webkitRequestFullscreen
+@@ -1781,6 +1782,7 @@ namespace http://www.w3.org/2000/svg
+     property textContent
+     property toggleAttribute
+     property viewportElement
++    property watchSelector
+     property webkitMatchesSelector
+     property webkitRequestFullScreen
+     property webkitRequestFullscreen
+diff --git a/third_party/blink/web_tests/webexposed/global-interface-listing-expected.txt b/third_party/blink/web_tests/webexposed/global-interface-listing-expected.txt
+index b8cf61f2f52cc01b8f9c17c55c3ecb1502bb3685..76b6a9f777681871113481707f0247ba643f5883 100644
+--- a/third_party/blink/web_tests/webexposed/global-interface-listing-expected.txt
++++ b/third_party/blink/web_tests/webexposed/global-interface-listing-expected.txt
+@@ -2270,6 +2270,7 @@ interface Document : Node
+     method requestStorageAccess
+     method setSequentialFocusStartingPoint
+     method startViewTransition
++    method watchSelector
+     method webkitCancelFullScreen
+     method webkitExitFullscreen
+     method write
+@@ -2689,6 +2690,7 @@ interface Element : Node
+     method streamReplaceWithHTML
+     method streamReplaceWithHTMLUnsafe
+     method toggleAttribute
++    method watchSelector
+     method webkitMatchesSelector
+     method webkitRequestFullScreen
+     method webkitRequestFullscreen
+@@ -10253,6 +10255,7 @@ interface ServiceWorkerRegistration : EventTarget
+     setter onupdatefound
+ interface ShadowRoot : DocumentFragment
+     attribute @@toStringTag
++    attribute @@unscopables
+     getter activeElement
+     getter activeFocusable
+     getter adoptedStyleSheets
+@@ -10288,6 +10291,7 @@ interface ShadowRoot : DocumentFragment
+     method streamHTMLUnsafe
+     method streamPrependHTML
+     method streamPrependHTMLUnsafe
++    method watchSelector
+     setter adoptedStyleSheets
+     setter fullscreenElement
+     setter innerHTML
+diff --git a/third_party/blink/web_tests/wpt_internal/watch-selector/README.md b/third_party/blink/web_tests/wpt_internal/watch-selector/README.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..c72cd78fdef44341df59efd70ec67769067bf94b
+--- /dev/null
++++ b/third_party/blink/web_tests/wpt_internal/watch-selector/README.md
+@@ -0,0 +1,39 @@
++# Watching for elements: tests
++
++Conformance tests for the [Watching for Elements spec](../spec/), for browsers that implement it. They test the spec, not
++the polyfill. The polyfill has its own self-checking tests: see [the polyfill](../polyfill/).
++
++- [REQUIREMENTS.md](REQUIREMENTS.md) lists the testable requirements in the spec and the subtests that check them. It also records
++  the [independent review](REQUIREMENTS.md#independent-review).
++- [baseline-passes.json](baseline-passes.json) is empty: every subtest fails in a browser without the feature.
++
++| Demo | What it is |
++| --- | --- |
++| [Native demo (no polyfill)](../demo/) | The browser's own implementation only, with a PASS, FAIL, or NOT SUPPORTED check for each behavior. |
++| [Polyfill demo](../polyfill/demo.html) | The feature running on the polyfill, in any browser. It doesn't check a native implementation. |
++
++## Automated tests
++
++These use [testharness.js](https://web-platform-tests.org/writing-tests/testharness.html), so they run from this
++repository's test runner or a web-platform-tests server, not from this site. [Tests](../../tests/) says how. Select a
++test to read it.
++
++| Test | What it checks |
++| --- | --- |
++| [idl.html](https://github.com/arronei/JavaScript-Additions/blob/main/watch-selector/tests/idl.html) | The method on documents, shadow roots, and elements, its arguments, and that it is unscopable. |
++| [selectors.html](https://github.com/arronei/JavaScript-Additions/blob/main/watch-selector/tests/selectors.html) | Which selectors work and which throw, `:scope`, `:has()`, and selectors that depend on what is after or inside an element. |
++| [states.html](https://github.com/arronei/JavaScript-Additions/blob/main/watch-selector/tests/states.html) | States such as `:checked`, `:popover-open`, `:modal`, `:focus`, `:hover`, and custom states. Uses `testdriver.js`. |
++| [reporting.html](https://github.com/arronei/JavaScript-Additions/blob/main/watch-selector/tests/reporting.html) | Elements that are there, added, removed, changed, moved, and put back, and roots that aren't connected. |
++| [callbacks.html](https://github.com/arronei/JavaScript-Additions/blob/main/watch-selector/tests/callbacks.html) | The callback's arguments, its place in the frame, the order of watchers, and callbacks that change the page. |
++| [before-layout.html](https://github.com/arronei/JavaScript-Additions/blob/main/watch-selector/tests/before-layout.html) | Callbacks run before layout. |
++| [scheduling.html](https://github.com/arronei/JavaScript-Additions/blob/main/watch-selector/tests/scheduling.html) | The first watcher, made during a frame, and a change that nothing else needs a frame for. |
++| [exceptions.html](https://github.com/arronei/JavaScript-Additions/blob/main/watch-selector/tests/exceptions.html) | An exception in a callback is reported, and stops nothing. |
++| [stopping.html](https://github.com/arronei/JavaScript-Additions/blob/main/watch-selector/tests/stopping.html) | The signal in the options, before, between, and during updates. |
++| [shadow-trees.html](https://github.com/arronei/JavaScript-Additions/blob/main/watch-selector/tests/shadow-trees.html) | Shadow trees are apart, and a watcher in one follows whether its hosts are connected. |
++
++`resources/watch.js` has the functions they share.
++
++## With the polyfill
++
++`node tools/run-tests.mjs --polyfill watch-selector` runs these tests against the polyfill, and 114 of the 117 subtests
++pass. The others can't be done in script: see [the polyfill's notes](../polyfill/#expected-failures-in-the-conformance-tests).
+diff --git a/third_party/blink/web_tests/wpt_internal/watch-selector/REQUIREMENTS.md b/third_party/blink/web_tests/wpt_internal/watch-selector/REQUIREMENTS.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..a8219ad55252ea984c14f73d1363c10a99a44f6f
+--- /dev/null
++++ b/third_party/blink/web_tests/wpt_internal/watch-selector/REQUIREMENTS.md
+@@ -0,0 +1,76 @@
++# Watching for elements: requirements and tests
++
++The testable requirements in the [Watching for Elements spec](https://arronei.github.io/JavaScript-Additions/watch-selector/spec/),
++section by section, with the subtests that check them. Where a file's subtests all check a requirement, only the file is
++named.
++
++| ID | Section | Requirement | Test and subtest |
++| --- | --- | --- | --- |
++| WS-1 | #api | `Document`, `ShadowRoot`, and `Element` have `watchSelector()`, and nothing else does | idl.html "watchSelector() is a method of …" (three), "only documents, shadow roots, and elements have the method", "watchSelector() throws a TypeError when called on something else" |
++| WS-2 | #api | Its arguments are converted as Web IDL says, and it returns `undefined` | idl.html "watchSelector() throws a TypeError for arguments of the wrong type", "the options and the signal are optional", "watchSelector() returns undefined"; selectors.html "the selector is converted to a string" |
++| WS-3 | #api | It is unscopable | idl.html "watchSelector() is unscopable, …" |
++| WS-4 | #watched-match | Matches are what `querySelectorAll()` finds in the root, with the root as `:scope` | selectors.html "can be watched: …"; reporting.html "an element's watcher reports only its descendants", "a document's watcher reports elements anywhere in it, and not in templates", "a document's watcher reports the root element, and what is in the head", "elements that aren't rendered are reported, and SVG elements" |
++| WS-5 | #watched-match | Shadow trees are apart | shadow-trees.html "a watcher sees only its own tree …" (two) |
++| WS-6 | #watched-match | Nothing matches while the root isn't connected, or its document isn't fully active | reporting.html "a watcher on an element reports while the element is connected", "a root can be in the document of a frame, but not in one with no window"; shadow-trees.html "a watcher in a shadow tree reports while its hosts are connected", "a custom element can watch its shadow tree from its constructor" |
++| WS-7 | #watch-selector | An invalid selector throws a `SyntaxError`, before the signal is looked at | selectors.html "throws a SyntaxError: …", "an invalid selector throws, also with a signal that has aborted" |
++| WS-8 | #watch-selector | A signal that has already aborted means no watcher | stopping.html "a signal that aborts before the first frame means no calls" |
++| WS-9 | #watch-selector | The method doesn't call the callback itself | reporting.html "elements that are there already are reported in the next frame, in tree order" |
++| WS-10 | #watch-selector | Each call makes a watcher of its own | reporting.html "each call makes a watcher of its own" |
++| WS-11 | #watch-selector | A watcher doesn't keep its root alive, and lives as long as script could notice it | none: garbage collection can't be tested reliably |
++| WS-12 | #stop-a-selector-watcher | Stopping is immediate, aborts every element's signal with the same reason, and ends the calls | stopping.html |
++| WS-13 | #updating | Watchers are updated after the frame's animation frame callbacks | callbacks.html "callbacks run in the frame, after all of its animation frame callbacks", scheduling.html "a watcher made in an animation frame callback is updated in that frame" |
++| WS-14 | #updating | Watchers are updated before styles and layout | before-layout.html |
++| WS-15 | #updating | A frame isn't skipped as unnecessary when a watcher has something to report | scheduling.html "a change that nothing else needs a frame for is reported". With the polyfill it can't fail, because the polyfill asks for every frame |
++| WS-16 | #update-the-selector-watchers | Watchers run in the order they were made, and one made during an update waits for the next | callbacks.html "watchers run in the order they were made, …", "a watcher that a callback makes starts in the next frame" |
++| WS-17 | #update-the-selector-watchers | A watcher that was stopped during the update doesn't run | stopping.html "a callback can stop a later watcher before its turn" |
++| WS-18 | #report-what-changed | The signal of an element that stopped matching aborts, with an `AbortError` | reporting.html "the signals of removed elements abort in the next frame", "elements start and stop matching when …" (two); callbacks.html "each element has its own signal, which aborts with an AbortError", "a listener added with the signal is removed when the element stops matching", "the signal of an element that a later callback removes aborts in the next update" |
++| WS-19 | #report-what-changed | Signals abort before new elements are reported | callbacks.html "watchers run in the order they were made, and each aborts signals before it reports", "a match that an abort listener adds is reported in the same update", "an element that its own abort listener puts back is reported again in the same update" |
++| WS-20 | #report-what-changed | An element that matches again by its turn keeps its signal | callbacks.html "an element that an abort listener puts back keeps its signal" |
++| WS-21 | #report-what-changed | New matches are reported once each, in tree order | reporting.html "elements that are there already …", "elements that are added later are reported, in tree order" |
++| WS-22 | #report-what-changed | An element that no longer matches by its turn isn't reported | callbacks.html "an element that an earlier callback removed isn't reported", "an element that an earlier callback made stop matching isn't reported", ":scope is still the root after a callback has run" |
++| WS-23 | #report-what-changed | Each match has a signal of its own, and an element that comes back gets a new one | callbacks.html "each element has its own signal, …"; reporting.html "an element that comes back in a later frame is reported again, with a new signal" |
++| WS-24 | #report-what-changed | The callback gets the element and the signal, with the root as `this` | callbacks.html "the callback gets the element and a signal, …" |
++| WS-25 | #report-what-changed | An exception is reported, and the element counts as reported | exceptions.html |
++| WS-26 | #report-what-changed | The watcher stops at once when a callback or an abort listener stops it | stopping.html "a callback can stop its own watcher", "a listener of an element's signal can stop the watcher" |
++| WS-27 | #what-it-means | What moves, or comes and goes, within a frame isn't reported | reporting.html "an element that is moved within a frame isn't reported", "an element that comes and goes within a frame isn't reported"; states.html, the last step of each "a state can be watched: …" |
++| WS-28 | #what-it-means | What a callback adds is found in the same frame by later watchers, and in the next by the others | callbacks.html "what a callback adds is found by later watchers …", "a callback that adds a match for its own watcher …" |
++| WS-29 | #selectors | States can be watched | states.html |
++| WS-30 | #security-privacy | `:visited` never matches | states.html "a visited link is reported as if it were not visited" |
++| WS-31 | #what-it-means | Hidden pages wait | none: the test runner can't hide a page |
++| WS-32 | #report-what-changed | Microtasks run after each callback | callbacks.html "microtasks run after each callback" |
++
++## Independent review
++
++On 2026-12-25 a reviewer who didn't write the proposal, a separate AI agent that was given the files and not the reasoning
++behind them, reviewed the spec, the polyfill, the tests, both demos, and the documentation. It couldn't reach the DOM, Web IDL,
++and Selectors standards or the pages linked from the earlier work section, so those claims weren't checked again. It didn't test other browsers,
++screen readers, background tabs, or memory use.
++
++What it found, and what changed:
++
++- **A root in the document of a same-origin frame never reported anything**, though it was connected. It does now.
++- **Matches that abort listeners add** are reported in the same update, which the spec's explanation didn't say.
++- **Microtasks run after each callback**, by HTML's rules. The spec now says so, and a subtest checks it. The polyfill can't do it.
++- **Several sentences in the spec were too broad**: what is set up before it is painted, when the first calls come, what
++  "within a frame" means, and what happens when a frame is removed. One link was broken.
++- **The polyfill broke on forms with controls named like DOM methods**, such as `matches`. It is fixed. That the first watcher
++  can start a frame late is now listed as a difference.
++- **The test for running before layout passed an implementation that ran after painting.** It is rewritten. A test for the root
++  element never ran its check, and now does.
++- **The polyfill demo lost the keyboard focus** when watching was stopped.
++
++The reviewer ran the tests on 64 broken copies of the polyfill. They caught 54. Two of the others behave the same as the
++original, and each of the remaining eight now has a subtest:
++
++| Broken behavior that no test caught | Subtest that checks it now |
++| --- | --- |
++| Not unscopable on `ShadowRoot` | idl.html "watchSelector() is unscopable, …" |
++| The selector is parsed before the callback's type is checked | idl.html "watchSelector() throws a TypeError for arguments of the wrong type" |
++| Matches aren't looked for again after the signals abort | callbacks.html "a match that an abort listener adds is reported in the same update" |
++| An element's second check looks only at the tree, not at the selector | callbacks.html "an element that an earlier callback made stop matching isn't reported" |
++| An element's second check takes `:scope` as the element | callbacks.html ":scope is still the root after a callback has run" |
++| The signal of an element that a callback removes aborts at once | callbacks.html "the signal of an element that a later callback removes aborts in the next update" |
++| An element that its own abort listener puts back waits a frame | callbacks.html "an element that its own abort listener puts back is reported again in the same update" |
++| A document's watcher ignores `<html>` and `<head>` | reporting.html "a document's watcher reports the root element, and what is in the head" |
++
++The changes made after the review weren't reviewed again.
+diff --git a/third_party/blink/web_tests/wpt_internal/watch-selector/baseline-passes.json b/third_party/blink/web_tests/wpt_internal/watch-selector/baseline-passes.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..0967ef424bce6791893e9a57bb952f80fd536e93
+--- /dev/null
++++ b/third_party/blink/web_tests/wpt_internal/watch-selector/baseline-passes.json
+@@ -0,0 +1 @@
++{}
+diff --git a/third_party/blink/web_tests/wpt_internal/watch-selector/before-layout.html b/third_party/blink/web_tests/wpt_internal/watch-selector/before-layout.html
+new file mode 100644
+index 0000000000000000000000000000000000000000..ab5f62e19d3073384067048314fe00c1702e0e86
+--- /dev/null
++++ b/third_party/blink/web_tests/wpt_internal/watch-selector/before-layout.html
+@@ -0,0 +1,37 @@
++<!doctype html>
++<meta charset="utf-8">
++<title>Watching for elements: before layout</title>
++<link rel="help" href="https://arronei.github.io/JavaScript-Additions/watch-selector/spec/#updating">
++<link rel="help" href="https://arronei.github.io/JavaScript-Additions/watch-selector/spec/#report-what-changed">
++<script src="/resources/testharness.js"></script>
++<script src="/resources/testharnessreport.js"></script>
++<script src="resources/watch.js"></script>
++<body>
++<script>
++  'use strict';
++  // A resize observer loop, where callbacks run too late, reports an error.
++  setup({ allow_uncaught_exception: true });
++
++  promise_test(async (t) => {
++    const root = fixture(t);
++    const widths = [];
++    record(t, root, 'i', (element) => { element.style.cssText = 'display: block; width: 50px'; });
++    await frame();
++    await frame();
++    const observer = new ResizeObserver(([entry]) => widths.push(entry.contentRect.width));
++    t.add_cleanup(() => observer.disconnect());
++    // In an animation frame callback, so that the layout of the same frame is the next thing after the update.
++    await new Promise((resolve) => {
++      requestAnimationFrame(() => {
++        const i = document.createElement('i');
++        i.style.cssText = 'display: block; width: 20px';
++        root.append(i);
++        observer.observe(i);
++        resolve();
++      });
++    });
++    await frame();
++    await frame();
++    assert_array_equals(widths, [50]);
++  }, 'callbacks run before layout, so a resize observer sees only what they made of the element');
++</script>
+diff --git a/third_party/blink/web_tests/wpt_internal/watch-selector/callbacks.html b/third_party/blink/web_tests/wpt_internal/watch-selector/callbacks.html
+new file mode 100644
+index 0000000000000000000000000000000000000000..cd0801c292606f059dba0368f8492d9b915d1914
+--- /dev/null
++++ b/third_party/blink/web_tests/wpt_internal/watch-selector/callbacks.html
+@@ -0,0 +1,216 @@
++<!doctype html>
++<meta charset="utf-8">
++<title>Watching for elements: callbacks and frames</title>
++<link rel="help" href="https://arronei.github.io/JavaScript-Additions/watch-selector/spec/#updating">
++<link rel="help" href="https://arronei.github.io/JavaScript-Additions/watch-selector/spec/#report-what-changed">
++<script src="/resources/testharness.js"></script>
++<script src="/resources/testharnessreport.js"></script>
++<script src="resources/watch.js"></script>
++<body>
++<script>
++  'use strict';
++  promise_test(async (t) => {
++    const root = fixture(t, '<i></i>');
++    const args = await new Promise((resolve) => {
++      root.watchSelector('i', function (...all) { resolve({ self: this, all }); });
++    });
++    assert_equals(args.self, root, 'this');
++    assert_equals(args.all.length, 2, 'arguments');
++    assert_equals(args.all[0], root.firstChild, 'element');
++    assert_true(args.all[1] instanceof AbortSignal, 'signal');
++    assert_false(args.all[1].aborted, 'not aborted');
++  }, 'the callback gets the element and a signal, and the root as its this value');
++
++  promise_test(async (t) => {
++    const root = fixture(t, '<i></i><i></i>');
++    const signals = [];
++    record(t, root, 'i', (_, signal) => signals.push(signal));
++    await frame();
++    assert_equals(signals.length, 2);
++    root.firstChild.remove();
++    await frame();
++    assert_true(signals[0].aborted, 'the removed one');
++    assert_equals(signals[0].reason.name, 'AbortError', 'reason');
++    assert_false(signals[1].aborted, 'the other one');
++  }, 'each element has its own signal, which aborts with an AbortError');
++
++  promise_test(async (t) => {
++    const root = fixture(t);
++    const order = [];
++    await frame();
++    record(t, root, 'i', (element) => order.push(`watcher ${element.id}`));
++    await new Promise((resolve) => {
++      requestAnimationFrame(() => {
++        order.push('frame');
++        root.innerHTML = '<i id="a">x</i>';
++        requestAnimationFrame(() => { order.push('next frame'); resolve(); });
++      });
++      requestAnimationFrame(() => {
++        order.push('same frame');
++        root.append(Object.assign(document.createElement('i'), { id: 'b' }));
++      });
++    });
++    assert_array_equals(order, ['frame', 'same frame', 'watcher a', 'watcher b', 'next frame']);
++  }, 'callbacks run in the frame, after all of its animation frame callbacks');
++
++  promise_test(async (t) => {
++    const root = fixture(t, '<i id="a"></i>');
++    const order = [];
++    for (const name of ['first', 'second', 'third']) {
++      record(t, root, 'i', (element, signal) => {
++        order.push(`${name}+`);
++        signal.addEventListener('abort', () => order.push(`${name}-`));
++      });
++    }
++    await frame();
++    root.innerHTML = '<i id="b"></i>';
++    await frame();
++    assert_array_equals(order, ['first+', 'second+', 'third+', 'first-', 'first+', 'second-', 'second+', 'third-', 'third+']);
++  }, 'watchers run in the order they were made, and each aborts signals before it reports');
++
++  promise_test(async (t) => {
++    const root = fixture(t, '<i id="a"></i><i id="b"></i><i id="c"></i>');
++    const [, b, c] = root.children;
++    const log = record(t, root, 'i', (element) => {
++      if (element.id === 'a') { b.remove(); c.className = 'x'; }
++    });
++    await frame();
++    assert_equals(log(), '+a +c');
++    root.append(b);
++    await frame();
++    assert_equals(log(), '+b', 'once it is back');
++  }, 'an element that an earlier callback removed isn\'t reported');
++
++  promise_test(async (t) => {
++    const root = fixture(t, '<i id="a"></i><i id="b"></i>');
++    const [a, b] = root.children;
++    const log = record(t, root, 'i', (element, signal) => {
++      if (element === a) signal.addEventListener('abort', () => root.append(b));
++    });
++    await frame();
++    log();
++    root.replaceChildren();
++    await frame();
++    assert_equals(log(), '-a', 'b is back before its turn');
++    await frame();
++    assert_equals(log(), '');
++  }, 'an element that an abort listener puts back keeps its signal');
++
++  promise_test(async (t) => {
++    const root = fixture(t, '<b id="b"></b>');
++    const early = record(t, root, 'i');
++    record(t, root, 'b', (element) => { element.innerHTML = '<i id="a"></i>'; });
++    const late = record(t, root, 'i');
++    await new Promise((resolve) => { requestAnimationFrame(() => requestAnimationFrame(resolve)); });
++    assert_equals(early(), '', 'an earlier watcher, in the same frame');
++    assert_equals(late(), '+a', 'a later watcher, in the same frame');
++    await frame();
++    assert_equals(early(), '+a', 'an earlier watcher, in the next frame');
++    assert_equals(late(), '');
++  }, 'what a callback adds is found by later watchers in the same frame, and by earlier ones in the next');
++
++  promise_test(async (t) => {
++    const root = fixture(t, '<i id="n0"></i>');
++    let count = 0;
++    const log = record(t, root, 'i', () => {
++      if (++count < 4) root.append(Object.assign(document.createElement('i'), { id: `n${count}` }));
++    });
++    await new Promise((resolve) => { requestAnimationFrame(() => requestAnimationFrame(resolve)); });
++    assert_equals(log(), '+n0', 'the first frame');
++    for (let i = 0; i < 5; i++) await frame();
++    assert_equals(log(), '+n1 +n2 +n3', 'later frames');
++  }, 'a callback that adds a match for its own watcher is called for it in the next frame');
++
++  promise_test(async (t) => {
++    const root = fixture(t, '<i id="a"></i>');
++    let inner;
++    record(t, root, 'i', () => { inner = record(t, root, 'i'); });
++    await new Promise((resolve) => { requestAnimationFrame(() => requestAnimationFrame(resolve)); });
++    assert_equals(inner(), '', 'not in the same frame');
++    await frame();
++    assert_equals(inner(), '+a');
++  }, 'a watcher that a callback makes starts in the next frame');
++
++  promise_test(async (t) => {
++    const root = fixture(t, '<button id="a"></button>');
++    let clicks = 0;
++    const log = record(t, root, 'button.on', (button, signal) => button.addEventListener('click', () => clicks++, { signal }));
++    const button = root.firstChild;
++    button.className = 'on';
++    await frame();
++    button.click();
++    assert_equals(clicks, 1, 'while it matches');
++    button.className = '';
++    button.click();
++    assert_equals(clicks, 2, 'until the next frame');
++    await frame();
++    button.click();
++    assert_equals(clicks, 2, 'after it stopped matching');
++    assert_equals(log(), '+a -a');
++  }, 'a listener added with the signal is removed when the element stops matching');
++
++  promise_test(async (t) => {
++    const root = fixture(t, '<i id="a"></i>');
++    const log = record(t, root, 'i', (element, signal) => {
++      if (element.id === 'a') signal.addEventListener('abort', () => root.append(Object.assign(document.createElement('i'), { id: 'b' })));
++    });
++    await frame();
++    log();
++    root.replaceChildren();
++    await new Promise((resolve) => { requestAnimationFrame(() => requestAnimationFrame(resolve)); });
++    assert_equals(log(), '-a +b');
++  }, 'a match that an abort listener adds is reported in the same update');
++
++  promise_test(async (t) => {
++    const root = fixture(t, '<i id="a"></i>');
++    const a = root.firstChild;
++    let done = false;
++    const log = record(t, root, 'i', (element, signal) => signal.addEventListener('abort', () => {
++      if (!done) root.append(a);
++      done = true;
++    }));
++    await frame();
++    log();
++    a.remove();
++    await new Promise((resolve) => { requestAnimationFrame(() => requestAnimationFrame(resolve)); });
++    assert_equals(log(), '-a +a');
++  }, 'an element that its own abort listener puts back is reported again in the same update');
++
++  promise_test(async (t) => {
++    const root = fixture(t, '<i id="a"></i><i id="b"></i>');
++    const log = record(t, root, 'i:not(.off)', (element) => {
++      if (element.id === 'a') element.nextSibling.className = 'off';
++    });
++    await frame();
++    assert_equals(log(), '+a');
++  }, 'an element that an earlier callback made stop matching isn\'t reported');
++
++  promise_test(async (t) => {
++    const root = fixture(t, '<i id="a"></i><i id="b"></i>');
++    const log = record(t, root, ':scope > i');
++    await frame();
++    assert_equals(log(), '+a +b');
++  }, ':scope is still the root after a callback has run');
++
++  promise_test(async (t) => {
++    const root = fixture(t, '<i id="a"></i><i id="b"></i>');
++    const a = root.firstChild;
++    const log = record(t, root, 'i', (element) => { if (element.id === 'b') a.remove(); });
++    await new Promise((resolve) => { requestAnimationFrame(() => requestAnimationFrame(resolve)); });
++    assert_equals(log(), '+a +b', 'the first update');
++    await frame();
++    assert_equals(log(), '-a', 'the next one');
++  }, 'the signal of an element that a later callback removes aborts in the next update');
++
++  promise_test(async (t) => {
++    const root = fixture(t, '<i id="a"></i><i id="b"></i>');
++    const order = [];
++    record(t, root, 'i', async (element) => {
++      order.push(element.id);
++      await null;
++      order.push(`after ${element.id}`);
++    });
++    await frame();
++    assert_array_equals(order, ['a', 'after a', 'b', 'after b']);
++  }, 'microtasks run after each callback');
++</script>
+diff --git a/third_party/blink/web_tests/wpt_internal/watch-selector/edge-cases.html b/third_party/blink/web_tests/wpt_internal/watch-selector/edge-cases.html
+new file mode 100644
+index 0000000000000000000000000000000000000000..481f48bcb5b229b27cfd8b3e66f1b2cfd0241c96
+--- /dev/null
++++ b/third_party/blink/web_tests/wpt_internal/watch-selector/edge-cases.html
+@@ -0,0 +1,236 @@
++<!doctype html>
++<meta charset="utf-8">
++<title>Watching for elements: edge cases</title>
++<link rel="help" href="https://arronei.github.io/JavaScript-Additions/watch-selector/spec/">
++<script src="/resources/testharness.js"></script>
++<script src="/resources/testharnessreport.js"></script>
++<script src="/common/gc.js"></script>
++<script src="resources/watch.js"></script>
++<body>
++<script>
++  'use strict';
++
++  // An iframe with `html` in its document, until the test ends.
++  async function frameWith(t, html) {
++    const iframe = document.createElement('iframe');
++    iframe.srcdoc = html;
++    const loaded = new Promise((resolve) => { iframe.onload = resolve; });
++    document.body.append(iframe);
++    t.add_cleanup(() => iframe.remove());
++    await loaded;
++    return iframe;
++  }
++
++  // Which changes are noticed. [selectors, markup, turn it on, turn it off], where #a is the element that is reported.
++  const CHANGES = [
++    ['#a', '<i id="b"></i>', (root) => { root.firstChild.id = 'a'; }, (root) => { root.firstChild.id = 'c'; }, '+a', '-c'],
++    ['.x', '<i id="a" class="y"></i>', ([a]) => a.classList.add('x'), ([a]) => a.classList.remove('x')],
++    ['.x', '<i id="a"></i>', ([a]) => { a.className = 'y x'; }, ([a]) => a.removeAttribute('class')],
++    ['.x', '<svg id="a"></svg>', ([a]) => { a.className.baseVal = 'x'; }, ([a]) => { a.className.baseVal = ''; }],
++    ['[DATA-X]', '<i id="a"></i>', ([a]) => { a.dataset.x = ''; }, ([a]) => { delete a.dataset.x; }],
++    ['[style*="color"]', '<i id="a"></i>', ([a]) => { a.style.color = 'red'; }, ([a]) => { a.style.color = ''; }],
++    ['i:not(.x, #b)', '<i id="a" class="x"></i>', ([a]) => { a.className = ''; }, ([a]) => { a.className = 'x'; }],
++    ['i:is(b .none, :where(.x))', '<i id="a"></i>', ([a]) => { a.className = 'x'; }, ([a]) => { a.className = ''; }],
++    ['i:nth-child(1 of .x)', '<i id="b"></i><i id="a" class="x"></i><i class="x"></i>', () => {}, ([b]) => { b.className = 'x'; }, '+a', '-a +b'],
++    ['i:has(+ .x)', '<i id="a"></i><b></b>', ([, b]) => { b.className = 'x'; }, ([, b]) => { b.remove(); }],
++    ['i:has(b > .x)', '<i id="a"><b><u></u></b></i>', ([a]) => { a.firstChild.firstChild.className = 'x'; }, ([a]) => { a.firstChild.replaceChildren(); }],
++    ['i:empty', '<i id="a">x</i>', ([a]) => { a.firstChild.data = ''; a.firstChild.remove(); }, ([a]) => { a.textContent = 'x'; }],
++    ['i:lang(fr)', '<i id="a"></i>', ([a]) => { a.lang = 'fr'; }, ([a]) => { a.lang = 'en'; }],
++    ['i:read-write', '<i id="a"></i>', ([a]) => { a.contentEditable = 'true'; }, ([a]) => { a.contentEditable = 'false'; }],
++    ['b:read-write', '<b id="a"></b>', () => { document.designMode = 'on'; }, () => { document.designMode = 'off'; }],
++    ['input:read-only', '<input id="a">', ([a]) => { a.readOnly = true; }, ([a]) => { a.readOnly = false; }],
++    ['input:disabled', '<fieldset><input id="a"></fieldset>', ([f]) => { f.disabled = true; }, ([f]) => { f.disabled = false; }],
++    ['input:required', '<input id="a">', ([a]) => { a.required = true; }, ([a]) => { a.required = false; }],
++    ['input:out-of-range', '<input type="number" max="5" id="a">', ([a]) => { a.value = '6'; }, ([a]) => { a.value = '5'; }],
++    ['details:open', '<details id="a"></details>', ([a]) => { a.open = true; }, ([a]) => { a.open = false; }],
++    ['option:checked', '<select><option>1<option id="a">2</select>', ([s]) => { s.selectedIndex = 1; }, ([s]) => { s.selectedIndex = 0; }, '+a', '-a +'],
++  ];
++  for (const [selectors, html, on, off, started = '+a', stopped = '-a'] of CHANGES) {
++    for (const hidden of [false, true]) {
++      promise_test(async (t) => {
++        const root = fixture(t, html);
++        root.hidden = hidden;
++        const target = Object.assign([...root.children], { firstChild: root.firstChild });
++        const log = record(t, root, selectors);
++        on(target);
++        await frame();
++        assert_equals(log(), started, 'on');
++        off(target);
++        await frame();
++        assert_equals(log(), stopped, 'off');
++      }, `${selectors} in ${html}${hidden ? ', not rendered' : ''}`);
++    }
++  }
++
++  promise_test(async (t) => {
++    const root = fixture(t, '<p><i id="a"></i></p>');
++    const host = root.firstChild;
++    const shadow = host.attachShadow({ mode: 'open' });
++    shadow.innerHTML = '<i id="s"></i>';
++    const log = record(t, shadow, ':host(.x) i');
++    const inContext = record(t, shadow, ':host-context(.y) i');
++    await frame();
++    assert_equals(log() + inContext(), '');
++    host.className = 'x';
++    root.className = 'y';
++    await frame();
++    assert_equals(log(), '+s', ':host()');
++    assert_equals(inContext(), '+s', ':host-context()');
++  }, 'a watcher in a shadow tree follows its host and what is around it');
++
++  promise_test(async (t) => {
++    const outer = fixture(t, '<section><i id="a" class="x"></i></section>');
++    const root = outer.firstChild;
++    const log = record(t, root, '.X');
++    await frame();
++    assert_equals(log(), '', 'no quirks');
++    const iframe = document.createElement('iframe');
++    document.body.append(iframe);
++    t.add_cleanup(() => iframe.remove());
++    const inner = iframe.contentDocument;
++    assert_equals(inner.compatMode, 'BackCompat', 'precondition');
++    inner.body.append(root);
++    await frame();
++    assert_equals(log(), '+a', 'quirks, where class names ignore case');
++    root.firstChild.className = 'y';
++    await frame();
++    assert_equals(log(), '-a');
++    root.firstChild.className = 'x';
++    await frame();
++    assert_equals(log(), '+a');
++    outer.append(root);
++    await frame();
++    assert_equals(log(), '-a', 'no quirks again');
++  }, 'a root that moves between documents with and without quirks');
++
++  promise_test(async (t) => {
++    const outer = fixture(t, '<section><i id="a"></i></section><template></template>');
++    const [root, template] = outer.children;
++    const log = record(t, root, 'i');
++    await frame();
++    assert_equals(log(), '+a');
++    template.content.append(root);
++    await frame();
++    assert_equals(log(), '-a', 'in a template');
++    outer.append(root);
++    await frame();
++    assert_equals(log(), '+a', 'back');
++  }, 'a root that moves into a template and back');
++
++  promise_test(async (t) => {
++    const iframe = await frameWith(t, '<i id="a"></i><i id="b"></i>');
++    const calls = [];
++    let signal;
++    iframe.contentDocument.watchSelector('i', (element, s) => {
++      calls.push(element.id);
++      signal = s;
++      iframe.remove();
++    });
++    const log = record(t, document.body, 'u');
++    for (let i = 0; i < 3; i++) await frame();
++    assert_array_equals(calls, ['a']);
++    assert_false(signal.aborted, 'the signals it gave out do not abort');
++    fixture(t, '<u id="after"></u>');
++    await frame();
++    assert_equals(log(), '+after', 'other watchers go on');
++  }, 'a callback can remove the frame that its watcher is in');
++
++  promise_test(async (t) => {
++    const iframe = await frameWith(t, '<i id="a"></i>');
++    const inner = iframe.contentDocument;
++    iframe.remove();
++    let name = 'nothing';
++    try {
++      inner.watchSelector('i[', () => {});
++    } catch (error) {
++      name = error.name;
++    }
++    assert_equals(name, 'SyntaxError');
++    inner.watchSelector('i', t.unreached_func('nothing is drawn'));
++    inner.body.innerHTML = '<i></i>';
++    await frame();
++    await frame();
++  }, 'a document whose frame was removed');
++
++  promise_test(async (t) => {
++    const root = fixture(t, '<i id="a"></i>');
++    const controller = new AbortController();
++    const other = new AbortController();
++    const reasons = [];
++    root.watchSelector('i', (element, signal) => {
++      signal.onabort = () => reasons.push(signal.reason);
++    }, { signal: AbortSignal.any([controller.signal, other.signal]) });
++    await garbageCollect();
++    await frame();
++    other.abort('why');
++    assert_array_equals(reasons, ['why']);
++    root.innerHTML = '<i></i>';
++    await frame();
++    assert_equals(reasons.length, 1);
++  }, 'a combined signal that nothing else refers to stops the watcher');
++
++  promise_test(async (t) => {
++    const root = fixture(t, '<i id="a"></i>');
++    let calls = 0;
++    root.watchSelector('i', () => { calls++; });
++    await garbageCollect();
++    await frame();
++    assert_equals(calls, 1);
++    await garbageCollect();
++    root.append(document.createElement('i'));
++    await frame();
++    assert_equals(calls, 2);
++  }, 'garbage collection leaves a watcher alone while its root is in the page');
++
++  promise_test(async (t) => {
++    let aborted = 0;
++    const roots = [];
++    await (async () => {
++      const root = fixture(t, '<i></i>');
++      // The callback refers to the root, and must not keep it alive.
++      root.watchSelector('i', (element, signal) => {
++        signal.addEventListener('abort', () => { aborted++; });
++        root.dataset.seen = '';
++      });
++      roots.push(new WeakRef(root));
++      await frame();
++      root.remove();
++    })();
++    await garbageCollect();
++    await frame();
++    assert_equals(aborted, 1, 'what the watcher reported is still cleaned up');
++  }, 'a removed root that nothing refers to still aborts its signals');
++
++  promise_test(async (t) => {
++    const make = () => {
++      const root = document.createElement('div');
++      root.watchSelector('i', () => root.remove());
++      return new WeakRef(root);
++    };
++    // A few can survive, if something on the stack looks like a pointer to them.
++    const references = Array.from({ length: 20 }, make);
++    const alive = () => references.filter((reference) => reference.deref()).length;
++    for (let i = 0; i < 10 && alive() > 5; i++) {
++      await frame();
++      await garbageCollect();
++    }
++    assert_less_than_equal(alive(), 5);
++  }, 'a watcher does not keep its root alive, even if the callback refers to it');
++
++  promise_test(async (t) => {
++    const count = 3000;
++    const root = fixture(t);
++    let started = 0;
++    let stopped = 0;
++    root.watchSelector('i', (element, signal) => {
++      started++;
++      signal.onabort = () => { stopped++; };
++    });
++    root.innerHTML = '<i></i>'.repeat(count);
++    await frame();
++    assert_equals(started, count);
++    root.textContent = '';
++    await frame();
++    assert_equals(stopped, count);
++  }, 'thousands of elements at once');
++</script>
+diff --git a/third_party/blink/web_tests/wpt_internal/watch-selector/exceptions.html b/third_party/blink/web_tests/wpt_internal/watch-selector/exceptions.html
+new file mode 100644
+index 0000000000000000000000000000000000000000..0b6d7f4629d63f97c7d1c97234533909cb4677de
+--- /dev/null
++++ b/third_party/blink/web_tests/wpt_internal/watch-selector/exceptions.html
+@@ -0,0 +1,30 @@
++<!doctype html>
++<meta charset="utf-8">
++<title>Watching for elements: exceptions</title>
++<link rel="help" href="https://arronei.github.io/JavaScript-Additions/watch-selector/spec/#updating">
++<link rel="help" href="https://arronei.github.io/JavaScript-Additions/watch-selector/spec/#report-what-changed">
++<script src="/resources/testharness.js"></script>
++<script src="/resources/testharnessreport.js"></script>
++<script src="resources/watch.js"></script>
++<body>
++<script>
++  'use strict';
++  setup({ allow_uncaught_exception: true });
++
++  promise_test(async (t) => {
++    const root = fixture(t, '<i id="a"></i><i id="b"></i>');
++    const errors = [];
++    const listener = (event) => errors.push(event.error?.message);
++    window.addEventListener('error', listener);
++    t.add_cleanup(() => window.removeEventListener('error', listener));
++    const log = record(t, root, 'i', (element) => { throw new Error(`from ${element.id}`); });
++    const other = record(t, root, 'i');
++    await frame();
++    assert_equals(log(), '+a +b', 'every element gets its call');
++    assert_equals(other(), '+a +b', 'and so do other watchers');
++    assert_array_equals(errors, ['from a', 'from b']);
++    root.firstChild.remove();
++    await frame();
++    assert_equals(log(), '-a', 'an element whose callback threw counts as reported');
++  }, 'an exception in a callback is reported, and stops nothing');
++</script>
+diff --git a/third_party/blink/web_tests/wpt_internal/watch-selector/idl.html b/third_party/blink/web_tests/wpt_internal/watch-selector/idl.html
+new file mode 100644
+index 0000000000000000000000000000000000000000..8fc6aec412eeafcb9f0d45ec48ec95216e8fed5b
+--- /dev/null
++++ b/third_party/blink/web_tests/wpt_internal/watch-selector/idl.html
+@@ -0,0 +1,74 @@
++<!doctype html>
++<meta charset="utf-8">
++<title>Watching for elements: IDL</title>
++<link rel="help" href="https://arronei.github.io/JavaScript-Additions/watch-selector/spec/#api">
++<link rel="help" href="https://arronei.github.io/JavaScript-Additions/watch-selector/spec/#watch-selector">
++<script src="/resources/testharness.js"></script>
++<script src="/resources/testharnessreport.js"></script>
++<script src="resources/watch.js"></script>
++<body>
++<script>
++  'use strict';
++  for (const type of [Document, ShadowRoot, Element]) {
++    test(() => {
++      const descriptor = Object.getOwnPropertyDescriptor(type.prototype, 'watchSelector');
++      assert_equals(typeof descriptor?.value, 'function', 'a method');
++      assert_equals(descriptor.value.name, 'watchSelector', 'name');
++      assert_equals(descriptor.value.length, 2, 'length counts only the required arguments');
++      assert_true(descriptor.writable && descriptor.enumerable && descriptor.configurable, 'writable, enumerable, and configurable');
++    }, `watchSelector() is a method of ${type.name}`);
++  }
++
++  test(() => {
++    assert_equals(document.createElement('p').watchSelector('a', () => {}), undefined);
++  }, 'watchSelector() returns undefined');
++
++  test(() => {
++    assert_true('watchSelector' in document);
++    assert_false('watchSelector' in document.createDocumentFragment(), 'DocumentFragment');
++    assert_false('watchSelector' in document.createTextNode(''), 'Text');
++  }, 'only documents, shadow roots, and elements have the method');
++
++  test(() => {
++    const { watchSelector } = Element.prototype;
++    assert_equals(typeof watchSelector, 'function');
++    for (const value of [{}, document.createTextNode(''), document.createDocumentFragment()]) {
++      assert_throws_js(TypeError, () => watchSelector.call(value, 'a', () => {}));
++    }
++  }, 'watchSelector() throws a TypeError when called on something else');
++
++  test(() => {
++    const p = document.createElement('p');
++    assert_equals(typeof p.watchSelector, 'function');
++    assert_throws_js(TypeError, () => p.watchSelector(), 'no arguments');
++    assert_throws_js(TypeError, () => p.watchSelector('a'), 'one argument');
++    assert_throws_js(TypeError, () => p.watchSelector('a', null), 'null callback');
++    assert_throws_js(TypeError, () => p.watchSelector('!', null), 'before the selector is parsed');
++    assert_throws_js(TypeError, () => p.watchSelector('a', {}), 'object callback');
++    assert_throws_js(TypeError, () => p.watchSelector('a', () => {}, 1), 'options that are a number');
++    assert_throws_js(TypeError, () => p.watchSelector('a', () => {}, { signal: null }), 'null signal');
++    assert_throws_js(TypeError, () => p.watchSelector('a', () => {}, { signal: {} }), 'signal of another type');
++  }, 'watchSelector() throws a TypeError for arguments of the wrong type');
++
++  test(() => {
++    const p = document.createElement('p');
++    p.watchSelector('a', () => {}, undefined);
++    p.watchSelector('a', () => {}, null);
++    p.watchSelector('a', () => {}, {});
++    p.watchSelector('a', () => {}, { signal: undefined });
++  }, 'the options and the signal are optional');
++
++  test((t) => {
++    assert_equals(typeof document.watchSelector, 'function');
++    const calls = [];
++    window.watchSelector = () => calls.push('page');
++    t.add_cleanup(() => { delete window.watchSelector; });
++    const button = document.createElement('button');
++    button.setAttribute('onclick', 'watchSelector("a", () => {})');
++    button.click();
++    assert_array_equals(calls, ['page']);
++    assert_true(Element.prototype[Symbol.unscopables].watchSelector, 'Element');
++    assert_true(ShadowRoot.prototype[Symbol.unscopables].watchSelector, 'ShadowRoot');
++    assert_true(Document.prototype[Symbol.unscopables].watchSelector, 'Document');
++  }, 'watchSelector() is unscopable, so an onclick attribute finds the page\'s own function');
++</script>
+diff --git a/third_party/blink/web_tests/wpt_internal/watch-selector/reporting.html b/third_party/blink/web_tests/wpt_internal/watch-selector/reporting.html
+new file mode 100644
+index 0000000000000000000000000000000000000000..443141d2c1623e322c4b480e1bcd821af853758e
+--- /dev/null
++++ b/third_party/blink/web_tests/wpt_internal/watch-selector/reporting.html
+@@ -0,0 +1,225 @@
++<!doctype html>
++<meta charset="utf-8">
++<title>Watching for elements: which elements are reported</title>
++<link rel="help" href="https://arronei.github.io/JavaScript-Additions/watch-selector/spec/#watched-match">
++<link rel="help" href="https://arronei.github.io/JavaScript-Additions/watch-selector/spec/#report-what-changed">
++<script src="/resources/testharness.js"></script>
++<script src="/resources/testharnessreport.js"></script>
++<script src="resources/watch.js"></script>
++<body>
++<script>
++  'use strict';
++  promise_test(async (t) => {
++    const root = fixture(t, '<i id="a"></i><b></b><i id="b"></i>');
++    const log = record(t, root, 'i');
++    assert_equals(log(), '', 'no call before the method returns');
++    await Promise.resolve();
++    assert_equals(log(), '', 'or in a microtask');
++    await frame();
++    assert_equals(log(), '+a +b');
++    await frame();
++    assert_equals(log(), '', 'only once');
++  }, 'elements that are there already are reported in the next frame, in tree order');
++
++  promise_test(async (t) => {
++    const root = fixture(t);
++    const log = record(t, root, 'i');
++    await frame();
++    root.innerHTML = '<p><i id="a"></i></p>';
++    root.append(Object.assign(document.createElement('i'), { id: 'b' }));
++    root.prepend(Object.assign(document.createElement('i'), { id: 'c' }));
++    await frame();
++    assert_equals(log(), '+c +a +b');
++  }, 'elements that are added later are reported, in tree order');
++
++  promise_test(async (t) => {
++    const root = fixture(t, '<p id="p"><i id="a"></i><i id="b"></i></p><i id="c"></i>');
++    const log = record(t, root, 'i');
++    await frame();
++    log();
++    root.querySelector('p').remove();
++    assert_equals(log(), '', 'not at once');
++    await frame();
++    assert_equals(log(), '-a -b');
++  }, 'the signals of removed elements abort in the next frame');
++
++  promise_test(async (t) => {
++    const root = fixture(t, '<p><i id="a"></i><i id="b"></i></p>');
++    const log = record(t, root, '.on i:not(.off), i[data-x="1"]');
++    const [a, b] = root.querySelectorAll('i');
++    await frame();
++    assert_equals(log(), '', 'no match yet');
++    root.firstChild.className = 'on';
++    await frame();
++    assert_equals(log(), '+a +b', 'the parent gets the class');
++    a.className = 'off';
++    await frame();
++    assert_equals(log(), '-a', 'a class');
++    a.dataset.x = '1';
++    await frame();
++    assert_equals(log(), '+a', 'an attribute');
++    root.firstChild.className = '';
++    await frame();
++    assert_equals(log(), '-b', 'the parent loses the class');
++  }, 'elements start and stop matching when attributes change, also those of an ancestor');
++
++  promise_test(async (t) => {
++    const root = fixture(t, '<b class="x"></b><i id="a"></i>');
++    const log = record(t, root, '.x + i');
++    await frame();
++    assert_equals(log(), '+a');
++    root.firstChild.after(document.createElement('u'));
++    await frame();
++    assert_equals(log(), '-a');
++    root.querySelector('u').remove();
++    await frame();
++    assert_equals(log(), '+a');
++  }, 'elements start and stop matching when a sibling is added or removed');
++
++  promise_test(async (t) => {
++    const root = fixture(t, '<p><i id="a"></i></p><p></p>');
++    const log = record(t, root, 'i');
++    await frame();
++    log();
++    const a = root.querySelector('i');
++    root.lastChild.append(a);
++    await frame();
++    assert_equals(log(), '', 'moved');
++    a.remove();
++    await Promise.resolve();
++    root.append(a);
++    a.className = 'x';
++    await frame();
++    assert_equals(log(), '', 'removed and put back');
++    root.append(Object.assign(document.createElement('i'), { id: 'b' }));
++    await frame();
++    assert_equals(log(), '+b', 'the watcher still runs');
++  }, 'an element that is moved within a frame isn\'t reported');
++
++  promise_test(async (t) => {
++    const root = fixture(t);
++    const log = record(t, root, 'i');
++    root.innerHTML = '<i id="a"></i>';
++    await Promise.resolve();
++    root.innerHTML = '<i id="b"></i>';
++    await frame();
++    assert_equals(log(), '+b');
++  }, 'an element that comes and goes within a frame isn\'t reported');
++
++  promise_test(async (t) => {
++    const root = fixture(t, '<i id="a"></i>');
++    const signals = [];
++    const log = record(t, root, 'i', (_, signal) => signals.push(signal));
++    const a = root.firstChild;
++    await frame();
++    a.remove();
++    await frame();
++    root.append(a);
++    await frame();
++    assert_equals(log(), '+a -a +a');
++    assert_not_equals(signals[0], signals[1], 'a new signal');
++    assert_true(signals[0].aborted);
++    assert_false(signals[1].aborted);
++  }, 'an element that comes back in a later frame is reported again, with a new signal');
++
++  promise_test(async (t) => {
++    const outer = fixture(t, '<p id="outside"></p><p id="root"><i id="a"></i></p>');
++    outer.className = 'dark';
++    const root = outer.lastChild;
++    const all = record(t, root, '*');
++    const log = record(t, root, '.dark i');
++    const self = record(t, root, 'p');
++    await frame();
++    assert_equals(all(), '+a', 'only descendants');
++    assert_equals(log(), '+a', 'ancestors outside the root count for the selector');
++    assert_equals(self(), '', 'the root is not a match');
++    outer.className = '';
++    await frame();
++    assert_equals(log(), '-a', 'a change outside the root counts too');
++    outer.append(root.firstChild);
++    await frame();
++    assert_equals(all(), '-a', 'moved out of the root');
++  }, 'an element\'s watcher reports only its descendants');
++
++  promise_test(async (t) => {
++    const root = document.createElement('div');
++    root.innerHTML = '<i id="a"></i>';
++    const log = record(t, root, 'i');
++    await frame();
++    assert_equals(log(), '', 'not connected');
++    const parent = fixture(t);
++    parent.append(root);
++    await frame();
++    assert_equals(log(), '+a', 'connected');
++    parent.remove();
++    await frame();
++    assert_equals(log(), '-a', 'removed');
++    document.body.append(parent);
++    await frame();
++    assert_equals(log(), '+a', 'connected again');
++  }, 'a watcher on an element reports while the element is connected');
++
++  promise_test(async (t) => {
++    const root = fixture(t, '<i id="a"></i>');
++    const log = record(t, root, 'i');
++    await frame();
++    assert_equals(log(), '+a');
++    const iframe = document.createElement('iframe');
++    fixture(t).append(iframe);
++    iframe.contentDocument.body.append(root);
++    root.append(Object.assign(document.createElement('i'), { id: 'b' }));
++    await frame();
++    assert_equals(log(), '+b', 'in the document of a frame, a still matches');
++    iframe.remove();
++    await frame();
++    assert_equals(log(), '-a -b', 'the frame is removed');
++    document.body.append(root);
++    await frame();
++    assert_equals(log(), '+a +b', 'back again');
++    document.implementation.createHTMLDocument().body.append(root);
++    await frame();
++    assert_equals(log(), '-a -b', 'in a document with no window');
++  }, 'a root can be in the document of a frame, but not in one with no window');
++
++  promise_test(async (t) => {
++    const root = fixture(t, '<b hidden><i id="a"></i></b><details><i id="b"></i></details><svg><g id="c"/></svg>');
++    const log = record(t, root, 'i, g');
++    await frame();
++    assert_equals(log(), '+a +b +c');
++  }, 'elements that aren\'t rendered are reported, and SVG elements');
++
++  promise_test(async (t) => {
++    const root = fixture(t);
++    const i = document.createElement('i');
++    const template = document.createElement('template');
++    template.innerHTML = '<i id="t"></i>';
++    root.append(template);
++    i.id = 'a';
++    const log = record(t, document, 'i');
++    await frame();
++    assert_equals(log(), '');
++    root.append(i, template.content);
++    await frame();
++    assert_equals(log(), '+a +t');
++  }, 'a document\'s watcher reports elements anywhere in it, and not in templates');
++
++  promise_test(async (t) => {
++    const seen = [];
++    record(t, document, 'html, head > title', (element) => seen.push(element.localName));
++    await frame();
++    assert_array_equals(seen, ['html', 'title']);
++  }, 'a document\'s watcher reports the root element, and what is in the head');
++
++  promise_test(async (t) => {
++    const root = fixture(t, '<i id="a"></i>');
++    const first = record(t, root, 'i');
++    const second = record(t, root, 'i');
++    const calls = [];
++    const callback = (element) => calls.push(element.id);
++    root.watchSelector('i', callback);
++    root.watchSelector('i', callback);
++    await frame();
++    assert_equals(`${first()} ${second()}`, '+a +a');
++    assert_array_equals(calls, ['a', 'a'], 'the same arguments twice');
++  }, 'each call makes a watcher of its own');
++</script>
+diff --git a/third_party/blink/web_tests/wpt_internal/watch-selector/resources/watch.js b/third_party/blink/web_tests/wpt_internal/watch-selector/resources/watch.js
+new file mode 100644
+index 0000000000000000000000000000000000000000..18ded8522f257b5b1f0af300bd988b2cc177005b
+--- /dev/null
++++ b/third_party/blink/web_tests/wpt_internal/watch-selector/resources/watch.js
+@@ -0,0 +1,28 @@
++// Shared by the tests of the Watching for Elements spec.
++'use strict';
++
++// Resolves after the next frame: after its animation frame callbacks, and after the watchers were updated.
++const frame = () => new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve)));
++
++// An element with the markup `html` inside, in the document until the test ends.
++function fixture(t, html = '') {
++  const root = document.createElement('div');
++  root.innerHTML = html;
++  document.body.append(root);
++  t.add_cleanup(() => root.remove());
++  return root;
++}
++
++// Watches until the test ends. Returns a function that gives what happened since it was last called: "+a" when the
++// element with the ID a is reported, and "-a" when its signal aborts.
++function record(t, root, selectors, body = () => {}) {
++  const log = [];
++  const controller = new AbortController();
++  root.watchSelector(selectors, (element, signal) => {
++    log.push(`+${element.id}`);
++    signal.addEventListener('abort', () => log.push(`-${element.id}`));
++    body(element, signal);
++  }, { signal: controller.signal });
++  t.add_cleanup(() => controller.abort());
++  return () => log.splice(0).join(' ');
++}
+diff --git a/third_party/blink/web_tests/wpt_internal/watch-selector/scheduling.html b/third_party/blink/web_tests/wpt_internal/watch-selector/scheduling.html
+new file mode 100644
+index 0000000000000000000000000000000000000000..e5ff320bc09fcebef6a152c7c351751a0a190af2
+--- /dev/null
++++ b/third_party/blink/web_tests/wpt_internal/watch-selector/scheduling.html
+@@ -0,0 +1,37 @@
++<!doctype html>
++<meta charset="utf-8">
++<title>Watching for elements: scheduling</title>
++<link rel="help" href="https://arronei.github.io/JavaScript-Additions/watch-selector/spec/#updating">
++<link rel="help" href="https://arronei.github.io/JavaScript-Additions/watch-selector/spec/#report-what-changed">
++<script src="/resources/testharness.js"></script>
++<script src="/resources/testharnessreport.js"></script>
++<script src="resources/watch.js"></script>
++<body>
++<script>
++  'use strict';
++  // No watcher exists before the first test, so nothing has asked for a frame yet.
++  promise_test(async (t) => {
++    const root = fixture(t, '<i id="a"></i>');
++    assert_equals(typeof root.watchSelector, 'function');
++    await frame();
++    await frame();
++    let log;
++    await new Promise((resolve) => {
++      requestAnimationFrame(() => {
++        requestAnimationFrame(resolve);
++        log = record(t, root, 'i');
++      });
++    });
++    assert_equals(log(), '+a');
++  }, 'a watcher made in an animation frame callback is updated in that frame');
++
++  promise_test(async (t) => {
++    const root = fixture(t, '<input type="checkbox" hidden>');
++    for (let i = 0; i < 5; i++) await frame();
++    // From here on, only the watcher needs a frame.
++    await new Promise((resolve) => {
++      record(t, root, ':indeterminate', resolve);
++      t.step_timeout(() => { root.firstChild.indeterminate = true; }, 200);
++    });
++  }, 'a change that nothing else needs a frame for is reported');
++</script>
+diff --git a/third_party/blink/web_tests/wpt_internal/watch-selector/selectors.html b/third_party/blink/web_tests/wpt_internal/watch-selector/selectors.html
+new file mode 100644
+index 0000000000000000000000000000000000000000..0ac556cc7fb02b51076e0173ae22b337e59851ac
+--- /dev/null
++++ b/third_party/blink/web_tests/wpt_internal/watch-selector/selectors.html
+@@ -0,0 +1,105 @@
++<!doctype html>
++<meta charset="utf-8">
++<title>Watching for elements: selectors</title>
++<link rel="help" href="https://arronei.github.io/JavaScript-Additions/watch-selector/spec/#selectors">
++<link rel="help" href="https://arronei.github.io/JavaScript-Additions/watch-selector/spec/#watch-selector">
++<script src="/resources/testharness.js"></script>
++<script src="/resources/testharnessreport.js"></script>
++<script src="resources/watch.js"></script>
++<body>
++<script>
++  'use strict';
++  const watch = (selectors) => document.createElement('p').watchSelector(selectors, () => {});
++
++  const MARKUP = `<ul id="list" class="list"><li id="a" class="x" data-n="1"></li><li id="b" title="A:hover, ::before &amp;"></li>
++    <li id="c" class="x y"><p id="d"></p></li></ul><p id="e" class="a:b"></p>`;
++  for (const [selectors, expected] of [
++    ['li', '+a +b +c'],
++    ['ul *', '+a +b +c +d'],
++    ['*|p', '+d +e'],
++    ['.x', '+a +c'],
++    ['#b', '+b'],
++    ['[data-n]', '+a'],
++    ['[data-n="1"], [title*="HOVER" i]', '+a +b'],
++    ['.x.y', '+c'],
++    ['.list p', '+d'],
++    ['.list > li', '+a +b +c'],
++    ['.x + li', '+b'],
++    ['.x ~ li', '+b +c'],
++    ['p, .y', '+c +d +e'],
++    [':is(.y, #a)', '+a +c'],
++    [':where(ul) > :is(li:not(.x), .y) ', '+b +c'],
++    ['li:not(.y, #a)', '+b'],
++    [':IS(ul):not(:is(p))', '+list'],
++    ['[title="A:hover, ::before &"]', '+b'],
++    ['.a\\:b', '+e'],
++    ['p/* :hover */', '+d +e'],
++    [':is(.y, #a', '+a +c'],
++    [':\\69s(ul)', '+list'],
++  ]) {
++    promise_test(async (t) => {
++      const log = record(t, fixture(t, MARKUP), selectors);
++      await frame();
++      assert_equals(log(), expected);
++    }, `can be watched: ${selectors}`);
++  }
++
++  // Position in the tree, and what is inside.
++  for (const [selectors, expected] of [
++    ['li:first-child', '+a'],
++    ['li:nth-child(2n + 1)', '+a +c'],
++    ['li:last-of-type', '+c'],
++    ['li:empty', '+a +b'],
++    ['li:has(p)', '+c'],
++    ['ul:has(> .y)', '+list'],
++    ['p:only-child', '+d'],
++    [':scope > ul', '+list'],
++    [':scope > p', '+e'],
++    ['& > p', '+e'],
++    [':root p', '+d +e'],
++    ['p:is(#d, !)', '+d'],
++    ['p, p::before', '+d +e'],
++  ]) {
++    promise_test(async (t) => {
++      const log = record(t, fixture(t, MARKUP), selectors);
++      await frame();
++      assert_equals(log(), expected);
++    }, `can be watched: ${selectors}`);
++  }
++
++  for (const selectors of ['', ' ', '!', 'p,', '> p', 'p >', ':unknown', '::unknown', 'svg|a', ':not(!)', ':has(!)']) {
++    test(() => {
++      assert_throws_dom('SyntaxError', () => watch(selectors));
++    }, `throws a SyntaxError: "${selectors}"`);
++  }
++
++  test(() => {
++    assert_throws_dom('SyntaxError', () => document.watchSelector('!', () => {}, { signal: AbortSignal.abort() }));
++  }, 'an invalid selector throws, also with a signal that has aborted');
++
++  promise_test(async (t) => {
++    const root = fixture(t, '<null id="a"></null>');
++    const log = record(t, root, null);
++    await frame();
++    assert_equals(log(), '+a');
++  }, 'the selector is converted to a string');
++
++  promise_test(async (t) => {
++    const root = fixture(t, '<p id="p"><b></b></p><p id="q"></p><p id="r">text</p>');
++    const has = record(t, root, 'p:has(b.x)');
++    const last = record(t, root, 'p:last-child');
++    const empty = record(t, root, 'p:empty');
++    const [p, q, r] = root.children;
++    await frame();
++    assert_equals(`${has()}|${last()}|${empty()}`, '|+r|+q');
++    p.firstChild.className = 'x';
++    r.firstChild.data = '';
++    root.append(Object.assign(document.createElement('p'), { id: 's', textContent: 'text' }));
++    q.textContent = 'text';
++    await frame();
++    assert_equals(`${has()}|${last()}|${empty()}`, '+p|-r +s|-q +r');
++    p.replaceChildren();
++    await frame();
++    assert_equals(`${has()}|${last()}|${empty()}`, '-p||+p');
++  }, 'elements start and stop matching when what is inside them or after them changes');
++</script>
+diff --git a/third_party/blink/web_tests/wpt_internal/watch-selector/shadow-trees.html b/third_party/blink/web_tests/wpt_internal/watch-selector/shadow-trees.html
+new file mode 100644
+index 0000000000000000000000000000000000000000..6784bcc0c887c4128531924f55eb24d5d407281f
+--- /dev/null
++++ b/third_party/blink/web_tests/wpt_internal/watch-selector/shadow-trees.html
+@@ -0,0 +1,80 @@
++<!doctype html>
++<meta charset="utf-8">
++<title>Watching for elements: shadow trees</title>
++<link rel="help" href="https://arronei.github.io/JavaScript-Additions/watch-selector/spec/#watched-match">
++<script src="/resources/testharness.js"></script>
++<script src="/resources/testharnessreport.js"></script>
++<script src="resources/watch.js"></script>
++<body>
++<script>
++  'use strict';
++  const shadowOf = (host, html, mode = 'open') => {
++    const root = host.attachShadow({ mode });
++    root.innerHTML = html;
++    return root;
++  };
++
++  for (const mode of ['open', 'closed']) {
++    promise_test(async (t) => {
++      const host = fixture(t, '<i id="light"></i>');
++      const root = shadowOf(host, '<i id="shadow"></i><slot></slot>', mode);
++      const outside = record(t, document, 'i');
++      const inside = record(t, root, 'i');
++      await frame();
++      assert_equals(outside(), '+light', 'the document');
++      assert_equals(inside(), '+shadow', 'the shadow root');
++      root.append(Object.assign(document.createElement('i'), { id: 'later' }));
++      await frame();
++      assert_equals(outside(), '');
++      assert_equals(inside(), '+later');
++    }, `a watcher sees only its own tree (${mode} shadow root)`);
++  }
++
++  promise_test(async (t) => {
++    const host = document.createElement('div');
++    const outer = shadowOf(host, '<p></p>');
++    const inner = shadowOf(outer.firstChild, '<b><i id="a"></i></b>');
++    const log = record(t, inner, 'i');
++    const element = record(t, inner.firstChild, 'i');
++    await frame();
++    assert_equals(log(), '', 'not connected');
++    const parent = fixture(t);
++    parent.append(host);
++    await frame();
++    assert_equals(`${log()} ${element()}`, '+a +a', 'connected');
++    const p = outer.firstChild;
++    p.remove();
++    await frame();
++    assert_equals(`${log()} ${element()}`, '-a -a', 'the inner host is removed');
++    outer.append(p);
++    await frame();
++    assert_equals(`${log()} ${element()}`, '+a +a', 'and put back');
++    parent.remove();
++    await frame();
++    assert_equals(`${log()} ${element()}`, '-a -a', 'the outer host is removed');
++  }, 'a watcher in a shadow tree reports while its hosts are connected');
++
++  promise_test(async (t) => {
++    class WatchingElement extends HTMLElement {
++      log = [];
++      constructor() {
++        super();
++        const root = shadowOf(this, '<i id="a"></i>');
++        root.watchSelector('i', (element, signal) => {
++          this.log.push(`+${element.id}`);
++          signal.addEventListener('abort', () => this.log.push(`-${element.id}`));
++        });
++      }
++    }
++    customElements.define('watching-element', WatchingElement);
++    const element = new WatchingElement();
++    await frame();
++    assert_array_equals(element.log, []);
++    fixture(t).append(element);
++    await frame();
++    assert_array_equals(element.log, ['+a']);
++    element.remove();
++    await frame();
++    assert_array_equals(element.log, ['+a', '-a']);
++  }, 'a custom element can watch its shadow tree from its constructor');
++</script>
+diff --git a/third_party/blink/web_tests/wpt_internal/watch-selector/states.html b/third_party/blink/web_tests/wpt_internal/watch-selector/states.html
+new file mode 100644
+index 0000000000000000000000000000000000000000..b98e2be268f3140ebea281fc073e82c0a2fca0a8
+--- /dev/null
++++ b/third_party/blink/web_tests/wpt_internal/watch-selector/states.html
+@@ -0,0 +1,96 @@
++<!doctype html>
++<meta charset="utf-8">
++<title>Watching for elements: states</title>
++<link rel="help" href="https://arronei.github.io/JavaScript-Additions/watch-selector/spec/#selectors">
++<link rel="help" href="https://arronei.github.io/JavaScript-Additions/watch-selector/spec/#watch-selector">
++<script src="/resources/testharness.js"></script>
++<script src="/resources/testharnessreport.js"></script>
++<script src="/resources/testdriver.js"></script>
++<script src="/resources/testdriver-actions.js"></script>
++<script src="/resources/testdriver-vendor.js"></script>
++<script src="resources/watch.js"></script>
++<body>
++<script>
++  'use strict';
++
++  // [selector, markup, turn the state on, turn it off]. The element is #a. Nothing here changes an attribute or the
++  // tree, except where the state itself does.
++  const STATES = [
++    [':checked', '<input type="checkbox" id="a">', (a) => { a.checked = true; }, (a) => { a.checked = false; }],
++    [':indeterminate', '<input type="checkbox" id="a">', (a) => { a.indeterminate = true; }, (a) => { a.indeterminate = false; }],
++    ['input:invalid', '<input type="email" id="a">', (a) => { a.value = 'x'; }, (a) => { a.value = ''; }],
++    [':placeholder-shown', '<input placeholder="x" value="y" id="a">', (a) => { a.value = ''; }, (a) => { a.value = 'y'; }],
++    ['input:focus', '<input id="a">', (a) => a.focus(), (a) => a.blur()],
++    ['p:focus-within', '<p id="a"><input></p>', (a) => a.firstChild.focus(), (a) => a.firstChild.blur()],
++    [':popover-open', '<p popover id="a">x</p>', (a) => a.showPopover(), (a) => a.hidePopover()],
++    [':modal', '<dialog id="a">x</dialog>', (a) => a.showModal(), (a) => a.close()],
++    ['form:has(:checked)', '<form id="a"><input type="checkbox"></form>', (a) => { a.elements[0].checked = true; }, (a) => a.reset()],
++    ['input:not(:checked)', '<input type="checkbox" checked id="a">', (a) => { a.checked = false; }, (a) => { a.checked = true; }],
++    ['p:dir(rtl)', '<div><p id="a"></p></div>', (a) => { a.parentNode.dir = 'rtl'; }, (a) => { a.parentNode.dir = ''; }],
++  ];
++  for (const [selectors, html, on, off] of STATES) {
++    promise_test(async (t) => {
++      const root = fixture(t, html);
++      const a = root.querySelector('#a');
++      const log = record(t, root, selectors);
++      await frame();
++      assert_equals(log(), '', 'off');
++      on(a);
++      assert_equals(log(), '', 'not at once');
++      await frame();
++      assert_equals(log(), '+a', 'on');
++      await frame();
++      assert_equals(log(), '', 'still on');
++      off(a);
++      await frame();
++      assert_equals(log(), '-a', 'off again');
++      on(a);
++      off(a);
++      await frame();
++      assert_equals(log(), '', 'on and off within a frame');
++    }, `a state can be watched: ${selectors}`);
++  }
++
++  promise_test(async (t) => {
++    let internals;
++    customElements.define('state-element', class extends HTMLElement {
++      constructor() { super(); internals = this.attachInternals(); }
++    });
++    const root = fixture(t, '<state-element id="a"></state-element><late-element id="b"></late-element>');
++    const log = record(t, root, ':state(busy)');
++    const undefinedElements = record(t, root, ':not(:defined)');
++    await frame();
++    assert_equals(log(), '');
++    assert_equals(undefinedElements(), '+b');
++    internals.states.add('busy');
++    customElements.define('late-element', class extends HTMLElement {});
++    await frame();
++    assert_equals(log(), '+a');
++    assert_equals(undefinedElements(), '-b');
++    internals.states.delete('busy');
++    await frame();
++    assert_equals(log(), '-a');
++  }, 'custom states, and elements that become defined, can be watched');
++
++  promise_test(async (t) => {
++    const root = fixture(t, '<p id="a" style="height: 50px">x</p>');
++    const log = record(t, root, 'p:hover');
++    await new test_driver.Actions().pointerMove(0, 0, { origin: root.firstChild }).send();
++    await frame();
++    await frame();
++    assert_equals(log(), '+a');
++    await new test_driver.Actions().pointerMove(0, 400).send();
++    await frame();
++    await frame();
++    assert_equals(log(), '-a');
++  }, ':hover can be watched');
++
++  promise_test(async (t) => {
++    const root = fixture(t, `<a id="a" href="${location.href}">x</a><a id="b" href="https://unvisited.invalid/">x</a>`);
++    const visited = record(t, root, ':visited');
++    const link = record(t, root, ':link');
++    await frame();
++    assert_equals(visited(), '');
++    assert_equals(link(), '+a +b');
++  }, 'a visited link is reported as if it were not visited');
++</script>
+diff --git a/third_party/blink/web_tests/wpt_internal/watch-selector/stopping.html b/third_party/blink/web_tests/wpt_internal/watch-selector/stopping.html
+new file mode 100644
+index 0000000000000000000000000000000000000000..31cf64687f6c13bdb4e6682e3c7e5dcb844ec1fc
+--- /dev/null
++++ b/third_party/blink/web_tests/wpt_internal/watch-selector/stopping.html
+@@ -0,0 +1,101 @@
++<!doctype html>
++<meta charset="utf-8">
++<title>Watching for elements: stopping</title>
++<link rel="help" href="https://arronei.github.io/JavaScript-Additions/watch-selector/spec/#watch-selector">
++<link rel="help" href="https://arronei.github.io/JavaScript-Additions/watch-selector/spec/#stop-a-selector-watcher">
++<script src="/resources/testharness.js"></script>
++<script src="/resources/testharnessreport.js"></script>
++<script src="resources/watch.js"></script>
++<body>
++<script>
++  'use strict';
++  promise_test(async (t) => {
++    const root = fixture(t, '<i id="a"></i><i id="b"></i>');
++    const controller = new AbortController();
++    const log = [];
++    root.watchSelector('i', (element, signal) => {
++      log.push(`+${element.id}`);
++      signal.addEventListener('abort', () => log.push(`-${element.id} ${signal.reason}`));
++    }, { signal: controller.signal });
++    await frame();
++    controller.abort('enough');
++    assert_array_equals(log, ['+a', '+b', '-a enough', '-b enough'], 'at once, with the same reason');
++    root.append(document.createElement('i'));
++    root.firstChild.remove();
++    await frame();
++    assert_equals(log.length, 4, 'nothing more');
++  }, 'aborting the signal in the options stops the watcher, and aborts the signal of every element');
++
++  promise_test(async (t) => {
++    const root = fixture(t, '<i id="a"></i>');
++    const calls = [];
++    const callback = (element) => calls.push(element.id);
++    root.watchSelector('i', callback, { signal: AbortSignal.abort() });
++    const controller = new AbortController();
++    root.watchSelector('i', callback, { signal: controller.signal });
++    controller.abort();
++    const log = record(t, root, 'i');
++    await frame();
++    assert_equals(log(), '+a', 'another watcher');
++    assert_array_equals(calls, []);
++  }, 'a signal that aborts before the first frame means no calls');
++
++  promise_test(async (t) => {
++    const root = fixture(t, '<i id="a"></i><i id="b"></i>');
++    const controller = new AbortController();
++    const log = [];
++    root.watchSelector('i', (element, signal) => {
++      signal.addEventListener('abort', () => log.push(`-${element.id}`));
++      log.push(`+${element.id}`);
++      controller.abort();
++    }, { signal: controller.signal });
++    const other = record(t, root, 'i');
++    await frame();
++    assert_array_equals(log, ['+a', '-a']);
++    assert_equals(other(), '+a +b', 'another watcher goes on');
++  }, 'a callback can stop its own watcher');
++
++  promise_test(async (t) => {
++    const root = fixture(t, '<i id="a"></i><i id="b"></i>');
++    const controller = new AbortController();
++    const calls = [];
++    const first = record(t, root, 'i', () => controller.abort());
++    root.watchSelector('i', (element) => calls.push(element.id), { signal: controller.signal });
++    await frame();
++    assert_equals(first(), '+a +b');
++    assert_array_equals(calls, []);
++  }, 'a callback can stop a later watcher before its turn');
++
++  promise_test(async (t) => {
++    const root = fixture(t, '<i id="a"></i><i id="b"></i>');
++    const controller = new AbortController();
++    const log = [];
++    root.watchSelector('i', (element, signal) => {
++      log.push(`+${element.id}`);
++      signal.addEventListener('abort', () => {
++        log.push(`-${element.id} ${signal.reason?.name ?? signal.reason}`);
++        if (element.id === 'a') controller.abort('stopped');
++      });
++    }, { signal: controller.signal });
++    await frame();
++    root.innerHTML = '<i id="c"></i>';
++    await frame();
++    assert_array_equals(log, ['+a', '+b', '-a AbortError', '-b stopped']);
++  }, 'a listener of an element\'s signal can stop the watcher');
++
++  promise_test(async (t) => {
++    const root = fixture(t, '<i id="a"></i>');
++    const controller = new AbortController();
++    const logs = ['i', 'i', '[id]'].map((selectors) => {
++      const log = [];
++      root.watchSelector(selectors, (_, signal) => {
++        log.push('+');
++        signal.addEventListener('abort', () => log.push('-'));
++      }, { signal: controller.signal });
++      return log;
++    });
++    await frame();
++    controller.abort();
++    assert_array_equals(logs.map((log) => log.join('')), ['+-', '+-', '+-']);
++  }, 'one signal can stop several watchers');
++</script>
+diff --git a/tools/metrics/histograms/enums.xml b/tools/metrics/histograms/enums.xml
+index 07b8fa5c7d750ecd3fa455a676c22798293f988d..f171566535d30f0cb623a38f766dc2bdc17ae7c0 100644
+--- a/tools/metrics/histograms/enums.xml
++++ b/tools/metrics/histograms/enums.xml
+@@ -14095,6 +14095,7 @@ from previous Chrome versions.
+   <int value="-313893599"
+       label="DesktopPWAsLinkCapturingWithScopeExtensions:disabled"/>
+   <int value="-313812707" label="VideoTutorials:disabled"/>
++  <int value="-312928141" label="JavaScriptAdditions:disabled"/>
+   <int value="-312144677" label="TFLiteLanguageDetectionEnabled:disabled"/>
+   <int value="-311509777"
+       label="CustomizeChromeWallpaperSearchInspirationCard:disabled"/>
+@@ -19884,6 +19885,7 @@ from previous Chrome versions.
+   <int value="1371907429" label="enable-wallet-card-import"/>
+   <int value="1372040358" label="UseDnsHttpsSvcbAddressHints:enabled"/>
+   <int value="1372680885" label="enable-mtp-write-support"/>
++  <int value="1372747445" label="JavaScriptAdditions:enabled"/>
+   <int value="1373777956" label="disable-threaded-gpu-rasterization"/>
+   <int value="1374350431" label="WebViewEmptyComponentLoaderPolicy:enabled"/>
+   <int value="1374413617" label="WebViewSupervisedUserSiteDetection:disabled"/>
+-- 
+2.43.0
+

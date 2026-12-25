@@ -1,0 +1,26 @@
+{
+  "flag": "WatchSelector",
+  "summary": "`watchSelector()` on `Document`, `ShadowRoot` and `Element` calls back for each element that matches a selector, now or later, with an `AbortSignal` that aborts when the element stops matching.\n\n- **API:** `root.watchSelector(selectors, callback, { signal })`, with any selector that `querySelectorAll()` takes.\n- **Timing:** each page checks once per frame, after the animation frame callbacks and before style and layout. A change that draws nothing still causes a frame.\n- **Lifetime:** a watcher doesn't keep its root alive, and it stops when its signal aborts or its document goes away.\n- **Shared code:** `core/dom/selector_watch.{h,cc}` keeps one list, in creation order, of watchers and observers, and is byte-identical in the `watchSelector()` and `SelectorObserver` patches, so either applies alone and both stack.\n- **What causes a check:** hooks in the existing style invalidation calls (class, ID, attribute, pseudo-class state), child list changes, `designMode`, moves between documents and document shutdown. Each compares the change with the names and states in the selector, and asks for a frame.\n- **Feature off:** the hooks only read one static flag, which is set when script first watches a selector.\n- **Bindings:** the method is `[Unscopable]`. The bindings generator now leaves an unscopable name out of `@@unscopables` while its runtime feature is off.",
+  "gaps": "- **Cost of a check:** a change that a selector can depend on makes that selector search its whole root again in the next frame, as `querySelectorAll()` does. There is no invalidation per element, so any element added or removed in the document causes a search for each watched root in it.\n- **States whose changes nothing in Blink announces** (a few pseudo-classes outside `CSSSelector::SupportsPseudoStateChange()`) are checked in every frame that happens, and don't cause a frame.\n- **SVG:** a change to an attribute's `baseVal` is noticed only where Blink already invalidates style for it.\n- **Speed of `:has()`** isn't measured in a native build yet. `benchmark.html`, next to this patch, compares it with simple selectors for up to 50 watchers and 50,000 elements.\n- **WPT baseline:** `external/wpt/dom/idlharness.window.js` is expected to get three new failures (`Document`, `Element` and `ShadowRoot`: `@@unscopables`), because WPT's copy of the DOM IDL doesn't have `watchSelector()`. That baseline isn't updated.\n- **Not compiled yet.**",
+  "changes": "First patch.",
+  "proposal_commit": "387c7a44d922db288ec8b3da6390d1c297cac9bf",
+  "regression_tests": [
+    "external/wpt/dom/abort",
+    "external/wpt/html/webappapis/animation-frames",
+    "external/wpt/resize-observer",
+    "external/wpt/css/selectors/invalidation",
+    "webexposed"
+  ],
+  "perf_benchmarks": [
+    "blink_perf.dom",
+    "blink_perf.css"
+  ],
+  "security_review": {
+    "ok": true,
+    "notes": "- No new IPC, mojom or browser-process code.\n- A root is held weakly. A watcher that waits for its last report is held until then, and all state is per similar-origin window agent and garbage collected.\n- Callbacks and abort listeners run after the animation frame callbacks, never during style, layout or DOM changes. Each step after script checks that the document is still active and the watcher still running, as script can stop watchers or remove the frame.\n- Nothing cross-origin: a script can watch only a root that it already has, with the selectors `querySelectorAll()` takes. `:visited` never matches.\n- Independent review (one pass, by reading): its findings are fixed, except the cost per DOM change, which is listed as a gap."
+  },
+  "test_changes": [],
+  "chromium_revision": "dc3b9634bb4664b52211370ae928274251ffc280",
+  "written": "2026-12-25T20:58:05Z",
+  "gates": {}
+}
