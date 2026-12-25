@@ -17,10 +17,10 @@
   ],
   "security_review": {
     "ok": true,
-    "notes": "- No new IPC, mojom or browser-process code.\n- Targets are held weakly. A registration that waits for its last report is held until then, and all state is per similar-origin window agent and garbage collected.\n- The callback runs after the animation frame callbacks, never during style, layout or DOM changes. No script runs while an observer compares its matches.\n- Nothing cross-origin: a script can observe only a node that it already has, with the selectors `querySelectorAll()` takes. `:visited` never matches.\n- Independent review (one pass, by reading): its findings are fixed, except the cost per DOM change and the late removal of collected targets, which are listed as gaps."
+    "notes": "- No new IPC, mojom or browser-process code.\n- Targets are held weakly. A registration that waits for its last report is held until then, and all state is per similar-origin window agent and garbage collected.\n- The callback runs after the animation frame callbacks, never during style, layout or DOM changes. No script runs while an observer compares its matches.\n- Nothing cross-origin: a script can observe only a node that it already has, with the selectors `querySelectorAll()` takes. `:visited` never matches.\n- Independent review (two passes, by reading; the second covered the fixes after the first): the findings are fixed, except the cost per DOM change and the late removal of collected targets, which are listed as gaps."
   },
   "test_changes": [],
   "chromium_revision": "dc3b9634bb4664b52211370ae928274251ffc280",
-  "written": "2026-12-25T20:58:05Z",
+  "written": "2026-12-25T21:04:02Z",
   "gates": {}
 }

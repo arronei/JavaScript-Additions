@@ -1,6 +1,6 @@
-From 521a9fb3223e40859969024bd9b18839d78e2d24 Mon Sep 17 00:00:00 2001
+From 4fd1dd776c456aab44c1bbf735905344aef7f3e3 Mon Sep 17 00:00:00 2001
 From: Arron Eicholz <arronei@me.com>
-Date: Fri, 25 Dec 2026 20:56:50 +0000
+Date: Fri, 25 Dec 2026 21:03:25 +0000
 Subject: [PATCH] [Project Incubator] watchSelector()
 
 Adds document.watchSelector(), also on shadow roots and elements. It calls back
@@ -27,8 +27,8 @@ Not upstreamed: an experiment published by Project Incubator.
  .../blink/renderer/core/dom/document.cc       |  10 +
  .../blink/renderer/core/dom/element.cc        |   9 +
  .../core/dom/scripted_animation_controller.cc |   8 +-
- .../blink/renderer/core/dom/selector_watch.cc | 503 ++++++++++++++++++
- .../blink/renderer/core/dom/selector_watch.h  | 257 +++++++++
+ .../blink/renderer/core/dom/selector_watch.cc | 506 ++++++++++++++++++
+ .../blink/renderer/core/dom/selector_watch.h  | 260 +++++++++
  .../renderer/core/dom/selector_watcher.cc     | 253 +++++++++
  .../renderer/core/dom/selector_watcher.h      |  80 +++
  .../renderer/core/dom/tree_scope_adopter.cc   |   2 +
@@ -44,7 +44,7 @@ Not upstreamed: an experiment published by Project Incubator.
  .../watch-selector/baseline-passes.json       |   1 +
  .../watch-selector/before-layout.html         |  37 ++
  .../watch-selector/callbacks.html             | 216 ++++++++
- .../watch-selector/edge-cases.html            | 236 ++++++++
+ .../watch-selector/edge-cases.html            | 237 ++++++++
  .../watch-selector/exceptions.html            |  30 ++
  .../wpt_internal/watch-selector/idl.html      |  74 +++
  .../watch-selector/reporting.html             | 225 ++++++++
@@ -55,7 +55,7 @@ Not upstreamed: an experiment published by Project Incubator.
  .../wpt_internal/watch-selector/states.html   |  96 ++++
  .../wpt_internal/watch-selector/stopping.html | 101 ++++
  tools/metrics/histograms/enums.xml            |   2 +
- 44 files changed, 2745 insertions(+), 2 deletions(-)
+ 44 files changed, 2752 insertions(+), 2 deletions(-)
  create mode 100644 third_party/blink/renderer/core/dom/selector_watch.cc
  create mode 100644 third_party/blink/renderer/core/dom/selector_watch.h
  create mode 100644 third_party/blink/renderer/core/dom/selector_watcher.cc
@@ -560,10 +560,10 @@ index a37b180533fc2aa606ea04e3e09444e5f10bd128..b4f3f29dcc4f25ecdbe243e9afbcd74f
  void ScriptedAnimationController::DispatchMediaQueryListEventsAndCallbacks() {
 diff --git a/third_party/blink/renderer/core/dom/selector_watch.cc b/third_party/blink/renderer/core/dom/selector_watch.cc
 new file mode 100644
-index 0000000000000000000000000000000000000000..54a8c21d8f8fc2537aba9a428b4e2913eced7701
+index 0000000000000000000000000000000000000000..55ea47f288cd72de6b4ff4201ee648ad67f1ddd2
 --- /dev/null
 +++ b/third_party/blink/renderer/core/dom/selector_watch.cc
-@@ -0,0 +1,503 @@
+@@ -0,0 +1,506 @@
 +// Copyright 2026 The Chromium Authors
 +// Use of this source code is governed by a BSD-style license that can be
 +// found in the LICENSE file.
@@ -769,6 +769,7 @@ index 0000000000000000000000000000000000000000..54a8c21d8f8fc2537aba9a428b4e2913
 +void SelectorWatch::Trace(Visitor* visitor) const {
 +  visitor->Trace(client_);
 +  visitor->Trace(root_);
++  visitor->Trace(waiting_root_);
 +  visitor->Trace(query_);
 +}
 +
@@ -840,6 +841,7 @@ index 0000000000000000000000000000000000000000..54a8c21d8f8fc2537aba9a428b4e2913
 +    return;
 +  }
 +  watch.needs_check_ = true;
++  watch.waiting_root_ = watch.Root();
 +  waiting_watches_.insert(&watch);
 +  RequestFrame(watch);
 +}
@@ -857,6 +859,7 @@ index 0000000000000000000000000000000000000000..54a8c21d8f8fc2537aba9a428b4e2913
 +
 +void SelectorWatchRegistry::WillCheck(SelectorWatch& watch) {
 +  watch.needs_check_ = false;
++  watch.waiting_root_ = nullptr;
 +  waiting_watches_.erase(&watch);
 +}
 +
@@ -1069,10 +1072,10 @@ index 0000000000000000000000000000000000000000..54a8c21d8f8fc2537aba9a428b4e2913
 +}  // namespace blink
 diff --git a/third_party/blink/renderer/core/dom/selector_watch.h b/third_party/blink/renderer/core/dom/selector_watch.h
 new file mode 100644
-index 0000000000000000000000000000000000000000..89e7a8fef7d2b2d7872643631889e022787d41f4
+index 0000000000000000000000000000000000000000..cb864c2ed99c611ab5ba22e25cae986870489dbf
 --- /dev/null
 +++ b/third_party/blink/renderer/core/dom/selector_watch.h
-@@ -0,0 +1,257 @@
+@@ -0,0 +1,260 @@
 +// Copyright 2026 The Chromium Authors
 +// Use of this source code is governed by a BSD-style license that can be
 +// found in the LICENSE file.
@@ -1177,6 +1180,9 @@ index 0000000000000000000000000000000000000000..89e7a8fef7d2b2d7872643631889e022
 +  Member<SelectorWatchClient> client_;
 +  // Weak, so that watching a node doesn't keep it alive.
 +  WeakMember<ContainerNode> root_;
++  // The root while a check waits. Its document is the one that was asked for a
++  // frame, so it has to stay known until the check.
++  Member<ContainerNode> waiting_root_;
 +  const AtomicString selectors_;
 +  Member<SelectorQuery> query_;
 +
@@ -2279,10 +2285,10 @@ index 0000000000000000000000000000000000000000..cd0801c292606f059dba0368f8492d9b
 +</script>
 diff --git a/third_party/blink/web_tests/wpt_internal/watch-selector/edge-cases.html b/third_party/blink/web_tests/wpt_internal/watch-selector/edge-cases.html
 new file mode 100644
-index 0000000000000000000000000000000000000000..481f48bcb5b229b27cfd8b3e66f1b2cfd0241c96
+index 0000000000000000000000000000000000000000..0421b2565f69c5bc774e7baeaa140be528f09238
 --- /dev/null
 +++ b/third_party/blink/web_tests/wpt_internal/watch-selector/edge-cases.html
-@@ -0,0 +1,236 @@
+@@ -0,0 +1,237 @@
 +<!doctype html>
 +<meta charset="utf-8">
 +<title>Watching for elements: edge cases</title>
@@ -2333,6 +2339,7 @@ index 0000000000000000000000000000000000000000..481f48bcb5b229b27cfd8b3e66f1b2cf
 +  for (const [selectors, html, on, off, started = '+a', stopped = '-a'] of CHANGES) {
 +    for (const hidden of [false, true]) {
 +      promise_test(async (t) => {
++        t.add_cleanup(() => { document.designMode = 'off'; });
 +        const root = fixture(t, html);
 +        root.hidden = hidden;
 +        const target = Object.assign([...root.children], { firstChild: root.firstChild });

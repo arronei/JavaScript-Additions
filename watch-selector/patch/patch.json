@@ -17,10 +17,10 @@
   ],
   "security_review": {
     "ok": true,
-    "notes": "- No new IPC, mojom or browser-process code.\n- A root is held weakly. A watcher that waits for its last report is held until then, and all state is per similar-origin window agent and garbage collected.\n- Callbacks and abort listeners run after the animation frame callbacks, never during style, layout or DOM changes. Each step after script checks that the document is still active and the watcher still running, as script can stop watchers or remove the frame.\n- Nothing cross-origin: a script can watch only a root that it already has, with the selectors `querySelectorAll()` takes. `:visited` never matches.\n- Independent review (one pass, by reading): its findings are fixed, except the cost per DOM change, which is listed as a gap."
+    "notes": "- No new IPC, mojom or browser-process code.\n- A root is held weakly. A watcher that waits for its last report is held until then, and all state is per similar-origin window agent and garbage collected.\n- Callbacks and abort listeners run after the animation frame callbacks, never during style, layout or DOM changes. Each step after script checks that the document is still active and the watcher still running, as script can stop watchers or remove the frame.\n- Nothing cross-origin: a script can watch only a root that it already has, with the selectors `querySelectorAll()` takes. `:visited` never matches.\n- Independent review (two passes, by reading; the second covered the fixes after the first): the findings are fixed, except the cost per DOM change, which is listed as a gap."
   },
   "test_changes": [],
   "chromium_revision": "dc3b9634bb4664b52211370ae928274251ffc280",
-  "written": "2026-12-25T20:58:05Z",
+  "written": "2026-12-25T21:04:02Z",
   "gates": {}
 }

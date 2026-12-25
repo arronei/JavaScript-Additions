@@ -1,6 +1,6 @@
-From fb9b8f98e90d6df8f280ccc0a6b87098c7782d5b Mon Sep 17 00:00:00 2001
+From 61a034e63f10fe2daf75906471703e952d64c354 Mon Sep 17 00:00:00 2001
 From: Arron Eicholz <arronei@me.com>
-Date: Fri, 25 Dec 2026 20:56:50 +0000
+Date: Fri, 25 Dec 2026 21:03:25 +0000
 Subject: [PATCH] [Project Incubator] SelectorObserver
 
 Adds the SelectorObserver interface. It reports, in one call per frame after the
@@ -31,8 +31,8 @@ Not upstreamed: an experiment published by Project Incubator.
  .../core/dom/selector_observer_entry.h        |  43 ++
  .../core/dom/selector_observer_entry.idl      |  15 +
  .../core/dom/selector_observer_init.idl       |  10 +
- .../blink/renderer/core/dom/selector_watch.cc | 503 ++++++++++++++++++
- .../blink/renderer/core/dom/selector_watch.h  | 257 +++++++++
+ .../blink/renderer/core/dom/selector_watch.cc | 506 ++++++++++++++++++
+ .../blink/renderer/core/dom/selector_watch.h  | 260 +++++++++
  .../renderer/core/dom/tree_scope_adopter.cc   |   2 +
  .../blink/renderer/core/page/page_animator.cc |  27 +
  .../platform/runtime_enabled_features.json5   |  14 +
@@ -40,7 +40,7 @@ Not upstreamed: an experiment published by Project Incubator.
  .../wpt_internal/selector-observer/README.md  |  39 ++
  .../selector-observer/REQUIREMENTS.md         | 158 ++++++
  .../selector-observer/baseline-passes.json    |   1 +
- .../selector-observer/edge-cases.html         | 225 ++++++++
+ .../selector-observer/edge-cases.html         | 239 +++++++++
  .../selector-observer/entries.html            | 127 +++++
  .../wpt_internal/selector-observer/idl.html   | 121 +++++
  .../selector-observer/matching.html           | 222 ++++++++
@@ -49,7 +49,7 @@ Not upstreamed: an experiment published by Project Incubator.
  .../selector-observer/stopping.html           | 153 ++++++
  .../selector-observer/timing.html             | 260 +++++++++
  tools/metrics/histograms/enums.xml            |   2 +
- 37 files changed, 2755 insertions(+), 1 deletion(-)
+ 37 files changed, 2775 insertions(+), 1 deletion(-)
  create mode 100644 third_party/blink/renderer/core/dom/selector_observer.cc
  create mode 100644 third_party/blink/renderer/core/dom/selector_observer.h
  create mode 100644 third_party/blink/renderer/core/dom/selector_observer.idl
@@ -850,10 +850,10 @@ index 0000000000000000000000000000000000000000..1183df26b933b3f4fa400084357359da
 +};
 diff --git a/third_party/blink/renderer/core/dom/selector_watch.cc b/third_party/blink/renderer/core/dom/selector_watch.cc
 new file mode 100644
-index 0000000000000000000000000000000000000000..54a8c21d8f8fc2537aba9a428b4e2913eced7701
+index 0000000000000000000000000000000000000000..55ea47f288cd72de6b4ff4201ee648ad67f1ddd2
 --- /dev/null
 +++ b/third_party/blink/renderer/core/dom/selector_watch.cc
-@@ -0,0 +1,503 @@
+@@ -0,0 +1,506 @@
 +// Copyright 2026 The Chromium Authors
 +// Use of this source code is governed by a BSD-style license that can be
 +// found in the LICENSE file.
@@ -1059,6 +1059,7 @@ index 0000000000000000000000000000000000000000..54a8c21d8f8fc2537aba9a428b4e2913
 +void SelectorWatch::Trace(Visitor* visitor) const {
 +  visitor->Trace(client_);
 +  visitor->Trace(root_);
++  visitor->Trace(waiting_root_);
 +  visitor->Trace(query_);
 +}
 +
@@ -1130,6 +1131,7 @@ index 0000000000000000000000000000000000000000..54a8c21d8f8fc2537aba9a428b4e2913
 +    return;
 +  }
 +  watch.needs_check_ = true;
++  watch.waiting_root_ = watch.Root();
 +  waiting_watches_.insert(&watch);
 +  RequestFrame(watch);
 +}
@@ -1147,6 +1149,7 @@ index 0000000000000000000000000000000000000000..54a8c21d8f8fc2537aba9a428b4e2913
 +
 +void SelectorWatchRegistry::WillCheck(SelectorWatch& watch) {
 +  watch.needs_check_ = false;
++  watch.waiting_root_ = nullptr;
 +  waiting_watches_.erase(&watch);
 +}
 +
@@ -1359,10 +1362,10 @@ index 0000000000000000000000000000000000000000..54a8c21d8f8fc2537aba9a428b4e2913
 +}  // namespace blink
 diff --git a/third_party/blink/renderer/core/dom/selector_watch.h b/third_party/blink/renderer/core/dom/selector_watch.h
 new file mode 100644
-index 0000000000000000000000000000000000000000..89e7a8fef7d2b2d7872643631889e022787d41f4
+index 0000000000000000000000000000000000000000..cb864c2ed99c611ab5ba22e25cae986870489dbf
 --- /dev/null
 +++ b/third_party/blink/renderer/core/dom/selector_watch.h
-@@ -0,0 +1,257 @@
+@@ -0,0 +1,260 @@
 +// Copyright 2026 The Chromium Authors
 +// Use of this source code is governed by a BSD-style license that can be
 +// found in the LICENSE file.
@@ -1467,6 +1470,9 @@ index 0000000000000000000000000000000000000000..89e7a8fef7d2b2d7872643631889e022
 +  Member<SelectorWatchClient> client_;
 +  // Weak, so that watching a node doesn't keep it alive.
 +  WeakMember<ContainerNode> root_;
++  // The root while a check waits. Its document is the one that was asked for a
++  // frame, so it has to stay known until the check.
++  Member<ContainerNode> waiting_root_;
 +  const AtomicString selectors_;
 +  Member<SelectorQuery> query_;
 +
@@ -1958,10 +1964,10 @@ index 0000000000000000000000000000000000000000..0967ef424bce6791893e9a57bb952f80
 +{}
 diff --git a/third_party/blink/web_tests/wpt_internal/selector-observer/edge-cases.html b/third_party/blink/web_tests/wpt_internal/selector-observer/edge-cases.html
 new file mode 100644
-index 0000000000000000000000000000000000000000..b1b51cc1323fe0a614e8f9a75a9876a600596ac8
+index 0000000000000000000000000000000000000000..36ad6e9889fecf8fa91d47e5b884992f07cef1b5
 --- /dev/null
 +++ b/third_party/blink/web_tests/wpt_internal/selector-observer/edge-cases.html
-@@ -0,0 +1,225 @@
+@@ -0,0 +1,239 @@
 +<!doctype html>
 +<meta charset="utf-8">
 +<title>SelectorObserver: edge cases</title>
@@ -1998,6 +2004,7 @@ index 0000000000000000000000000000000000000000..b1b51cc1323fe0a614e8f9a75a9876a6
 +  ];
 +  for (const [selector, html, on, off] of CHANGES) {
 +    promise_test(async (t) => {
++      t.add_cleanup(() => { document.designMode = 'off'; });
 +      const a = fixture(t, html).firstChild;
 +      const { observer, next } = record(t);
 +      observer.observe(a, selector);
@@ -2023,38 +2030,51 @@ index 0000000000000000000000000000000000000000..b1b51cc1323fe0a614e8f9a75a9876a6
 +    assert_calls(await next(), [['-a .X']]);
 +  }, 'a target that moves to a document in quirks mode');
 +
-+  // Another window has frames of its own, so the report has to change windows too.
-+  promise_test(async (t) => {
-+    const popup = window.open('about:blank');
-+    assert_true(!!popup, 'precondition: this page may open windows');
-+    t.add_cleanup(() => popup.close());
-+    const inner = popup.document;
-+    inner.body.innerHTML = '<p id="a"></p>';
-+    const target = inner.body.firstChild;
-+    const { observer, next } = record(t);
-+    observer.observe(target, 'p');
-+    let calls = [];
-+    for (let i = 0; i < 60 && !calls.length; i++) calls = await next();
-+    assert_calls(calls, [['+a p']], 'in the other window');
-+    new DOMParser().parseFromString('', 'text/html').body.append(target);
-+    assert_calls(await next(), [['-a p']], 'in a document that is never drawn');
-+  }, 'a target that moves from another window to a document that is never drawn');
++  // Another window has frames of its own, so the report has to change windows too. After the change, this page asks for no
++  // frames: the browser has to make the one that brings the report.
++  for (const [what, change] of [
++    ['moves from there to a document that is never drawn', (popup, target) => {
++      new DOMParser().parseFromString('', 'text/html').body.append(target);
++    }],
++    ['is there when the window closes', (popup) => popup.close()],
++    ['was removed there, and then nothing refers to it', (popup, target) => {
++      target.replaceChildren();
++      target.remove();
++    }],
++  ]) {
++    promise_test(async (t) => {
++      const popup = window.open('about:blank');
++      assert_true(!!popup, 'precondition: this page may open windows');
++      t.add_cleanup(() => popup.close());
++      popup.document.body.innerHTML = '<p id="a"><b id="b"></b></p>';
++      const reports = [];
++      const { observer } = record(t, (changes) => { reports.push(...changes.map(show)); });
++      observer.observe(popup.document.body.firstChild, 'b', SUBTREE);
++      await t.step_wait(() => reports.length, 'the report in the other window');
++      assert_equals(reports.join(), '+b b');
++      await new Promise((resolve) => t.step_timeout(resolve, 100));
++      change(popup, popup.document.body.firstChild);
++      await t.step_wait(() => reports.length > 1, 'the report after the change');
++      assert_equals(reports.join(), '+b b,-b b');
++    }, `a target in another window that ${what}`);
++  }
 +
 +  promise_test(async (t) => {
-+    const popup = window.open('about:blank');
-+    assert_true(!!popup, 'precondition: this page may open windows');
-+    t.add_cleanup(() => popup.close());
-+    const target = popup.document.body;
++    const iframe = document.createElement('iframe');
++    const url = URL.createObjectURL(new Blob(['<html xmlns="http://www.w3.org/1999/xhtml"><body/></html>'],
++      { type: 'application/xhtml+xml' }));
++    iframe.src = url;
++    const loaded = new Promise((resolve) => { iframe.onload = resolve; });
++    document.body.append(iframe);
++    t.add_cleanup(() => { iframe.remove(); URL.revokeObjectURL(url); });
++    await loaded;
++    const target = fixture(t, '<p id="a" data-x></p>').firstChild;
 +    const { observer, next } = record(t);
-+    observer.observe(target, 'body');
-+    let calls = [];
-+    for (let i = 0; i < 60 && !calls.length; i++) calls = await next();
-+    assert_calls(calls, [['+ body']], 'in the other window');
-+    popup.close();
-+    calls = [];
-+    for (let i = 0; i < 60 && !calls.length; i++) calls = await next();
-+    assert_calls(calls, [['- body']], 'after it closed');
-+  }, 'a target in another window that closes');
++    observer.observe(target, '[DATA-X]');
++    assert_calls(await next(), [['+a [DATA-X]']], 'HTML, where attribute names ignore case');
++    iframe.contentDocument.body.append(target);
++    assert_calls(await next(), [['-a [DATA-X]']], 'XHTML, where they do not');
++  }, 'a target that moves from an HTML document to an XHTML one');
 +
 +  promise_test(async (t) => {
 +    const iframe = emptyFrame(t);
