@@ -1,0 +1,43 @@
+{
+  "flag": "ExpiringStorage",
+  "summary": "Items in `localStorage` and `sessionStorage` can be stored with a time limit, after which they are gone in every document.\n\n- **API:** `setItem(key, value, { maxAge })` (seconds from now) or `setItem(key, value, { expires })` (milliseconds since the epoch, or a `Date`), through a new `StorageItemOptions` dictionary. The three-argument `setItem()` overload takes `any` and converts it to the dictionary only when `ExpiringStorage` is on; with it off the third argument is ignored, as before, and `setItem.length` stays 2.\n- **Validation:** giving both options, a `maxAge` that isn't finite or is out of range (`[EnforceRange] long long`), a non-finite `expires`, or a third argument that isn't an object, null or undefined throws a `TypeError` and leaves the item alone.\n- **Behavior:** a limit of zero or in the past removes the item; storing an item again replaces its limit, and storing it with no limit (also through a property) removes the limit.\n- **Reading:** `getItem()`, `length`, `key()`, property access, `in`, `Object.keys()` and property descriptors leave out expired items, all with one clock reading per call: the current time is `Date.now()`'s value, read from the same clamped clock V8 uses, so a fractional `expires` passes at the next whole millisecond.\n- **Events:** expiry fires no `storage` event; an expired item is `null` as the old value; a change of limit alone, or removing an expired item, fires nothing; `clear()` fires nothing when every item has expired.\n- **Storage:** the expiry time is kept in front of the stored value (`U+0001`, time, `U+0001`, value; a value with no limit is stored exactly as given), so it persists across restarts, is shared by every document and process of the origin, is copied with `sessionStorage` to a new window, and is always written together with the value.",
+  "gaps": "- **Browser process:** the limit lives inside the stored value, because the browser-process storage (`components/services/storage/dom_storage`) isn't in this checkout. So:\n  - expired items are removed only by a later write from a page of the origin (`setItem()` that hits the quota, `clear()`), not by the browser soon after they expire, nor at startup (spec: *should*, #removing-expired-items);\n  - the expiry time counts toward the quota, about 15 to 25 characters per item with a limit (spec: *must not*, #limits);\n  - DevTools' item list (`getDOMStorageItems`) shows decoded, live values, but its live `domStorageItemUpdated` events (`StorageNamespace::DidDispatchStorageEvent`) carry the raw prefixed values, and editing an item in DevTools removes its limit; extensions and browsing-data tools see the raw stored string.\n- **Turning the flag off** after storing items with limits shows the raw prefixed values to pages, and the limits stop applying.\n- **Ambiguous values:** a value stored with no limit that is shaped exactly like `U+0001<number>U+0001…` (by any build) is read as having that limit.\n- **Events read the clock on arrival:** another document decides whether the old value had expired when the change reaches it, not when it was made, so an old value whose limit passed in between is reported as `null`, and a limit-only change can then fire an event.\n- **Performance:** `length`, `key()` and the property names scan every item (linear), so a loop over `key()` is quadratic with the feature on. The perf check (`blink_perf.dom`) doesn't exercise Web Storage, so it won't show this.\n- **Not tested:** limits surviving a browser restart (manual test only, skipped by the runner).\n- **IDL differs from the spec:** the spec declares one `setItem(key, value, optional StorageItemOptions options = {})` and a separate two-argument named setter. The patch keeps the existing `setter void setItem(key, value)` and adds an ungated `setItem(key, value, any options)` overload, converted to `StorageItemOptions` in C++ only when `ExpiringStorage` is on, so that a third argument is still ignored with the flag off. With the flag on this isn't observable: `setItem.length` is 2, and undefined, null and other primitives convert as the dictionary would.\n- **Clock:** the current time comes from `gin::V8Platform::Get()->CurrentClockTimeMilliseconds()`, the clamped clock V8's `Date.now()` reads, so it matches `Date.now()` in the same process. Two documents in different processes can disagree by 1 ms near a millisecond boundary, because each process's clamper has its own secret. There is no guard for a clock that goes back and no longest limit, as the spec now decides (#alt-clock, #alt-longest).",
+  "changes": "Updated for the new spec and tests.\n\n- **Clock:** the current time is now `Date.now()`'s value, read from gin's clamped clock (`gin::V8Platform::CurrentClockTimeMilliseconds()`), as #limits now says; `edge-cases.html` checks a fractional `expires` against it.\n- **Tests:** the proposal's tests are copied again, byte for byte; `documents.html`, `events.html`, `limits.html` and `storing-again.html` now carry the long timeout themselves, so the patch no longer lists them in `SlowTests`.\n- **Gaps:** lists the difference between the spec's IDL and the patch's ungated `any` overload.",
+  "proposal_commit": "ecadaa69c9d1daf4a6b23ae0d18b7d0fe65345bd",
+  "regression_tests": [
+    "external/wpt/webstorage",
+    "storage/domstorage"
+  ],
+  "perf_benchmarks": [
+    "blink_perf.dom"
+  ],
+  "security_review": {
+    "ok": true,
+    "notes": "- No new IPC, mojom or browser-process code; the renderer writes through the existing `StorageArea` mojo interface, as `setItem()` does today.\n- The stored string is page-controlled and same-origin; parsing it uses bounds-checked WTF calls (`starts_with`, `find`, `substr`, `subview`) and `StringToDouble`, which rejects trailing garbage. A malformed prefix is treated as a plain value.\n- No integer overflow: `maxAge` is limited to 2^53 - 1 by `[EnforceRange]` and converted to `double` before multiplying; non-finite parsed times are rejected.\n- No script runs during style or layout; the options dictionary is converted inside StorageArea::setItem (NativeValueTraits), so its getters can run page script, but before any storage access, and CanAccessStorage() is checked after them, so a window detached by a getter stores nothing.\n- Nothing cross-origin: the limit applies within the origin's existing storage area. A limit is not a security boundary (the spec says so); the browser's own data-clearing policies are unchanged.\n- Independent review (two passes): ok.\n- The clock is read through `gin::V8Platform`, the same coarsened clock as `Date.now()`, so expiry exposes no finer timer."
+  },
+  "test_changes": [],
+  "chromium_revision": "dc3b9634bb4664b52211370ae928274251ffc280",
+  "written": "2026-12-25T15:21:39Z",
+  "gates": {
+    "works": {
+      "ok": true,
+      "detail": "76/76 proposal tests on Chromium dc3b9634bb (one-off build, 2026-12-25, built with every patch of the next full build). Memory (ASan), regressions and performance run in the next full build.",
+      "minutes": null,
+      "ran": "2026-12-25T19:00:00Z"
+    },
+    "review": {
+      "ok": true,
+      "detail": "Independent review: ok (see the security notes).",
+      "minutes": null,
+      "ran": "2026-12-25T19:00:00Z"
+    }
+  },
+  "applies": true,
+  "builds": true,
+  "built_on": "Cloud",
+  "tests": {
+    "passed": 76,
+    "total": 76
+  },
+  "verified": "2026-12-25T19:00:00Z"
+}

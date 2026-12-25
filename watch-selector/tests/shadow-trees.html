@@ -1,0 +1,80 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Watching for elements: shadow trees</title>
+<link rel="help" href="https://arronei.github.io/JavaScript-Additions/watch-selector/spec/#watched-match">
+<script src="/resources/testharness.js"></script>
+<script src="/resources/testharnessreport.js"></script>
+<script src="resources/watch.js"></script>
+<body>
+<script>
+  'use strict';
+  const shadowOf = (host, html, mode = 'open') => {
+    const root = host.attachShadow({ mode });
+    root.innerHTML = html;
+    return root;
+  };
+
+  for (const mode of ['open', 'closed']) {
+    promise_test(async (t) => {
+      const host = fixture(t, '<i id="light"></i>');
+      const root = shadowOf(host, '<i id="shadow"></i><slot></slot>', mode);
+      const outside = record(t, document, 'i');
+      const inside = record(t, root, 'i');
+      await frame();
+      assert_equals(outside(), '+light', 'the document');
+      assert_equals(inside(), '+shadow', 'the shadow root');
+      root.append(Object.assign(document.createElement('i'), { id: 'later' }));
+      await frame();
+      assert_equals(outside(), '');
+      assert_equals(inside(), '+later');
+    }, `a watcher sees only its own tree (${mode} shadow root)`);
+  }
+
+  promise_test(async (t) => {
+    const host = document.createElement('div');
+    const outer = shadowOf(host, '<p></p>');
+    const inner = shadowOf(outer.firstChild, '<b><i id="a"></i></b>');
+    const log = record(t, inner, 'i');
+    const element = record(t, inner.firstChild, 'i');
+    await frame();
+    assert_equals(log(), '', 'not connected');
+    const parent = fixture(t);
+    parent.append(host);
+    await frame();
+    assert_equals(`${log()} ${element()}`, '+a +a', 'connected');
+    const p = outer.firstChild;
+    p.remove();
+    await frame();
+    assert_equals(`${log()} ${element()}`, '-a -a', 'the inner host is removed');
+    outer.append(p);
+    await frame();
+    assert_equals(`${log()} ${element()}`, '+a +a', 'and put back');
+    parent.remove();
+    await frame();
+    assert_equals(`${log()} ${element()}`, '-a -a', 'the outer host is removed');
+  }, 'a watcher in a shadow tree reports while its hosts are connected');
+
+  promise_test(async (t) => {
+    class WatchingElement extends HTMLElement {
+      log = [];
+      constructor() {
+        super();
+        const root = shadowOf(this, '<i id="a"></i>');
+        root.watchSelector('i', (element, signal) => {
+          this.log.push(`+${element.id}`);
+          signal.addEventListener('abort', () => this.log.push(`-${element.id}`));
+        });
+      }
+    }
+    customElements.define('watching-element', WatchingElement);
+    const element = new WatchingElement();
+    await frame();
+    assert_array_equals(element.log, []);
+    fixture(t).append(element);
+    await frame();
+    assert_array_equals(element.log, ['+a']);
+    element.remove();
+    await frame();
+    assert_array_equals(element.log, ['+a', '-a']);
+  }, 'a custom element can watch its shadow tree from its constructor');
+</script>

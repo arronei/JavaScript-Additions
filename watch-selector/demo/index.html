@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Watching for elements: native implementation demo</title>
+<!-- This page tests the browser's own implementation. It must never load the polyfill. -->
+<link rel="stylesheet" href="../../resources/native-demo.css">
+<script src="../../resources/native-demo.js"
+        data-feature="watchSelector()"
+        data-native="typeof Document.prototype.watchSelector === 'function' &amp;&amp; typeof Element.prototype.watchSelector === 'function'"
+        data-flag="Enable JavaScript Additions"
+        data-polyfill-demo="../polyfill/demo.html"></script>
+<style>
+  :root { color-scheme: light dark; font-family: system-ui, sans-serif; line-height: 1.5; }
+  body { max-width: 56rem; margin: 0 auto; padding: 1rem; }
+  code { font-family: ui-monospace, monospace; }
+  h2 { margin-top: 2.5rem; padding-top: 1rem; border-top: 1px solid light-dark(#d1d9e0, #3d444d); }
+  .spec { color: light-dark(#59636e, #9198a1); }
+</style>
+
+<div id="native-demo-banner"></div>
+
+<header>
+  <h1>Watching for elements: native implementation demo</h1>
+  <p>
+    This page checks the browser’s own <code>watchSelector()</code> against the
+    <a href="../spec/index.html">Watching for Elements spec</a>. It loads <strong>no polyfill</strong>. In a browser
+    without the feature, every check of the feature reads <strong>NOT SUPPORTED</strong>, and the check of behavior the
+    feature must not change reads <strong>UNCHANGED</strong>. To see the behavior in any browser, use the
+    <a href="../polyfill/demo.html">polyfill demo</a>.
+  </p>
+</header>
+
+<main id="main">
+  <section aria-labelledby="reporting-heading">
+    <h2 id="reporting-heading">Which elements are reported</h2>
+    <p class="spec">In these results, <code>+a</code> means that the element with the ID <code>a</code> was reported, and
+      <code>-a</code> that its signal aborted.</p>
+    <div id="reporting"></div>
+  </section>
+  <section aria-labelledby="frames-heading">
+    <h2 id="frames-heading">Once per frame</h2>
+    <p class="spec">Watchers are updated after a frame’s animation frame callbacks, before anything is painted.</p>
+    <div id="frames"></div>
+  </section>
+  <section aria-labelledby="selectors-heading">
+    <h2 id="selectors-heading">Selectors</h2>
+    <p class="spec">Every selector that <code>querySelectorAll()</code> takes can be watched, including states.</p>
+    <div id="selectors"></div>
+  </section>
+  <section aria-labelledby="same-heading">
+    <h2 id="same-heading">What stays the same</h2>
+    <div id="same"></div>
+  </section>
+</main>
+<div id="stage" hidden></div>
+
+<script>
+  'use strict';
+  const D = NativeDemo;
+  const spec = (anchor) => `../spec/index.html#${anchor}`;
+  const frame = () => new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve)));
+
+  // Watches `selectors` in a new element with the markup `html`, and passes on what `steps` returns. The steps get the
+  // element, a function that gives what was seen since its last call, and the controller that stops the watcher.
+  async function watching(html, selectors, steps) {
+    const root = document.createElement('div');
+    root.innerHTML = html;
+    document.getElementById('stage').append(root);
+    const stop = new AbortController();
+    const log = [];
+    try {
+      root.watchSelector(selectors, (element, signal) => {
+        log.push(`+${element.id}`);
+        signal.addEventListener('abort', () => log.push(`-${element.id}`));
+      }, { signal: stop.signal });
+      return await steps(root, () => log.splice(0).join(' ') || 'nothing', stop);
+    } finally {
+      stop.abort();
+      root.remove();
+    }
+  }
+  const add = (root, id) => root.appendChild(Object.assign(document.createElement('i'), { id }));
+
+  const R = { in: '#reporting' };
+  D.check('Elements that are there already, and elements that are added', spec('report-what-changed'), () =>
+    watching('<i id="a"></i>', 'i', async (root, seen) => {
+      const atOnce = seen();
+      await frame();
+      const first = seen();
+      add(root, 'b');
+      await frame();
+      return D.same('nothing, then +a, then +b', `${atOnce}, then ${first}, then ${seen()}`);
+    }), R);
+  D.check('A signal aborts when its element is removed or stops matching', spec('report-what-changed'), () =>
+    watching('<i id="a" class="x"></i><i id="b" class="x"></i>', '.x', async (root, seen) => {
+      await frame();
+      seen();
+      root.firstChild.remove();
+      root.firstChild.className = '';
+      await frame();
+      return D.same('-a -b', seen());
+    }), R);
+  D.check('A listener added with the signal is removed', spec('example-intro'), async () => {
+    const root = document.createElement('div');
+    const button = root.appendChild(document.createElement('button'));
+    const stop = new AbortController();
+    let clicks = 0;
+    document.getElementById('stage').append(root);
+    root.watchSelector('button', (element, signal) => element.addEventListener('click', () => clicks++, { signal }), stop);
+    await frame();
+    button.click();
+    root.remove();
+    await frame();
+    button.click();
+    stop.abort();
+    return D.same(1, clicks);
+  }, R);
+  D.check('Aborting the signal in the options stops the watcher at once', spec('stop-a-selector-watcher'), () =>
+    watching('<i id="a"></i>', 'i', async (root, seen, stop) => {
+      await frame();
+      stop.abort();
+      const atOnce = seen();
+      add(root, 'b');
+      await frame();
+      return D.same('+a -a, then nothing', `${atOnce}, then ${seen()}`);
+    }), R);
+  D.check('Elements in a shadow tree are reported only by a watcher in it', spec('watched-match'), () =>
+    watching('<p></p><i id="a"></i>', 'i', async (root, seen, stop) => {
+      const shadow = root.firstChild.attachShadow({ mode: 'open' });
+      const inside = [];
+      add(shadow, 'b');
+      shadow.watchSelector('i', (element) => inside.push(element.id), stop);
+      await frame();
+      return D.same('outside +a, inside b', `outside ${seen()}, inside ${inside}`);
+    }), R);
+
+  const F = { in: '#frames' };
+  D.check('An element that is moved isn’t reported', spec('what-it-means'), () =>
+    watching('<i id="a"></i><p></p>', 'i', async (root, seen) => {
+      await frame();
+      const first = seen();
+      root.lastChild.append(root.firstChild);
+      await frame();
+      return D.same('+a, then nothing', `${first}, then ${seen()}`);
+    }), F);
+  D.check('Neither is one that comes and goes within a frame', spec('what-it-means'), () =>
+    watching('', 'i', async (root, seen) => {
+      add(root, 'a').remove();
+      add(root, 'b');
+      await frame();
+      return D.same('+b', seen());
+    }), F);
+  D.check('What the last animation frame callback adds is reported in the same frame', spec('updating'), () =>
+    watching('', 'i', async (root, seen) => {
+      await frame();
+      const result = await new Promise((resolve) => {
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => resolve(seen()));
+          add(root, 'a');
+        });
+      });
+      return D.same('+a', result);
+    }), F);
+
+  const S = { in: '#selectors' };
+  D.check('A state that no mutation reports', spec('example-state'), () =>
+    watching('<input type="checkbox" id="a">', ':checked', async (root, seen) => {
+      const records = [];
+      const observer = new MutationObserver((list) => records.push(...list));
+      observer.observe(root, { subtree: true, attributes: true, childList: true, characterData: true });
+      root.firstChild.checked = true;
+      await frame();
+      root.firstChild.checked = false;
+      await frame();
+      observer.disconnect();
+      return D.same('+a -a, 0 mutations', `${seen()}, ${records.length} mutations`);
+    }), S);
+  D.check(':has(), and :scope as the root', spec('example-selectors'), () =>
+    watching('<p id="a"></p><p id="b"><i></i></p><div><p id="c"><i></i></p></div>', ':scope > p:has(i)', async (root, seen) => {
+      await frame();
+      return D.same('+b', seen());
+    }), S);
+  D.check('An invalid selector throws a SyntaxError', spec('watch-selector'), () => {
+    let name = 'nothing thrown';
+    try { document.watchSelector('a:unknown', () => {}); } catch (error) { name = error.name; }
+    return D.same('SyntaxError', name);
+  }, S);
+
+  D.check('An onclick attribute still finds the page’s own watchSelector()', spec('api'), () => {
+    const button = document.createElement('button');
+    let called = 'the element’s method';
+    window.watchSelector = () => { called = 'the page’s function'; };
+    button.setAttribute('onclick', 'watchSelector("a", () => {})');
+    button.click();
+    delete window.watchSelector;
+    return D.same('the page’s function', called);
+  }, { in: '#same', unchanged: true });
+</script>
+</html>

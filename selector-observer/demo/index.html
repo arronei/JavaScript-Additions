@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>SelectorObserver: native implementation demo</title>
+<!-- This page tests the browser's own implementation. It must never load the polyfill. -->
+<link rel="stylesheet" href="../../resources/native-demo.css">
+<script src="../../resources/native-demo.js"
+        data-feature="SelectorObserver"
+        data-native="typeof SelectorObserver === 'function'"
+        data-flag="Enable JavaScript Additions"
+        data-banner-note="This proposal has no Chromium patch in its repository yet."
+        data-polyfill-demo="../polyfill/demo.html"></script>
+<style>
+  :root { color-scheme: light dark; font-family: system-ui, sans-serif; line-height: 1.5; }
+  body { max-width: 56rem; margin: 0 auto; padding: 1rem; }
+  button { font: inherit; }
+  code { font-family: ui-monospace, monospace; }
+  h2 { margin-top: 2.5rem; padding-top: 1rem; border-top: 1px solid light-dark(#d1d9e0, #3d444d); }
+  .spec { color: light-dark(#59636e, #9198a1); }
+  .example { padding: 0.75rem 1rem; border: 1px solid light-dark(#d1d9e0, #3d444d); border-radius: 0.375rem; }
+  #stage { position: absolute; inset-inline-start: -999rem; }
+</style>
+
+<div id="native-demo-banner"></div>
+
+<header>
+  <h1>SelectorObserver: native implementation demo</h1>
+  <p>
+    This page checks the browser’s own <code>SelectorObserver</code> against the
+    <a href="../spec/index.html">Selector Observer spec</a>. It loads <strong>no polyfill</strong>. In a browser without
+    the feature, every check reads <strong>NOT SUPPORTED</strong>, and the check by eye is disabled. To see the behavior
+    in any browser, use the <a href="../polyfill/demo.html">polyfill demo</a>.
+  </p>
+</header>
+
+<main id="main">
+  <section aria-labelledby="matching-heading">
+    <h2 id="matching-heading">What is reported</h2>
+    <p class="spec">Elements that start or stop matching a selector, for any reason. Without <code>subtree</code>, only
+      the target is watched.</p>
+    <div id="matching-checks"></div>
+  </section>
+
+  <section aria-labelledby="calls-heading">
+    <h2 id="calls-heading">Calls and entries</h2>
+    <p class="spec">All the changes since the last check come in one call. What stopped matching comes first.</p>
+    <div id="calls-checks"></div>
+  </section>
+
+  <section aria-labelledby="timing-heading">
+    <h2 id="timing-heading">When checks run</h2>
+    <p class="spec">Once per frame, after the animation frame callbacks and before layout.</p>
+    <div id="timing-checks"></div>
+  </section>
+
+  <section aria-labelledby="stopping-heading">
+    <h2 id="stopping-heading">Stopping, and mistakes</h2>
+    <p class="spec"><code>unobserve()</code> and <code>disconnect()</code> take effect at once, and report nothing. A
+      call that could never report anything throws.</p>
+    <div id="stopping-checks"></div>
+  </section>
+
+  <section aria-labelledby="hover-heading">
+    <h2 id="hover-heading">Hovering and focus</h2>
+    <p class="spec">States that only the user can change are noticed too. This observer watches the button for
+      <code>:hover, :focus-visible</code>.</p>
+    <div class="example"><button type="button" id="hover">Point at me</button> <span id="hover-status">No match</span></div>
+    <div id="hover-checks"></div>
+  </section>
+</main>
+<div id="stage" aria-hidden="true"></div>
+
+<script>
+  'use strict';
+  const D = NativeDemo;
+  const spec = (anchor) => `../spec/index.html#${anchor}`;
+  const stage = document.getElementById('stage');
+  const SUBTREE = { subtree: true };
+  const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+  const settle = async () => { for (let i = 0; i < 3; i++) await frame(); };
+
+  // Runs a check with a part of the page of its own, and an observer that keeps its calls as text.
+  async function withObserver(html, fn) {
+    const root = document.createElement('div');
+    root.innerHTML = html;
+    stage.append(root);
+    const calls = [];
+    const observer = new SelectorObserver((changes) => {
+      calls.push(changes.map(({ target, selector, matches }) => `${matches ? '+' : '−'}${target.dataset.id} ${selector}`).join(', '));
+    });
+    try {
+      await fn(root, observer);
+      await settle();
+      return calls.map((call) => `[${call}]`).join(' ') || 'no calls';
+    } finally {
+      observer.disconnect();
+      root.remove();
+    }
+  }
+  const outcome = (fn) => { try { fn(); return 'no error'; } catch (error) { return error.name; } };
+
+  D.check('Elements that already match are reported, and so are ones that are added and removed', spec('checking'), async () => D.same(
+    '[+a .x] [+b .x] [−a .x]',
+    await withObserver('<p data-id="a" class="x"></p>', async (root, observer) => {
+      observer.observe(root, '.x', SUBTREE);
+      await settle();
+      root.insertAdjacentHTML('beforeend', '<p data-id="b" class="x"></p>');
+      await settle();
+      root.firstChild.remove();
+    })), { in: '#matching-checks' });
+  D.check('Checking a box and opening a popover from script are noticed', spec('matching'), async () => D.same(
+    '[+a :checked, +b :popover-open] [−b :popover-open]',
+    await withObserver('<input type="checkbox" data-id="a"><p popover data-id="b"></p>', async (root, observer) => {
+      observer.observe(root, ':checked', SUBTREE);
+      observer.observe(root, ':popover-open', SUBTREE);
+      await settle();
+      root.firstChild.checked = true;
+      root.lastChild.showPopover();
+      await settle();
+      root.lastChild.hidePopover();
+    })), { in: '#matching-checks' });
+  D.check('One form can be watched for :invalid, without subtree', spec('observing'), async () => D.same(
+    '[+form :invalid] [−form :invalid]',
+    await withObserver('<form data-id="form"><input data-id="input" required value="v"></form>', async (root, observer) => {
+      observer.observe(root.firstChild, ':invalid');
+      await settle();
+      root.querySelector('input').value = '';
+      await settle();
+      root.querySelector('input').value = 'v';
+    })), { in: '#matching-checks' });
+  D.check('A shadow tree is watched from its root, and not from outside', spec('matching'), async () => D.same(
+    '[+inside p]',
+    await withObserver('<div></div>', (root, observer) => {
+      const shadow = root.firstChild.attachShadow({ mode: 'open' });
+      shadow.innerHTML = '<p data-id="inside"></p>';
+      observer.observe(root, 'p', SUBTREE);
+      observer.observe(shadow, 'p', SUBTREE);
+    })), { in: '#matching-checks' });
+
+  D.check('A card that goes from .todo to .done gives one call with both changes', spec('checking'), async () => D.same(
+    '[+a .todo] [−a .todo, +a .done]',
+    await withObserver('<p data-id="a" class="todo"></p>', async (root, observer) => {
+      observer.observe(root, '.done', SUBTREE);
+      observer.observe(root, '.todo', SUBTREE);
+      await settle();
+      root.firstChild.className = 'done';
+    })), { in: '#calls-checks' });
+  D.check('A thousand new elements come in one call', spec('checking'), async () => {
+    const calls = await withObserver('', async (root, observer) => {
+      observer.observe(root, 'p', SUBTREE);
+      await settle();
+      root.innerHTML = '<p data-id="a"></p>'.repeat(1000);
+    });
+    return D.same('1 call, 1000 entries', `${calls.split('[').length - 1} call, ${calls.split('+').length - 1} entries`);
+  }, { in: '#calls-checks' });
+
+  D.check('A change made in an animation frame callback is reported in the same frame, before resize observers', spec('changes'), async () => {
+    const root = document.createElement('div');
+    root.style.width = '100px';
+    stage.append(root);
+    const log = [];
+    const start = {};
+    const resize = new ResizeObserver(([{ contentRect }]) => log.push(`resized to ${contentRect.width}, ${document.timeline.currentTime === start.time ? 'same' : 'another'} frame`));
+    const observer = new SelectorObserver(() => {
+      log.push(`reported, ${document.timeline.currentTime === start.time ? 'same' : 'another'} frame`);
+      root.style.width = '200px';
+    });
+    try {
+      observer.observe(root, 'p', SUBTREE);
+      resize.observe(root);
+      await settle();
+      log.length = 0;
+      start.time = document.timeline.currentTime;
+      root.innerHTML = '<p></p>';
+      await settle();
+      return D.same('reported, same frame; resized to 200, same frame', log.join('; '));
+    } finally {
+      observer.disconnect();
+      resize.disconnect();
+      root.remove();
+    }
+  }, { in: '#timing-checks' });
+  D.check('Moves, and elements that come and go between two checks, are not reported', spec('what-to-expect'), async () => D.same(
+    '[+a p] [+control p]',
+    await withObserver('<div><p data-id="a"></p></div><div></div>', async (root, observer) => {
+      observer.observe(root, 'p', SUBTREE);
+      await settle();
+      root.lastChild.append(root.querySelector('p'));
+      root.firstChild.innerHTML = '<p data-id="brief"></p>';
+      root.firstChild.innerHTML = '<p data-id="control"></p>';
+    })), { in: '#timing-checks' });
+
+  D.check('unobserve() stops one selector, and disconnect() stops everything', spec('stopping'), async () => D.same(
+    '[+a p, +a .x] [−a .x]',
+    await withObserver('<p data-id="a" class="x"></p>', async (root, observer) => {
+      observer.observe(root, 'p', SUBTREE);
+      observer.observe(root, '.x', SUBTREE);
+      await settle();
+      observer.unobserve(root, 'p');
+      root.innerHTML = '';
+      await settle();
+      root.innerHTML = '<p data-id="b" class="x"></p>';
+      observer.disconnect();
+    })), { in: '#stopping-checks' });
+  D.check('A document without subtree, text, and an invalid selector throw', spec('observing'), () => {
+    const observer = new SelectorObserver(() => {});
+    return D.same('TypeError, TypeError, SyntaxError', [
+      () => observer.observe(document, 'p'),
+      () => observer.observe(new Text(), 'p', SUBTREE),
+      () => observer.observe(stage, 'p['),
+    ].map(outcome).join(', '));
+  }, { in: '#stopping-checks' });
+
+  // The check by eye.
+  if (D.supported === true) {
+    const status = document.getElementById('hover-status');
+    new SelectorObserver(([{ matches }]) => { status.textContent = matches ? 'Match' : 'No match'; })
+      .observe(document.getElementById('hover'), ':hover, :focus-visible');
+  }
+  D.look('Pointing at the button, or reaching it with the keyboard, is noticed', spec('matching'), {
+    in: '#hover-checks',
+    precondition: () => D.supported === true || 'This browser has no SelectorObserver.',
+    instruction: '<p>Move the mouse over the button above, and away again. The text beside it should change to Match, ' +
+      'and back to No match. It should do the same when you reach the button with the Tab key, and leave it.</p>',
+  });
+</script>

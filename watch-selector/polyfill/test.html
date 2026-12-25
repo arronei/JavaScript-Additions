@@ -1,0 +1,154 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Watching for elements polyfill: tests</title>
+<script src="watch-selector.js"></script>
+<pre id="log"></pre>
+<div id="stage"></div>
+<script>
+  'use strict';
+  const log = document.getElementById('log');
+  const stage = document.getElementById('stage');
+  let failed = 0;
+  const tests = [];
+  const test = (name, body) => tests.push([name, body]);
+  const frame = () => new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve)));
+
+  function assertEqual(actual, expected, label) {
+    const a = JSON.stringify(actual);
+    const e = JSON.stringify(expected);
+    if (a !== e) throw new Error(`${label}: expected ${e}, got ${a}`);
+  }
+  function errorOf(selectors) {
+    try { document.createElement('p').watchSelector(selectors, () => {}); } catch (error) { return error.name; }
+    return 'none';
+  }
+  // Watches until the test ends, and returns the list that "+id" and "-id" are added to.
+  let testEnd;
+  function record(root, selectors) {
+    const seen = [];
+    root.watchSelector(selectors, (element, signal) => {
+      seen.push(`+${element.id}`);
+      signal.addEventListener('abort', () => seen.push(`-${element.id}`));
+    }, { signal: testEnd.signal });
+    return seen;
+  }
+
+  test('elements that are there, that are added, and that are removed', async () => {
+    stage.innerHTML = '<i id="a"></i>';
+    const seen = record(document, 'i');
+    await frame();
+    stage.append(Object.assign(document.createElement('i'), { id: 'b' }));
+    await frame();
+    stage.firstChild.remove();
+    await frame();
+    assertEqual(seen, ['+a', '+b', '-a'], 'seen');
+  });
+
+  test('a change made by the last animation frame callback is seen in the same frame', async () => {
+    const seen = record(stage, 'i');
+    await frame();
+    const inNextFrame = await new Promise((resolve) => {
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => resolve([...seen]));
+        stage.innerHTML = '<i id="a"></i>';
+      });
+    });
+    assertEqual(inNextFrame, ['+a'], 'seen');
+  });
+
+  test('a change after many quiet frames is seen', async () => {
+    const seen = record(stage, '.on');
+    stage.innerHTML = '<i id="a"></i>';
+    for (let i = 0; i < 10; i++) await frame();
+    stage.firstChild.className = 'on';
+    await frame();
+    assertEqual(seen, ['+a'], 'seen');
+  });
+
+  test('watching works while nothing is rendered', async () => {
+    const seen = record(stage, 'i');
+    document.documentElement.style.display = 'none';
+    stage.innerHTML = '<i id="a"></i>';
+    await frame();
+    await frame();
+    document.documentElement.style.display = '';
+    assertEqual(seen, ['+a'], 'seen');
+  });
+
+  test('invalid selectors throw', () => {
+    assertEqual([errorOf('!'), errorOf(':unknown'), errorOf(':checked')], ['SyntaxError', 'SyntaxError', 'none'], 'errors');
+  });
+
+  test('states that no mutation reports are seen', async () => {
+    stage.innerHTML = '<input type="checkbox" id="a"><p popover id="b">x</p>';
+    const seen = record(stage, ':checked, :popover-open');
+    const [a, b] = stage.children;
+    a.checked = true;
+    b.showPopover();
+    await frame();
+    a.checked = false;
+    b.hidePopover();
+    await frame();
+    assertEqual(seen, ['+a', '+b', '-a', '-b'], 'seen');
+  });
+
+  test(':scope and & are the root, also when a callback has run before', async () => {
+    stage.innerHTML = '<i id="a"><i id="b"></i></i><i id="c"></i>';
+    const lists = [record(stage, ':scope > i'), record(stage, '& > i'), record(stage, ':SCOPE > i')];
+    await frame();
+    assertEqual(lists, [['+a', '+c'], ['+a', '+c'], ['+a', '+c']], 'seen');
+  });
+
+  test('no error is reported when a callback changes the size of the page', async () => {
+    const errors = [];
+    const listener = (event) => errors.push(event.message);
+    window.addEventListener('error', listener);
+    stage.innerHTML = '<i id="a"></i>';
+    stage.watchSelector('i', (element) => { element.style.cssText = 'display: block; height: 3000px'; }, { signal: testEnd.signal });
+    for (let i = 0; i < 3; i++) await frame();
+    window.removeEventListener('error', listener);
+    assertEqual([stage.firstChild.offsetHeight, errors], [3000, []], 'height, and errors');
+  });
+
+  test('controls named like the methods of a form don\'t get in the way', async () => {
+    stage.innerHTML = '<form id="f"><input name="matches"><input name="contains"><input name="getRootNode">' +
+      '<input name="querySelectorAll"><i id="a"></i><i id="b"></i></form>';
+    const forms = record(stage, 'form');
+    const seen = record(stage.firstChild, 'i');
+    await frame();
+    document.getElementById('b').remove();
+    await frame();
+    assertEqual([forms, seen], [['+f'], ['+a', '+b', '-b']], 'seen');
+  });
+
+  test('no error is reported when a resize observer changes the page', async () => {
+    const errors = [];
+    const listener = (event) => errors.push(event.message);
+    window.addEventListener('error', listener);
+    const seen = record(stage, 'i');
+    await frame();
+    const observer = new ResizeObserver(() => { stage.innerHTML = '<i id="a"></i>'; });
+    observer.observe(stage);
+    for (let i = 0; i < 3; i++) await frame();
+    observer.disconnect();
+    window.removeEventListener('error', listener);
+    assertEqual([seen, errors], [['+a'], []], 'seen, and errors');
+  });
+
+  (async () => {
+    for (const [name, body] of tests) {
+      stage.replaceChildren();
+      testEnd = new AbortController();
+      try {
+        await body();
+        log.append(`PASS ${name}\n`);
+      } catch (error) {
+        failed++;
+        log.append(`FAIL ${name}: ${error.message}\n`);
+      }
+      testEnd.abort();
+    }
+    stage.replaceChildren();
+    log.append(`${tests.length - failed} of ${tests.length} passed\n`);
+  })();
+</script>

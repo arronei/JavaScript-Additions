@@ -1,0 +1,222 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>SelectorObserver: elements that start and stop matching</title>
+<link rel="help" href="https://arronei.github.io/JavaScript-Additions/selector-observer/spec/#matching">
+<script src="/resources/testharness.js"></script>
+<script src="/resources/testharnessreport.js"></script>
+<script src="resources/observer.js"></script>
+<body>
+<script>
+  'use strict';
+
+  promise_test(async (t) => {
+    const root = fixture(t, '<p id="a" class="x"></p><p id="b"></p><div><p id="c" class="x"></p></div>');
+    const { observer, next } = record(t);
+    observer.observe(root, '.x', SUBTREE);
+    assert_calls(await next(), [['+a .x', '+c .x']]);
+    assert_calls(await next(), [], 'they are reported once');
+  }, 'elements that already match are reported');
+
+  promise_test(async (t) => {
+    const root = fixture(t);
+    const { observer, next } = record(t);
+    observer.observe(root, '.x', SUBTREE);
+    assert_calls(await next(), [], 'before');
+    root.innerHTML = '<p id="a" class="x"></p><p id="b"></p>';
+    assert_calls(await next(), [['+a .x']], 'added');
+    root.innerHTML = '';
+    assert_calls(await next(), [['-a .x']], 'removed');
+  }, 'elements that are added and removed are reported');
+
+  promise_test(async (t) => {
+    const root = fixture(t, '<p id="a"></p>');
+    const { observer, next } = record(t);
+    observer.observe(root, '[data-on="1"]', SUBTREE);
+    assert_calls(await next(), [], 'before');
+    root.firstChild.dataset.on = '1';
+    assert_calls(await next(), [['+a [data-on="1"]']], 'changed');
+    root.firstChild.dataset.on = '2';
+    assert_calls(await next(), [['-a [data-on="1"]']], 'changed again');
+  }, 'an attribute that changes is noticed');
+
+  promise_test(async (t) => {
+    const root = fixture(t, '<p id="a" class="x"></p>');
+    const p = root.firstChild;
+    const { observer, next } = record(t);
+    observer.observe(root, '.x', SUBTREE);
+    await next();
+    p.remove();
+    assert_calls(await next(), [['-a .x']], 'removed');
+    root.append(p);
+    assert_calls(await next(), [['+a .x']], 'added again');
+  }, 'an element that comes back is reported again');
+
+  promise_test(async (t) => {
+    const root = fixture(t, '<p id="a" class="x"><b id="b" class="x"></b></p>');
+    const { observer, next } = record(t);
+    observer.observe(root.firstChild, '.x');
+    assert_calls(await next(), [['+a .x']]);
+    root.firstChild.firstChild.className = '';
+    root.firstChild.className = '';
+    assert_calls(await next(), [['-a .x']]);
+  }, 'without subtree, only the target is watched');
+
+  promise_test(async (t) => {
+    const root = fixture(t, '<p id="a" class="x"><b id="b" class="x"></b></p>');
+    const { observer, next } = record(t);
+    observer.observe(root.firstChild, '.x', SUBTREE);
+    assert_calls(await next(), [['+a .x', '+b .x']]);
+  }, 'with subtree, the target is watched too, and comes first');
+
+  promise_test(async (t) => {
+    const root = fixture(t, '<p id="a" class="x"></p><p id="b" class="x"></p>');
+    const { observer, next } = record(t);
+    observer.observe(root.firstChild, '.x', SUBTREE);
+    assert_calls(await next(), [['+a .x']]);
+  }, 'elements outside the target are not reported');
+
+  promise_test(async (t) => {
+    const root = fixture(t, '<ul id="list"><li id="a"><ul><li id="b"></li></ul></li></ul>');
+    const { observer, next } = record(t);
+    observer.observe(root.firstChild, ':scope > li', SUBTREE);
+    observer.observe(root.firstChild, ':scope');
+    assert_calls(await next(), [['+a :scope > li', '+list :scope']]);
+  }, ':scope is the target');
+
+  promise_test(async (t) => {
+    const root = fixture(t, '<section class="outer"><div id="target"><p id="a"></p></div></section>');
+    const { observer, next } = record(t);
+    observer.observe(root.querySelector('#target'), '.outer p', SUBTREE);
+    assert_calls(await next(), [['+a .outer p']]);
+    root.firstChild.className = '';
+    assert_calls(await next(), [['-a .outer p']]);
+  }, 'a selector can depend on elements outside the target');
+
+  promise_test(async (t) => {
+    const root = fixture(t, '<p id="a"></p>');
+    const { observer, next } = record(t);
+    observer.observe(root, 'p::before', SUBTREE);
+    observer.observe(root, 'p', SUBTREE);
+    assert_calls(await next(), [['+a p']]);
+  }, 'a selector for a pseudo-element never matches');
+
+  promise_test(async (t) => {
+    const root = document.createElement('div');
+    root.innerHTML = '<p id="a"></p>';
+    const { observer, next } = record(t);
+    observer.observe(root, 'p', SUBTREE);
+    observer.observe(root.firstChild, 'p');
+    assert_calls(await next(), [], 'not in the document');
+    document.body.append(root);
+    t.add_cleanup(() => root.remove());
+    assert_calls(await next(), [['+a p', '+a p']], 'in the document');
+    root.remove();
+    assert_calls(await next(), [['-a p', '-a p']], 'removed');
+  }, 'nothing matches while the target is not in a document');
+
+  promise_test(async (t) => {
+    const root = fixture(t, '<div id="host"></div>');
+    const shadow = root.firstChild.attachShadow({ mode: 'open' });
+    shadow.innerHTML = '<p id="inside"></p>';
+    const outer = record(t);
+    outer.observer.observe(root, 'p, #host', SUBTREE);
+    const inner = record(t);
+    inner.observer.observe(shadow, 'p, #host', SUBTREE);
+    assert_calls(await outer.next(), [['+host p, #host']], 'outside');
+    assert_calls(await inner.next(), [['+inside p, #host']], 'the shadow root');
+    root.firstChild.remove();
+    assert_calls(await inner.next(), [['-inside p, #host']], 'the host is removed');
+  }, 'a shadow tree is watched from its root, and not from outside');
+
+  promise_test(async (t) => {
+    const { observer, next } = record(t);
+    observer.observe(document, '.in-document', SUBTREE);
+    fixture(t, '<p id="a" class="in-document"></p>');
+    assert_calls(await next(), [['+a .in-document']]);
+  }, 'a document can be the target');
+
+  promise_test(async (t) => {
+    const root = fixture(t, '<iframe></iframe>');
+    const inner = root.firstChild.contentDocument;
+    const p = inner.createElement('p');
+    p.id = 'a';
+    const { observer, next } = record(t);
+    observer.observe(inner, 'p', SUBTREE);
+    observer.observe(root, 'p', SUBTREE);
+    inner.body.append(p);
+    assert_calls(await next(), [['+a p']], 'in the frame');
+    root.append(p);
+    assert_calls((await next()).flat().sort(), ['+a p', '-a p'], 'moved out of it');
+  }, 'a document in a frame can be observed from outside');
+
+  promise_test(async (t) => {
+    const root = fixture(t, '<div><p id="a"></p></div>');
+    const target = root.firstChild;
+    const { observer, next } = record(t);
+    observer.observe(target, 'p', SUBTREE);
+    await next();
+    target.remove();
+    assert_calls(await next(), [['-a p']], 'removed');
+    root.append(target);
+    assert_calls(await next(), [['+a p']], 'back');
+  }, 'a target that was removed is still observed when it comes back');
+
+  promise_test(async (t) => {
+    const root = fixture(t, '<div hidden><p id="a"></p></div><p id="b" style="display: none"></p>');
+    const { observer, next } = record(t);
+    observer.observe(root, 'p', SUBTREE);
+    observer.observe(root.lastChild, 'p');
+    assert_calls(await next(), [['+a p', '+b p', '+b p']], 'at first');
+    root.firstChild.hidden = false;
+    root.querySelector('#a').style.display = 'none';
+    assert_calls(await next(), [], 'rendering makes no difference');
+  }, 'elements that are not rendered are reported');
+
+  promise_test(async (t) => {
+    const root = fixture(t, '<iframe></iframe><div><p id="a"></p></div>');
+    const target = root.lastChild;
+    const { observer, next } = record(t);
+    observer.observe(target, 'p', SUBTREE);
+    await next();
+    root.firstChild.contentDocument.body.append(target);
+    assert_calls(await next(), [], 'it still matches in the other document');
+    target.firstChild.remove();
+    assert_calls(await next(), [['-a p']], 'and it is still observed there');
+  }, 'a target that moves to another document is still observed');
+
+  promise_test(async (t) => {
+    const root = fixture(t, '<div><p id="a"></p></div><template></template>');
+    const target = root.firstChild;
+    const { observer, next } = record(t);
+    observer.observe(target, 'p', SUBTREE);
+    await next();
+    // Connected, but in a document that is never drawn.
+    const inert = document.implementation.createHTMLDocument('');
+    inert.body.append(target);
+    assert_calls(await next(), [['-a p']], 'in a document with no window');
+    root.append(target);
+    assert_calls(await next(), [['+a p']], 'back');
+    root.querySelector('template').content.append(target);
+    assert_calls(await next(), [['-a p']], 'in a template');
+  }, 'elements stop matching when their target moves to a document that is never drawn');
+
+  promise_test(async (t) => {
+    const root = fixture(t, '<iframe></iframe>');
+    const inner = root.firstChild.contentDocument;
+    inner.body.innerHTML = '<p id="a"></p>';
+    const { observer, next } = record(t);
+    observer.observe(inner, 'p', SUBTREE);
+    assert_calls(await next(), [['+a p']], 'before');
+    root.firstChild.remove();
+    assert_calls(await next(), [['-a p']], 'after');
+  }, 'elements stop matching when the frame they are in is removed');
+
+  promise_test(async (t) => {
+    const root = fixture(t, '<p id="a"><b id="b"></b></p>');
+    const { observer, next } = record(t);
+    observer.observe(root.firstChild, 'p, b', { subtree: 1 });
+    assert_calls(await next(), [['+a p, b', '+b p, b']], '1');
+    observer.observe(root.firstChild, 'p, b', { subtree: '' });
+    assert_calls(await next(), [['-b p, b']], 'an empty string');
+  }, 'subtree is converted to a boolean');
+</script>

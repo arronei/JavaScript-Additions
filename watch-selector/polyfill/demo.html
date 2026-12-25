@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Watching for elements: polyfill demo</title>
+<script src="../../resources/demo-polyfill.js" data-polyfill="watch-selector.js"
+        data-native="'watchSelector' in Document.prototype"></script>
+<style>
+  :root { color-scheme: light dark; font-family: system-ui, sans-serif; line-height: 1.5; }
+  body { max-width: 52rem; margin: 0 auto; padding: 1rem 1rem 5rem; }
+  input, button { font: inherit; }
+  code, #log { font-family: ui-monospace, monospace; }
+  .mode { padding: 0.5rem 0.75rem; border: 1px solid #d4a72c; border-radius: 6px; background: light-dark(#fff8c5, #3b2e0a); }
+  .buttons { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-block: 0.75rem; }
+  .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 1.5rem; }
+  #tasks { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.5rem; align-content: start; }
+  #tasks li { padding: 0.5rem 0.75rem; border: 1px solid light-dark(#d1d9e0, #3d444d); border-radius: 6px; }
+  #tasks li.done label { text-decoration: line-through; }
+  #log { height: 16rem; overflow: auto; margin: 0; padding: 0.5rem 0.75rem; border: 1px solid light-dark(#d1d9e0, #3d444d); border-radius: 6px; }
+  [popover] { padding: 1rem; border: 1px solid; border-radius: 6px; }
+</style>
+
+<main>
+<h1>Watching for elements: polyfill demo</h1>
+<p class="mode">
+  <strong>This page runs the polyfill</strong> (<code>watch-selector.js</code>), so it works in any browser. It doesn't
+  check a browser's own implementation: for that, with no polyfill and a pass or fail for each behavior, open the
+  <a href="../demo/">native demo</a>.
+</p>
+<p>
+  <code>watchSelector()</code> runs a function for each element that matches a selector, now or later, and gives it a
+  signal that aborts when the element goes away. See the
+  <a href="../spec/index.html">Watching for Elements spec</a>.
+</p>
+
+<h2>A list that changes</h2>
+<p>The buttons only add, move, and remove plain list items. Three watchers do the rest: one gives each item its
+  <strong>Remove</strong> button, one follows checked boxes, and one follows the note when it's open.</p>
+<div class="buttons">
+  <button type="button" id="add">Add a task</button>
+  <button type="button" id="reverse">Reverse the order</button>
+  <button type="button" id="clear">Remove all</button>
+  <button type="button" popovertarget="note">Open the note</button>
+  <button type="button" id="stop">Stop watching</button>
+</div>
+<div id="note" popover>This note is a popover. No mutation says that it's open.</div>
+<div class="pair">
+  <ul id="tasks" aria-label="Tasks">
+    <li><label><input type="checkbox"> Write the spec</label></li>
+    <li><label><input type="checkbox"> Test the polyfill</label></li>
+  </ul>
+  <div id="log" role="log" aria-label="What the watchers saw" tabindex="0"></div>
+</div>
+<p>Reversing the order logs nothing: the items were moved, but they never stopped matching.</p>
+</main>
+
+<script>
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const say = (text) => {
+    $('log').append(Object.assign(document.createElement('div'), { textContent: text }));
+    $('log').scrollTop = $('log').scrollHeight;
+  };
+  const watching = new AbortController();
+  const options = { signal: watching.signal };
+
+  $('tasks').watchSelector('li', (item, signal) => {
+    const name = item.textContent.trim();
+    say(`+ li: ${name}`);
+    const button = Object.assign(document.createElement('button'), { type: 'button', textContent: 'Remove' });
+    button.setAttribute('aria-label', `Remove ${name}`);
+    button.addEventListener('click', () => { item.remove(); $('add').focus(); }, { signal });
+    item.append(' ', button);
+    signal.addEventListener('abort', () => { button.remove(); say(`- li: ${name}`); });
+  }, options);
+
+  $('tasks').watchSelector('li:has(:checked)', (item, signal) => {
+    const name = item.querySelector('label').textContent.trim();
+    item.classList.add('done');
+    say(`+ li:has(:checked): ${name}`);
+    signal.addEventListener('abort', () => { item.classList.remove('done'); say(`- li:has(:checked): ${name}`); });
+  }, options);
+
+  document.watchSelector('#note:popover-open', (note, signal) => {
+    say('+ #note:popover-open');
+    signal.addEventListener('abort', () => say('- #note:popover-open'));
+  }, options);
+
+  let count = 0;
+  $('add').addEventListener('click', () => {
+    const item = document.createElement('li');
+    item.innerHTML = '<label><input type="checkbox"> <span></span></label>';
+    item.querySelector('span').textContent = `Task ${++count}`;
+    $('tasks').append(item);
+  });
+  $('reverse').addEventListener('click', () => $('tasks').append(...[...$('tasks').children].reverse()));
+  $('clear').addEventListener('click', () => $('tasks').replaceChildren());
+  $('stop').addEventListener('click', (event) => {
+    watching.abort();
+    say('Stopped. Reload the page to start again.');
+    $('log').focus(); // A disabled button can't keep the focus.
+    event.target.disabled = true;
+  });
+</script>
+</html>

@@ -1,0 +1,44 @@
+{
+  "flag": "FormObjects",
+  "summary": "Adds `form.toObject()` and `form.fillFrom(data)` to `HTMLFormElement`: reading a form into a plain object and filling it back.\n\n- **API:** `toObject()` returns a new plain object; `fillFrom(data)` takes an object and returns `undefined`. Both are Web IDL methods gated with `[RuntimeEnabled=FormObjects]`, and work from `HTMLFormElement.prototype` when a control named `toObject` or `fillFrom` hides them.\n- **Reading:** the entry list is built as for a JSON form submission (UTF-8, no submitter): `a[b]` is a key, `a[0]` an index, `a[]` always an array, array gaps are `null`, number and range inputs give numbers (or `null` when empty), and a checkbox with no `value` attribute gives `true` or `false`.\n- **Reading:** a `formdata` event fires first; the listener sees an empty entry for each unchecked boolean checkbox and can delete or replace it, and entries it adds or replaces are strings. Calling `toObject()` from the listener throws `InvalidStateError`.\n- **Reading:** chosen files are `File` objects, and the `File` that HTML makes for a file input with no file gives `null` (a look-alike file a listener adds stays a `File`); controls inside a `datalist` are left out, keys are defined as own properties (so `__proto__` is safe), and more than 1,000,000 array gaps throw a `RangeError`.\n- **Reading:** a group of checkboxes with a `value`, radio buttons or `select`s (grouped by path, skipping disabled, unnamed and `datalist` controls) with nothing checked and no enabled option selected gives `[]` when a name ends in `[]` or a `select` has `multiple`, and `null` otherwise. Groups are worked out before `formdata` fires and added after all entries, only where the object has no value yet.\n- **Filling:** all of the data is read first (own properties only, arrays by index up to their starting length), so a throwing getter changes nothing; controls are grouped by the keys of their names before the data is read, and judged by their state after.\n- **Filling:** radio buttons, checkboxes and `select` options take the values that match them, then text controls take the rest in order; `null` clears (a single `select` only when it has a selected, enabled option), a value a field can't hold (bad number, date or color) is skipped, and a lone boolean checks or unchecks every checkbox of the name.\n- **Filling:** `fillFrom()` has `[CEReactions]`, so custom element reactions (such as those of elements cloned into `selectedcontent`) run when it is done.\n- **Filling:** values are set through the IDL setter paths (`value`, `checked`, `selected`), so controls become dirty, values are sanitized and validity updates, but no `input` or `change` event fires and user validity is untouched.\n- **Filling:** hidden inputs, file inputs and form-associated custom elements are never changed but take their share of the values; buttons are ignored; disabled controls are filled unless an enabled control shares the name.",
+  "gaps": "- `toObject()` builds its own copy of HTML's entry-list loop (it needs each control's entries before `formdata` fires), so other patches that change `HTMLFormElement::ConstructEntryList()` (linked-form-controls, collector-element) aren't reflected in `toObject()` when stacked.\n- A Proxy of an array is read as an object in `fillFrom()` (V8's `IsArray()` doesn't see through proxies as ECMAScript's `IsArray` does), and a revoked Proxy throws from `HasOwnProperty` rather than from `IsArray` (still a `TypeError`).\n- The array-gap limit (1,000,000 in total) is arbitrary, as the spec allows.\n- A control name with an unpaired surrogate doesn't match its entry, so a number input with such a name gives a string.\n- Not built or run: written by reading only. \"fillFrom() runs custom element reactions when it is done\" should pass by reading: `option.selected` clones into `selectedcontent` synchronously, and the clones' upgrade and `connectedCallback` reactions are queued on `fillFrom()`'s `[CEReactions]` scope, which runs them only after every control is filled.",
+  "changes": "Updated for the spec's design change (groups with nothing chosen are now in the object, and `fillFrom()` has `[CEReactions]`).\n\n- **Reading:** groups of choice controls with nothing chosen give `[]` or `null`, added after all entries where the object has no value yet; this replaces the earlier open-issue behavior of leaving them out.\n- **Reading:** only the `File` that HTML makes for an empty file input is `null`; the look-alike heuristic is gone.\n- **Filling:** `null` or `[]` clears a single `select` only when it has a selected, enabled option.\n- **Tests:** the proposal's tests are re-copied, and `edge-cases.html` covers the new rules.",
+  "proposal_commit": "c6c95d18d479da4948457e7a89971877b16b105c",
+  "regression_tests": [
+    "external/wpt/html/semantics/forms/form-submission-0",
+    "external/wpt/html/semantics/forms/the-form-element",
+    "external/wpt/xhr/formdata"
+  ],
+  "perf_benchmarks": [
+    "blink_perf.dom"
+  ],
+  "security_review": {
+    "ok": true,
+    "notes": "- No new IPC, no cross-origin access, no parsing in a privileged process: everything runs in the renderer on objects the page's script can already reach.\n- Names are parsed with bounds-checked WTF `String` indexing; array indexes are kept as base-ten strings and converted to integers only after `CheckArraySizes()` caps their length at 10 digits and total gaps at 1,000,000, with `base::checked_cast` on every narrowing.\n- Reading and converting are iterative, so deeply nested names can't exhaust the native stack.\n- Script runs only where the spec says: `formdata` listeners (before the tree is built), and getters/proxy traps while `fillFrom()` reads the data, which happens before any control changes. Controls are held in `HeapVector<Member<>>`, so a getter that removes or retypes a control leaves no dangling pointer; each control's kind is re-read after the data is read.\n- Object keys are defined with `CreateDataProperty`, so a control named `__proto__` can't change a prototype.\n- A very long array in the data (e.g. `new Array(1e9)`) makes `fillFrom()` read every index into a `Vector`, which can run the renderer out of memory: the same as page script doing it, a safe crash of the page's own renderer.\n- Not run: reviewed by reading only.\n- Independent review: ok (compile risks checked against the base headers; re-entrancy, prototype pollution, gap limit, events and flag-off behaviour checked). The webexposed listings are updated."
+  },
+  "test_changes": [],
+  "chromium_revision": "dc3b9634bb4664b52211370ae928274251ffc280",
+  "written": "2026-12-25T15:16:19Z",
+  "gates": {
+    "works": {
+      "ok": true,
+      "detail": "145/145 proposal tests on Chromium dc3b9634bb (one-off build, 2026-12-25, built with every patch of the next full build). Memory (ASan), regressions and performance run in the next full build.",
+      "minutes": null,
+      "ran": "2026-12-25T19:00:00Z"
+    },
+    "review": {
+      "ok": true,
+      "detail": "Independent review: ok (see the security notes).",
+      "minutes": null,
+      "ran": "2026-12-25T19:00:00Z"
+    }
+  },
+  "applies": true,
+  "builds": true,
+  "built_on": "Cloud",
+  "tests": {
+    "passed": 145,
+    "total": 145
+  },
+  "verified": "2026-12-25T19:00:00Z"
+}

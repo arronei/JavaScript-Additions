@@ -1,0 +1,11 @@
+{
+  "before-layout.html": [
+    "callbacks run before layout, so a resize observer sees only what they made of the element"
+  ],
+  "callbacks.html": [
+    "microtasks run after each callback"
+  ],
+  "scheduling.html": [
+    "a watcher made in an animation frame callback is updated in that frame"
+  ]
+}
