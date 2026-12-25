@@ -1,6 +1,6 @@
-From f2a44e39aa70da41bfda5c12ba8ff6150fbcc9f6 Mon Sep 17 00:00:00 2001
+From fb20931b9db5314d52587c17b6880b8139edb03d Mon Sep 17 00:00:00 2001
 From: Arron Eicholz <arronei@me.com>
-Date: Fri, 25 Dec 2026 22:18:49 +0000
+Date: Fri, 25 Dec 2026 22:23:13 +0000
 Subject: [PATCH] [Project Incubator] Calmer events: debounce and throttle
  options
 
@@ -38,7 +38,7 @@ Not upstreamed: an experiment published by Project Incubator.
  .../dom/events/registered_event_listener.cc   |  20 +-
  .../dom/events/registered_event_listener.h    |   8 +-
  .../renderer/core/html/forms/submit_event.cc  |   2 +-
- .../core/navigation_api/navigate_event.cc     |   6 +-
+ .../core/navigation_api/navigate_event.cc     |   8 +-
  .../platform/runtime_enabled_features.json5   |  14 +
  .../wpt_internal/calmer-events/README.md      |  39 +++
  .../calmer-events/REQUIREMENTS.md             | 179 ++++++++++
@@ -57,7 +57,7 @@ Not upstreamed: an experiment published by Project Incubator.
  .../wpt_internal/calmer-events/throttle.html  | 113 +++++++
  .../calmer-events/worklet.https.html          |  20 ++
  tools/metrics/histograms/enums.xml            |   2 +
- 46 files changed, 2519 insertions(+), 11 deletions(-)
+ 46 files changed, 2521 insertions(+), 11 deletions(-)
  create mode 100644 third_party/blink/renderer/core/dom/events/event_dispatch_state.cc
  create mode 100644 third_party/blink/renderer/core/dom/events/event_dispatch_state.h
  create mode 100644 third_party/blink/renderer/core/dom/events/event_rate_limit.h
@@ -1366,7 +1366,7 @@ index 41fcc9863..19349689f 100644
          DOMExceptionCode::kInvalidStateError,
          "To call respondWith, the event must be currently being "
 diff --git a/third_party/blink/renderer/core/navigation_api/navigate_event.cc b/third_party/blink/renderer/core/navigation_api/navigate_event.cc
-index 73672fd85..6ef0b3c72 100644
+index 73672fd85..1a63ad3d7 100644
 --- a/third_party/blink/renderer/core/navigation_api/navigate_event.cc
 +++ b/third_party/blink/renderer/core/navigation_api/navigate_event.cc
 @@ -189,7 +189,7 @@ void NavigateEvent::intercept(NavigationInterceptOptions* options,
@@ -1387,15 +1387,17 @@ index 73672fd85..6ef0b3c72 100644
      exception_state.ThrowDOMException(
          DOMExceptionCode::kInvalidStateError,
          "deferPageSwap() may only be called while the navigate event is being "
-@@ -609,7 +609,7 @@ void NavigateEvent::ReactDone(ScriptState* script_state,
- }
+@@ -610,7 +610,9 @@ void NavigateEvent::ReactDone(ScriptState* script_state,
  
  void NavigateEvent::Abort(ScriptState* script_state, ScriptValue error) {
--  if (IsBeingDispatched()) {
-+  if (IsBeingDispatched() && !IsInDelayedCall()) {
-     preventDefault();
+   if (IsBeingDispatched()) {
+-    preventDefault();
++    if (!IsInDelayedCall()) {
++      preventDefault();
++    }
    }
  
+   NavigationApi* navigation = DomWindow()->navigation();
 diff --git a/third_party/blink/renderer/platform/runtime_enabled_features.json5 b/third_party/blink/renderer/platform/runtime_enabled_features.json5
 index 90770fa9e..f97ec5df0 100644
 --- a/third_party/blink/renderer/platform/runtime_enabled_features.json5
