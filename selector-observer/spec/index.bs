@@ -206,6 +206,8 @@ User agents don't have to look at every element in every frame, as long as a pag
     A change that one makes is reported to those after it in the same frame.
 * **Each document is checked on its own.** An observer with targets in a page and in a frame inside it
     can get a call for each. The page's comes first.
+* **While the page loads**, an element can be reported before the parser has reached its end tag, so its
+    children may not be there yet.
 * **Pages that aren't drawn aren't checked.** In a background tab, changes wait until the page is shown.
     A document that is never shown, such as one that {{DOMParser}} made, is never checked.
 
@@ -539,7 +541,7 @@ neighboring targets with the same selector.
 
 <h3 id=watch-selector>A method: <code>watchSelector()</code></h3>
 
-A separate proposal, being written for this repository, adds a method that calls a function for each element that starts to
+<a href="https://arronei.github.io/JavaScript-Additions/watch-selector/spec/">Watching for Elements</a>, a separate proposal in this repository, adds a method that calls a function for each element that starts to
 match, with an {{AbortSignal}} that ends when the element stops:
 
 <xmp highlight=js>

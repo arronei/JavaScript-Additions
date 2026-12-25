@@ -22,6 +22,10 @@
       folder: watch-selector
       text: >-
         Runs a function for each element that matches a selector, now or later.
+    - name: SelectorObserver
+      folder: selector-observer
+      text: >-
+        Tells a page when elements start or stop matching CSS selectors.
 - group: Storage
   id: storage
   proposals:
@@ -29,10 +33,3 @@
       folder: expiring-storage
       text: >-
         A time limit for items in `localStorage` and `sessionStorage`.
-- group: Watching the page
-  id: watching
-  proposals:
-    - name: SelectorObserver
-      folder: selector-observer
-      text: >-
-        Tells a page when elements start or stop matching CSS selectors.

@@ -55,7 +55,7 @@ polyfill, both demos, the tests, and the READMEs. The review made 20 findings:
 - **Polyfill:** it could keep a target alive through the observer's callback, and was slow with thousands of observers. Both
   are fixed. Three more differences from the spec are listed in the [polyfill's README](../polyfill/README.md).
 - **Tests:** twelve broken implementations weren't caught, "in the same frame" could pass for the wrong reason, and one
-  subtest could hang. Seventeen subtests were added, and two were changed.
+  subtest could hang. Sixteen subtests were added, and two were changed.
 - **Demos:** the polyfill demo now announces the counts, names its log, and doesn't lose the keyboard focus. The native
   demo's check by eye works with a keyboard too.
 

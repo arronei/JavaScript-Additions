@@ -25,7 +25,7 @@ observer.observe(form, ":invalid");                  // just this form
 - It builds on Keith Cirkel's 2024 [SelectorObserver proposal](https://github.com/whatwg/dom/issues/1285), and defines
   what that leaves open. The spec lists
   [the differences](https://arronei.github.io/JavaScript-Additions/selector-observer/spec/#alt-prior-art).
-- It overlaps with `watchSelector()`, a method that is a separate proposal. The spec
+- It overlaps with [`watchSelector()`](../watch-selector/), a method that is a separate proposal. The spec
   [compares them](https://arronei.github.io/JavaScript-Additions/selector-observer/spec/#watch-selector).
 
 | Folder | Contents |

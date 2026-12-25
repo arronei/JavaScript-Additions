@@ -1490,7 +1490,7 @@ Possible extra rowspan handling
 </style>
   <meta content="Bikeshed version b7db7e507, updated Mon Dec 21 19:47:47 2026 -0800" name="generator">
   <link href="https://arronei.github.io/JavaScript-Additions/selector-observer/spec/" rel="canonical">
-  <meta content="f20e470f7b9bdef338e2b2f29df380c75f747daa" name="revision">
+  <meta content="561118b2a4457b90bb5fd7175d1e01f9a6cdad00" name="revision">
   <meta content="dark light" name="color-scheme">
 <style>/* Boilerplate: style-autolinks */
 .css.css, .property.property, .descriptor.descriptor {
@@ -2473,6 +2473,9 @@ A change that one makes is reported to those after it in the same frame.</p>
      <p><strong>Each document is checked on its own.</strong> An observer with targets in a page and in a frame inside it
 can get a call for each. The page’s comes first.</p>
     <li data-md>
+     <p><strong>While the page loads</strong>, an element can be reported before the parser has reached its end tag, so its
+children may not be there yet.</p>
+    <li data-md>
      <p><strong>Pages that aren’t drawn aren’t checked.</strong> In a background tab, changes wait until the page is shown.
 A document that is never shown, such as one that <code class="idl"><a data-link-type="idl" href="https://html.spec.whatwg.org/multipage/dynamic-markup-insertion.html#domparser" id="ref-for-domparser">DOMParser</a></code> made, is never checked.</p>
    </ul>
@@ -2786,7 +2789,7 @@ in every frame, which is slow, or start a CSS animation on what matches and list
 <code>animationstart</code>, which misses elements that stop matching or aren’t rendered.</p>
    </ul>
    <h3 class="heading settled" data-level="9.2" id="watch-selector"><span class="secno">9.2. </span><span class="content">A method: <code>watchSelector()</code></span><a class="self-link" href="#watch-selector"></a></h3>
-   <p>A separate proposal, being written for this repository, adds a method that calls a function for each element that starts to
+   <p><a href="https://arronei.github.io/JavaScript-Additions/watch-selector/spec/">Watching for Elements</a>, a separate proposal in this repository, adds a method that calls a function for each element that starts to
 match, with an <code class="idl"><a data-link-type="idl" href="https://dom.spec.whatwg.org/#abortsignal" id="ref-for-abortsignal">AbortSignal</a></code> that ends when the element stops:</p>
 <pre class="highlight" data-language="javascript">document.watchSelector(".tooltip", (element, signal) => {
   element.addEventListener("pointerenter", showTip, { signal });

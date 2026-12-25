@@ -68,15 +68,10 @@ requirement in the spec, and which requirements have no test.
 | Proposal | Tests | Requirements |
 | --- | --- | --- |
 | [Watching for elements](../watch-selector/) | [Tests](../watch-selector/tests/) | [What the spec requires](../watch-selector/tests/REQUIREMENTS.md) |
+| [SelectorObserver](../selector-observer/) | [Tests](../selector-observer/tests/) | [What the spec requires](../selector-observer/tests/REQUIREMENTS.md) |
 
 ### Storage
 
 | Proposal | Tests | Requirements |
 | --- | --- | --- |
 | [Expiring storage](../expiring-storage/) | [Tests](../expiring-storage/tests/) | [What the spec requires](../expiring-storage/tests/REQUIREMENTS.md) |
-
-### Watching the page
-
-| Proposal | Tests | Requirements |
-| --- | --- | --- |
-| [SelectorObserver](../selector-observer/) | [Tests](../selector-observer/tests/) | [What the spec requires](../selector-observer/tests/REQUIREMENTS.md) |
