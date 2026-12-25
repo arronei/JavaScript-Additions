@@ -1,0 +1,3193 @@
+From f2a44e39aa70da41bfda5c12ba8ff6150fbcc9f6 Mon Sep 17 00:00:00 2001
+From: Arron Eicholz <arronei@me.com>
+Date: Fri, 25 Dec 2026 22:18:49 +0000
+Subject: [PATCH] [Project Incubator] Calmer events: debounce and throttle
+ options
+
+Adds the `debounce` and `throttle` options of addEventListener(), which
+make a listener run less often. Behind the CalmerEvents runtime feature,
+which the "Enable JavaScript Additions" flag turns on. The tests are in
+wpt_internal/calmer-events and event_rate_limiter_test.cc.
+
+Not upstreamed: an experiment published by Project Incubator.
+---
+ chrome/browser/about_flags.cc                 |   3 +
+ chrome/browser/flag-metadata.json             |   7 +
+ chrome/browser/flag_descriptions.h            |   5 +
+ .../bindings/core/v8/js_event_listener.cc     |  21 ++
+ .../bindings/core/v8/js_event_listener.h      |   4 +
+ .../renderer/bindings/generated_in_core.gni   |   6 +
+ .../blink/renderer/bindings/idl_in_core.gni   |   1 +
+ third_party/blink/renderer/core/dom/build.gni |   6 +
+ .../dom/events/add_event_listener_options.idl |   5 +
+ .../add_event_listener_options_resolved.h     |   8 +
+ .../blink/renderer/core/dom/events/event.cc   |   5 +-
+ .../blink/renderer/core/dom/events/event.h    |  15 +
+ .../core/dom/events/event_dispatch_state.cc   |  88 +++++
+ .../core/dom/events/event_dispatch_state.h    |  67 ++++
+ .../core/dom/events/event_listener_map.cc     |   1 +
+ .../renderer/core/dom/events/event_path.h     |   6 +
+ .../core/dom/events/event_rate_limit.h        |  30 ++
+ .../dom/events/event_rate_limit_options.idl   |  13 +
+ .../core/dom/events/event_rate_limiter.cc     | 213 ++++++++++++
+ .../core/dom/events/event_rate_limiter.h      |  82 +++++
+ .../dom/events/event_rate_limiter_test.cc     | 148 +++++++++
+ .../renderer/core/dom/events/event_target.cc  |  92 +++++-
+ .../renderer/core/dom/events/event_target.h   |   6 +-
+ .../renderer/core/dom/events/event_target.idl |   2 +-
+ .../dom/events/registered_event_listener.cc   |  20 +-
+ .../dom/events/registered_event_listener.h    |   8 +-
+ .../renderer/core/html/forms/submit_event.cc  |   2 +-
+ .../core/navigation_api/navigate_event.cc     |   6 +-
+ .../platform/runtime_enabled_features.json5   |  14 +
+ .../wpt_internal/calmer-events/README.md      |  39 +++
+ .../calmer-events/REQUIREMENTS.md             | 179 ++++++++++
+ .../calmer-events/baseline-passes.json        |   1 +
+ .../wpt_internal/calmer-events/debounce.html  | 177 ++++++++++
+ .../calmer-events/delayed-calls.html          | 310 ++++++++++++++++++
+ .../wpt_internal/calmer-events/documents.html |  74 +++++
+ .../calmer-events/edge-cases.https.html       | 230 +++++++++++++
+ .../wpt_internal/calmer-events/options.html   | 165 ++++++++++
+ .../calmer-events/prevent-default.html        |  54 +++
+ .../wpt_internal/calmer-events/removing.html  | 199 +++++++++++
+ .../calmer-events/resources/calmer.js         |  36 ++
+ .../calmer-events/resources/frame.html        |  12 +
+ .../calmer-events/resources/worker.js         |  12 +
+ .../calmer-events/resources/worklet.js        |  23 ++
+ .../wpt_internal/calmer-events/throttle.html  | 113 +++++++
+ .../calmer-events/worklet.https.html          |  20 ++
+ tools/metrics/histograms/enums.xml            |   2 +
+ 46 files changed, 2519 insertions(+), 11 deletions(-)
+ create mode 100644 third_party/blink/renderer/core/dom/events/event_dispatch_state.cc
+ create mode 100644 third_party/blink/renderer/core/dom/events/event_dispatch_state.h
+ create mode 100644 third_party/blink/renderer/core/dom/events/event_rate_limit.h
+ create mode 100644 third_party/blink/renderer/core/dom/events/event_rate_limit_options.idl
+ create mode 100644 third_party/blink/renderer/core/dom/events/event_rate_limiter.cc
+ create mode 100644 third_party/blink/renderer/core/dom/events/event_rate_limiter.h
+ create mode 100644 third_party/blink/renderer/core/dom/events/event_rate_limiter_test.cc
+ create mode 100644 third_party/blink/web_tests/wpt_internal/calmer-events/README.md
+ create mode 100644 third_party/blink/web_tests/wpt_internal/calmer-events/REQUIREMENTS.md
+ create mode 100644 third_party/blink/web_tests/wpt_internal/calmer-events/baseline-passes.json
+ create mode 100644 third_party/blink/web_tests/wpt_internal/calmer-events/debounce.html
+ create mode 100644 third_party/blink/web_tests/wpt_internal/calmer-events/delayed-calls.html
+ create mode 100644 third_party/blink/web_tests/wpt_internal/calmer-events/documents.html
+ create mode 100644 third_party/blink/web_tests/wpt_internal/calmer-events/edge-cases.https.html
+ create mode 100644 third_party/blink/web_tests/wpt_internal/calmer-events/options.html
+ create mode 100644 third_party/blink/web_tests/wpt_internal/calmer-events/prevent-default.html
+ create mode 100644 third_party/blink/web_tests/wpt_internal/calmer-events/removing.html
+ create mode 100644 third_party/blink/web_tests/wpt_internal/calmer-events/resources/calmer.js
+ create mode 100644 third_party/blink/web_tests/wpt_internal/calmer-events/resources/frame.html
+ create mode 100644 third_party/blink/web_tests/wpt_internal/calmer-events/resources/worker.js
+ create mode 100644 third_party/blink/web_tests/wpt_internal/calmer-events/resources/worklet.js
+ create mode 100644 third_party/blink/web_tests/wpt_internal/calmer-events/throttle.html
+ create mode 100644 third_party/blink/web_tests/wpt_internal/calmer-events/worklet.https.html
+
+diff --git a/chrome/browser/about_flags.cc b/chrome/browser/about_flags.cc
+index a30655957..08591e502 100644
+--- a/chrome/browser/about_flags.cc
++++ b/chrome/browser/about_flags.cc
+@@ -5335,6 +5335,9 @@ const FeatureEntry kFeatureEntries[] = {
+      flag_descriptions::kJavascriptHarmonyShippingName,
+      flag_descriptions::kJavascriptHarmonyShippingDescription, kOsAll,
+      SINGLE_DISABLE_VALUE_TYPE(switches::kDisableJavaScriptHarmonyShipping)},
++    {"enable-javascript-additions", flag_descriptions::kJavaScriptAdditionsName,
++     flag_descriptions::kJavaScriptAdditionsDescription, kOsAll,
++     FEATURE_VALUE_TYPE(blink::features::kJavaScriptAdditions)},
+     {"enable-javascript-harmony", flag_descriptions::kJavascriptHarmonyName,
+      flag_descriptions::kJavascriptHarmonyDescription, kOsAll,
+      SINGLE_VALUE_TYPE(switches::kJavaScriptHarmony)},
+diff --git a/chrome/browser/flag-metadata.json b/chrome/browser/flag-metadata.json
+index 0fdfe4ba4..aaa5652f7 100644
+--- a/chrome/browser/flag-metadata.json
++++ b/chrome/browser/flag-metadata.json
+@@ -4215,6 +4215,13 @@
+     "owners": ["greengrape@google.com", "rferens@google.com", "iwa-team@google.com" ],
+     "expiry_milestone": 164
+   },
++  {
++    "name": "enable-javascript-additions",
++    "owners": [ "//third_party/blink/renderer/OWNERS" ],
++    // Project Incubator: turns on the JavaScript Additions proposals patched into
++    // this build. Never upstreamed, so it doesn't expire.
++    "expiry_milestone": -1
++  },
+   {
+     "name": "enable-javascript-harmony",
+     "owners": [ "adamk@chromium.org", "syg@chromium.org" ],
+diff --git a/chrome/browser/flag_descriptions.h b/chrome/browser/flag_descriptions.h
+index 47919e80f..af0714998 100644
+--- a/chrome/browser/flag_descriptions.h
++++ b/chrome/browser/flag_descriptions.h
+@@ -3269,6 +3269,11 @@ inline constexpr char kIsolatedWebAppInlineUpdateName[] =
+ inline constexpr char kIsolatedWebAppInlineUpdateDescription[] =
+     "Enables the inline manual update flow for Isolated Web Apps in Settings.";
+ 
++inline constexpr char kJavaScriptAdditionsName[] = "Enable JavaScript Additions";
++inline constexpr char kJavaScriptAdditionsDescription[] =
++    "Turns on the JavaScript Additions proposals patched into this build: new "
++    "JavaScript APIs being explored by Project Incubator. See https://arronei.github.io/JavaScript-Additions/";
++
+ inline constexpr char kJavascriptHarmonyName[] = "Experimental JavaScript";
+ inline constexpr char kJavascriptHarmonyDescription[] =
+     "Enable web pages to use experimental JavaScript features.";
+diff --git a/third_party/blink/renderer/bindings/core/v8/js_event_listener.cc b/third_party/blink/renderer/bindings/core/v8/js_event_listener.cc
+index 8ce7b8eb4..b64b28484 100644
+--- a/third_party/blink/renderer/bindings/core/v8/js_event_listener.cc
++++ b/third_party/blink/renderer/bindings/core/v8/js_event_listener.cc
+@@ -109,6 +109,27 @@ void JSEventListener::InvokeInternal(EventTarget& current_target,
+       event_listener_->InvokeWithoutRunnabilityCheck(&current_target, &event);
+ }
+ 
++bool JSEventListener::IsCallbackFullyActive() const {
++  v8::Isolate* isolate = GetIsolate();
++  v8::HandleScope handle_scope(isolate);
++  v8::Local<v8::Context> context;
++  if (!event_listener_->CallbackObject()->GetCreationContext(isolate).ToLocal(
++          &context)) {
++    // A callback object of another origin: Invoke() reports the error.
++    return true;
++  }
++  const ScriptState* script_state = ScriptState::MaybeFrom(isolate, context);
++  if (!script_state) {
++    return true;
++  }
++  if (!script_state->ContextIsValid()) {
++    return false;
++  }
++  const ExecutionContext* execution_context = ToExecutionContext(script_state);
++  return execution_context && !execution_context->IsContextDestroyed() &&
++         !execution_context->is_in_back_forward_cache();
++}
++
+ void JSEventListener::Trace(Visitor* visitor) const {
+   visitor->Trace(event_listener_);
+   JSBasedEventListener::Trace(visitor);
+diff --git a/third_party/blink/renderer/bindings/core/v8/js_event_listener.h b/third_party/blink/renderer/bindings/core/v8/js_event_listener.h
+index 9ac88e920..878828357 100644
+--- a/third_party/blink/renderer/bindings/core/v8/js_event_listener.h
++++ b/third_party/blink/renderer/bindings/core/v8/js_event_listener.h
+@@ -44,6 +44,10 @@ class CORE_EXPORT JSEventListener final : public JSBasedEventListener {
+   }
+   v8::Local<v8::Value> GetEffectiveFunction(EventTarget&) override;
+ 
++  // Project Incubator: whether the document of the callback's realm, if it has
++  // one, is fully active.
++  bool IsCallbackFullyActive() const;
++
+   // Helper functions for DowncastTraits.
+   bool IsJSEventListener() const override { return true; }
+ 
+diff --git a/third_party/blink/renderer/bindings/generated_in_core.gni b/third_party/blink/renderer/bindings/generated_in_core.gni
+index 646b7598e..399f06554 100644
+--- a/third_party/blink/renderer/bindings/generated_in_core.gni
++++ b/third_party/blink/renderer/bindings/generated_in_core.gni
+@@ -236,6 +236,8 @@ generated_dictionary_sources_in_core = [
+   "$root_gen_dir/third_party/blink/renderer/bindings/core/v8/v8_event_listener_options.h",
+   "$root_gen_dir/third_party/blink/renderer/bindings/core/v8/v8_event_modifier_init.cc",
+   "$root_gen_dir/third_party/blink/renderer/bindings/core/v8/v8_event_modifier_init.h",
++  "$root_gen_dir/third_party/blink/renderer/bindings/core/v8/v8_event_rate_limit_options.cc",
++  "$root_gen_dir/third_party/blink/renderer/bindings/core/v8/v8_event_rate_limit_options.h",
+   "$root_gen_dir/third_party/blink/renderer/bindings/core/v8/v8_event_trigger_options.cc",
+   "$root_gen_dir/third_party/blink/renderer/bindings/core/v8/v8_event_trigger_options.h",
+   "$root_gen_dir/third_party/blink/renderer/bindings/core/v8/v8_execute_tool_options.cc",
+@@ -645,6 +647,8 @@ generated_enumeration_sources_in_core = [
+   "$root_gen_dir/third_party/blink/renderer/bindings/core/v8/v8_document_ready_state.h",
+   "$root_gen_dir/third_party/blink/renderer/bindings/core/v8/v8_ending_type.cc",
+   "$root_gen_dir/third_party/blink/renderer/bindings/core/v8/v8_ending_type.h",
++  "$root_gen_dir/third_party/blink/renderer/bindings/core/v8/v8_event_rate_limit_edge.cc",
++  "$root_gen_dir/third_party/blink/renderer/bindings/core/v8/v8_event_rate_limit_edge.h",
+   "$root_gen_dir/third_party/blink/renderer/bindings/core/v8/v8_fence_reporting_destination.cc",
+   "$root_gen_dir/third_party/blink/renderer/bindings/core/v8/v8_fence_reporting_destination.h",
+   "$root_gen_dir/third_party/blink/renderer/bindings/core/v8/v8_fetch_priority.cc",
+@@ -2146,6 +2150,8 @@ generated_union_sources_in_core = [
+   "$root_gen_dir/third_party/blink/renderer/bindings/core/v8/v8_union_event_string.h",
+   "$root_gen_dir/third_party/blink/renderer/bindings/core/v8/v8_union_event_undefined.cc",
+   "$root_gen_dir/third_party/blink/renderer/bindings/core/v8/v8_union_event_undefined.h",
++  "$root_gen_dir/third_party/blink/renderer/bindings/core/v8/v8_union_eventratelimitoptions_unsignedlonglongenforcerange.cc",
++  "$root_gen_dir/third_party/blink/renderer/bindings/core/v8/v8_union_eventratelimitoptions_unsignedlonglongenforcerange.h",
+   "$root_gen_dir/third_party/blink/renderer/bindings/core/v8/v8_union_fenceevent_string.cc",
+   "$root_gen_dir/third_party/blink/renderer/bindings/core/v8/v8_union_fenceevent_string.h",
+   "$root_gen_dir/third_party/blink/renderer/bindings/core/v8/v8_union_file_formdata_usvstring.cc",
+diff --git a/third_party/blink/renderer/bindings/idl_in_core.gni b/third_party/blink/renderer/bindings/idl_in_core.gni
+index 4dbd2026e..7d0681e11 100644
+--- a/third_party/blink/renderer/bindings/idl_in_core.gni
++++ b/third_party/blink/renderer/bindings/idl_in_core.gni
+@@ -173,6 +173,7 @@ static_idl_files_in_core = [
+   "//third_party/blink/renderer/core/dom/events/event_listener.idl",
+   "//third_party/blink/renderer/core/dom/events/event_listener_options.idl",
+   "//third_party/blink/renderer/core/dom/events/event_modifier_init.idl",
++  "//third_party/blink/renderer/core/dom/events/event_rate_limit_options.idl",
+   "//third_party/blink/renderer/core/dom/events/event_target.idl",
+   "//third_party/blink/renderer/core/dom/focusable.idl",
+   "//third_party/blink/renderer/core/dom/frame_request_callback.idl",
+diff --git a/third_party/blink/renderer/core/dom/build.gni b/third_party/blink/renderer/core/dom/build.gni
+index 1a50665e5..06f2ee575 100644
+--- a/third_party/blink/renderer/core/dom/build.gni
++++ b/third_party/blink/renderer/core/dom/build.gni
+@@ -121,11 +121,16 @@ blink_core_sources_dom = [
+   "events/event_dispatch_forbidden_scope.cc",
+   "events/event_dispatch_forbidden_scope.h",
+   "events/event_dispatch_result.h",
++  "events/event_dispatch_state.cc",
++  "events/event_dispatch_state.h",
+   "events/event_listener.h",
+   "events/event_listener_map.cc",
+   "events/event_listener_map.h",
+   "events/event_queue.cc",
+   "events/event_queue.h",
++  "events/event_rate_limit.h",
++  "events/event_rate_limiter.cc",
++  "events/event_rate_limiter.h",
+   "events/event_target.cc",
+   "events/event_target.h",
+   "events/event_target_impl.cc",
+@@ -334,6 +339,7 @@ blink_core_tests_dom = [
+   "element_test.cc",
+   "events/event_dispatcher_test.cc",
+   "events/event_path_test.cc",
++  "events/event_rate_limiter_test.cc",
+   "events/event_target_test.cc",
+   "events/listener_leak_test.cc",
+   "first_letter_pseudo_element_test.cc",
+diff --git a/third_party/blink/renderer/core/dom/events/add_event_listener_options.idl b/third_party/blink/renderer/core/dom/events/add_event_listener_options.idl
+index 452f3e824..a3c00800e 100644
+--- a/third_party/blink/renderer/core/dom/events/add_event_listener_options.idl
++++ b/third_party/blink/renderer/core/dom/events/add_event_listener_options.idl
+@@ -8,4 +8,9 @@ dictionary AddEventListenerOptions : EventListenerOptions {
+     boolean passive;
+     boolean once = false;
+     AbortSignal signal;
++
++    // Project Incubator: calmer events.
++    // https://arronei.github.io/JavaScript-Additions/calmer-events/spec/#idl
++    [RuntimeEnabled=CalmerEvents] ([EnforceRange] unsigned long long or EventRateLimitOptions) debounce;
++    [RuntimeEnabled=CalmerEvents] ([EnforceRange] unsigned long long or EventRateLimitOptions) throttle;
+ };
+diff --git a/third_party/blink/renderer/core/dom/events/add_event_listener_options_resolved.h b/third_party/blink/renderer/core/dom/events/add_event_listener_options_resolved.h
+index d678ca6f4..82dc0f93f 100644
+--- a/third_party/blink/renderer/core/dom/events/add_event_listener_options_resolved.h
++++ b/third_party/blink/renderer/core/dom/events/add_event_listener_options_resolved.h
+@@ -5,8 +5,11 @@
+ #ifndef THIRD_PARTY_BLINK_RENDERER_CORE_DOM_EVENTS_ADD_EVENT_LISTENER_OPTIONS_RESOLVED_H_
+ #define THIRD_PARTY_BLINK_RENDERER_CORE_DOM_EVENTS_ADD_EVENT_LISTENER_OPTIONS_RESOLVED_H_
+ 
++#include <optional>
++
+ #include "base/memory/stack_allocated.h"
+ #include "third_party/blink/renderer/core/core_export.h"
++#include "third_party/blink/renderer/core/dom/events/event_rate_limit.h"
+ 
+ namespace blink {
+ 
+@@ -56,6 +59,10 @@ class CORE_EXPORT AddEventListenerOptionsResolved {
+   void SetAnimationTrigger(bool val) { animation_trigger_ = val; }
+   bool IsAnimationTrigger() const { return animation_trigger_; }
+ 
++  // Project Incubator: the `debounce` or `throttle` option.
++  void SetRateLimit(const EventRateLimit& limit) { rate_limit_ = limit; }
++  const std::optional<EventRateLimit>& RateLimit() const { return rate_limit_; }
++
+  private:
+   AbortSignal* signal_ = nullptr;
+   bool capture_ = false;
+@@ -65,6 +72,7 @@ class CORE_EXPORT AddEventListenerOptionsResolved {
+   bool passive_forced_for_document_target_{false};
+   bool passive_specified_{false};
+   bool animation_trigger_{false};
++  std::optional<EventRateLimit> rate_limit_;
+ };
+ 
+ }  // namespace blink
+diff --git a/third_party/blink/renderer/core/dom/events/event.cc b/third_party/blink/renderer/core/dom/events/event.cc
+index c408f4960..3fef653d2 100644
+--- a/third_party/blink/renderer/core/dom/events/event.cc
++++ b/third_party/blink/renderer/core/dom/events/event.cc
+@@ -259,7 +259,8 @@ void Event::preventDefault() {
+ 
+     const LocalDOMWindow* window =
+         event_path_ ? event_path_->GetWindowEventContext().Window() : nullptr;
+-    if (window && handling_passive_ == PassiveMode::kPassive) {
++    if (window &&
++        (handling_passive_ == PassiveMode::kPassive || IsInDelayedCall())) {
+       window->PrintErrorMessage(
+           "Unable to preventDefault inside passive event listener invocation.");
+     }
+@@ -373,7 +374,7 @@ void Event::SetUnderlyingEvent(const Event* ue) {
+ void Event::InitEventPath(Node& node) {
+   if (copy_event_path_from_underlying_event_) {
+     event_path_ = underlying_event_->GetEventPath();
+-  } else if (!event_path_) {
++  } else if (!event_path_ || event_path_->IsShared()) {
+     event_path_ = MakeGarbageCollected<EventPath>(node, this);
+   } else {
+     event_path_->InitializeWith(node, this);
+diff --git a/third_party/blink/renderer/core/dom/events/event.h b/third_party/blink/renderer/core/dom/events/event.h
+index 8f107fdaa..f20e824d2 100644
+--- a/third_party/blink/renderer/core/dom/events/event.h
++++ b/third_party/blink/renderer/core/dom/events/event.h
+@@ -42,6 +42,7 @@ class Animation;
+ class DOMOrigin;
+ class DOMWrapperWorld;
+ class EventDispatcher;
++class EventDispatchState;
+ class EventInit;
+ class EventPath;
+ class EventTarget;
+@@ -88,6 +89,9 @@ class CORE_EXPORT Event : public ScriptWrappable, public DOMOriginUtils {
+     kPassiveForcedDocumentLevel,
+     // Passive, default initialized.
+     kPassiveDefault,
++    // Project Incubator: passive, in a delayed call of a listener with a rate
++    // limit. The event isn't being dispatched then.
++    kPassiveInDelayedCall,
+   };
+ 
+   static Event* Create() { return MakeGarbageCollected<Event>(); }
+@@ -302,8 +306,17 @@ class CORE_EXPORT Event : public ScriptWrappable, public DOMOriginUtils {
+ 
+   HeapVector<Member<EventTarget>> composedPath(ScriptState*) const;
+ 
++  // Also true in a delayed call, which sees the phase that the event had.
+   bool IsBeingDispatched() const { return eventPhase() != PhaseType::kNone; }
+ 
++  // Project Incubator: whether a listener with a rate limit is running after
++  // the event's dispatch, so that nothing can change its outcome any more. The
++  // DOM Standard's dispatch flag is unset then.
++  // https://arronei.github.io/JavaScript-Additions/calmer-events/spec/#delayed-calls
++  bool IsInDelayedCall() const {
++    return handling_passive_ == PassiveMode::kPassiveInDelayedCall;
++  }
++
+   // Events that must not leak across isolated worlds, similar to how
+   // ErrorEvent behaves, can override this method.
+   //
+@@ -402,6 +415,8 @@ class CORE_EXPORT Event : public ScriptWrappable, public DOMOriginUtils {
+   Node* Retarget(Node* node) const;
+ 
+  private:
++  friend class EventDispatchState;
++
+   AtomicString type_;
+   probe::AsyncTaskContext async_task_context_;
+   // The monotonic platform time in seconds, for input events it is the
+diff --git a/third_party/blink/renderer/core/dom/events/event_dispatch_state.cc b/third_party/blink/renderer/core/dom/events/event_dispatch_state.cc
+new file mode 100644
+index 000000000..bcdedc3f2
+--- /dev/null
++++ b/third_party/blink/renderer/core/dom/events/event_dispatch_state.cc
+@@ -0,0 +1,88 @@
++// Copyright 2026 The Chromium Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#include "third_party/blink/renderer/core/dom/events/event_dispatch_state.h"
++
++#include "third_party/blink/renderer/core/events/touch_event.h"
++#include "third_party/blink/renderer/platform/wtf/casting.h"
++
++namespace blink {
++
++namespace {
++
++SVGElement* CorrespondingElementOf(EventTarget* target) {
++  auto* svg_element =
++      DynamicTo<SVGElement>(target ? target->ToNode() : nullptr);
++  return svg_element ? svg_element->CorrespondingElement() : nullptr;
++}
++
++}  // namespace
++
++EventDispatchState::EventDispatchState(const Event& event)
++    : type_(event.type_),
++      target_(event.target_),
++      current_target_(event.current_target_),
++      corresponding_element_(CorrespondingElementOf(event.current_target_)),
++      related_target_(event.relatedTarget()),
++      pseudo_element_target_(event.pseudo_element_target_),
++      event_path_(event.event_path_),
++      event_phase_(event.event_phase_),
++      invocation_target_in_shadow_tree_(
++          event.invocation_target_in_shadow_tree_),
++      propagation_stopped_(event.propagation_stopped_),
++      immediate_propagation_stopped_(event.immediate_propagation_stopped_) {
++  if (event_path_) {
++    // Another dispatch of the event must not overwrite this path.
++    event_path_->SetIsShared();
++  }
++  if (const auto* touch_event = DynamicTo<TouchEvent>(event)) {
++    touches_ = touch_event->touches();
++    target_touches_ = touch_event->targetTouches();
++    changed_touches_ = touch_event->changedTouches();
++  } else if (const auto* pointer_event = DynamicTo<PointerEvent>(event)) {
++    coalesced_events_ = pointer_event->CoalescedEvents();
++    predicted_events_ = pointer_event->PredictedEvents();
++  }
++}
++
++bool EventDispatchState::IsUseInstanceGone() const {
++  return corresponding_element_ != CorrespondingElementOf(current_target_);
++}
++
++void EventDispatchState::ApplyTo(Event& event) const {
++  event.type_ = type_;
++  event.SetTarget(target_.Get());
++  event.current_target_ = current_target_.Get();
++  event.SetRelatedTarget(related_target_.Get());
++  event.pseudo_element_target_ = pseudo_element_target_.Get();
++  event.event_path_ = event_path_.Get();
++  if (auto* touch_event = DynamicTo<TouchEvent>(event)) {
++    touch_event->SetTouches(touches_.Get());
++    touch_event->SetTargetTouches(target_touches_.Get());
++    touch_event->SetChangedTouches(changed_touches_.Get());
++  } else if (auto* pointer_event = DynamicTo<PointerEvent>(event)) {
++    pointer_event->SetCoalescedEvents(coalesced_events_);
++    pointer_event->SetPredictedEvents(predicted_events_);
++  }
++  event.event_phase_ = event_phase_;
++  event.invocation_target_in_shadow_tree_ = invocation_target_in_shadow_tree_;
++  event.propagation_stopped_ = propagation_stopped_;
++  event.immediate_propagation_stopped_ = immediate_propagation_stopped_;
++}
++
++void EventDispatchState::Trace(Visitor* visitor) const {
++  visitor->Trace(target_);
++  visitor->Trace(current_target_);
++  visitor->Trace(corresponding_element_);
++  visitor->Trace(related_target_);
++  visitor->Trace(pseudo_element_target_);
++  visitor->Trace(event_path_);
++  visitor->Trace(touches_);
++  visitor->Trace(target_touches_);
++  visitor->Trace(changed_touches_);
++  visitor->Trace(coalesced_events_);
++  visitor->Trace(predicted_events_);
++}
++
++}  // namespace blink
+diff --git a/third_party/blink/renderer/core/dom/events/event_dispatch_state.h b/third_party/blink/renderer/core/dom/events/event_dispatch_state.h
+new file mode 100644
+index 000000000..68b97dc4e
+--- /dev/null
++++ b/third_party/blink/renderer/core/dom/events/event_dispatch_state.h
+@@ -0,0 +1,67 @@
++// Copyright 2026 The Chromium Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#ifndef THIRD_PARTY_BLINK_RENDERER_CORE_DOM_EVENTS_EVENT_DISPATCH_STATE_H_
++#define THIRD_PARTY_BLINK_RENDERER_CORE_DOM_EVENTS_EVENT_DISPATCH_STATE_H_
++
++#include "third_party/blink/renderer/core/dom/css_pseudo_element.h"
++#include "third_party/blink/renderer/core/dom/events/event.h"
++#include "third_party/blink/renderer/core/dom/events/event_path.h"
++#include "third_party/blink/renderer/core/dom/events/event_target.h"
++#include "third_party/blink/renderer/core/events/pointer_event.h"
++#include "third_party/blink/renderer/core/input/touch_list.h"
++#include "third_party/blink/renderer/core/svg/svg_element.h"
++#include "third_party/blink/renderer/platform/heap/collection_support/heap_vector.h"
++#include "third_party/blink/renderer/platform/heap/garbage_collected.h"
++#include "third_party/blink/renderer/platform/heap/member.h"
++#include "third_party/blink/renderer/platform/wtf/text/atomic_string.h"
++
++namespace blink {
++
++// Project Incubator: what an event says only while it is dispatched, copied so
++// that a delayed call of a listener can see it.
++// https://arronei.github.io/JavaScript-Additions/calmer-events/spec/#dispatch-state
++class EventDispatchState final : public GarbageCollected<EventDispatchState> {
++ public:
++  explicit EventDispatchState(const Event&);
++
++  void ApplyTo(Event&) const;
++
++  const AtomicString& Type() const { return type_; }
++  // The event's real current target, also in the shadow tree of an SVG <use>.
++  EventTarget* CurrentTarget() const { return current_target_.Get(); }
++
++  // Whether the current target was in the shadow tree of an SVG <use> that has
++  // been built again since. Its listeners are then out of reach of
++  // removeEventListener() on the element that it was an instance of.
++  bool IsUseInstanceGone() const;
++
++  void Trace(Visitor*) const;
++
++ private:
++  const AtomicString type_;
++  const Member<EventTarget> target_;
++  const Member<EventTarget> current_target_;
++  // The element that `current_target_` is an instance of, in a <use>.
++  const Member<SVGElement> corresponding_element_;
++  const Member<EventTarget> related_target_;
++  const Member<CSSPseudoElement> pseudo_element_target_;
++  const Member<EventPath> event_path_;
++  // Only for touch events.
++  Member<TouchList> touches_;
++  Member<TouchList> target_touches_;
++  Member<TouchList> changed_touches_;
++  // Only for pointer events. The events in these are retargeted during
++  // dispatch, as touches are.
++  HeapVector<Member<PointerEvent>> coalesced_events_;
++  HeapVector<Member<PointerEvent>> predicted_events_;
++  const Event::PhaseType event_phase_;
++  const bool invocation_target_in_shadow_tree_;
++  const bool propagation_stopped_;
++  const bool immediate_propagation_stopped_;
++};
++
++}  // namespace blink
++
++#endif  // THIRD_PARTY_BLINK_RENDERER_CORE_DOM_EVENTS_EVENT_DISPATCH_STATE_H_
+diff --git a/third_party/blink/renderer/core/dom/events/event_listener_map.cc b/third_party/blink/renderer/core/dom/events/event_listener_map.cc
+index 00e1cc874..209bf1ca3 100644
+--- a/third_party/blink/renderer/core/dom/events/event_listener_map.cc
++++ b/third_party/blink/renderer/core/dom/events/event_listener_map.cc
+@@ -40,6 +40,7 @@
+ #include "third_party/blink/renderer/bindings/core/v8/v8_event_listener_options.h"
+ #include "third_party/blink/renderer/core/dom/events/add_event_listener_options_resolved.h"
+ #include "third_party/blink/renderer/core/dom/events/event_listener.h"
++#include "third_party/blink/renderer/core/dom/events/event_rate_limiter.h"
+ #include "third_party/blink/renderer/core/dom/events/event_target.h"
+ #include "third_party/blink/renderer/platform/wtf/vector.h"
+ 
+diff --git a/third_party/blink/renderer/core/dom/events/event_path.h b/third_party/blink/renderer/core/dom/events/event_path.h
+index 04329a948..aeeb86714 100644
+--- a/third_party/blink/renderer/core/dom/events/event_path.h
++++ b/third_party/blink/renderer/core/dom/events/event_path.h
+@@ -127,6 +127,11 @@ class CORE_EXPORT EventPath final : public GarbageCollected<EventPath> {
+ 
+   static EventTarget& EventTargetRespectingTargetRules(Node&);
+ 
++  // Project Incubator: a delayed call of a listener keeps the path that the
++  // event had. Another dispatch of the event then makes a new one.
++  void SetIsShared() { is_shared_ = true; }
++  bool IsShared() const { return is_shared_; }
++
+   void Trace(Visitor*) const;
+   void Clear() {
+     node_event_contexts_.clear();
+@@ -178,6 +183,7 @@ class CORE_EXPORT EventPath final : public GarbageCollected<EventPath> {
+   Member<Event> event_;
+   HeapVector<Member<TreeScopeEventContext>, 8> tree_scope_event_contexts_;
+   Member<WindowEventContext> window_event_context_;
++  bool is_shared_ = false;
+ };
+ 
+ }  // namespace blink
+diff --git a/third_party/blink/renderer/core/dom/events/event_rate_limit.h b/third_party/blink/renderer/core/dom/events/event_rate_limit.h
+new file mode 100644
+index 000000000..063b8630d
+--- /dev/null
++++ b/third_party/blink/renderer/core/dom/events/event_rate_limit.h
+@@ -0,0 +1,30 @@
++// Copyright 2026 The Chromium Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#ifndef THIRD_PARTY_BLINK_RENDERER_CORE_DOM_EVENTS_EVENT_RATE_LIMIT_H_
++#define THIRD_PARTY_BLINK_RENDERER_CORE_DOM_EVENTS_EVENT_RATE_LIMIT_H_
++
++#include "base/time/time.h"
++#include "third_party/blink/renderer/platform/wtf/allocator/allocator.h"
++
++namespace blink {
++
++// Project Incubator: the `debounce` or `throttle` option of
++// addEventListener().
++// https://arronei.github.io/JavaScript-Additions/calmer-events/spec/#rate-limit
++struct EventRateLimit {
++  DISALLOW_NEW();
++
++ public:
++  enum class Kind { kDebounce, kThrottle };
++  enum class Edge { kLeading, kTrailing, kBoth };
++
++  Kind kind = Kind::kDebounce;
++  Edge edge = Edge::kTrailing;
++  base::TimeDelta wait;
++};
++
++}  // namespace blink
++
++#endif  // THIRD_PARTY_BLINK_RENDERER_CORE_DOM_EVENTS_EVENT_RATE_LIMIT_H_
+diff --git a/third_party/blink/renderer/core/dom/events/event_rate_limit_options.idl b/third_party/blink/renderer/core/dom/events/event_rate_limit_options.idl
+new file mode 100644
+index 000000000..080c3da0a
+--- /dev/null
++++ b/third_party/blink/renderer/core/dom/events/event_rate_limit_options.idl
+@@ -0,0 +1,13 @@
++// Copyright 2026 The Chromium Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++// Project Incubator: calmer events.
++// https://arronei.github.io/JavaScript-Additions/calmer-events/spec/#idl
++
++enum EventRateLimitEdge { "leading", "trailing", "both" };
++
++dictionary EventRateLimitOptions {
++    required [EnforceRange] unsigned long long wait;
++    EventRateLimitEdge edge;
++};
+diff --git a/third_party/blink/renderer/core/dom/events/event_rate_limiter.cc b/third_party/blink/renderer/core/dom/events/event_rate_limiter.cc
+new file mode 100644
+index 000000000..255f3e9f0
+--- /dev/null
++++ b/third_party/blink/renderer/core/dom/events/event_rate_limiter.cc
+@@ -0,0 +1,213 @@
++// Copyright 2026 The Chromium Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#include "third_party/blink/renderer/core/dom/events/event_rate_limiter.h"
++
++#include <algorithm>
++
++#include "base/location.h"
++#include "base/task/single_thread_task_runner.h"
++#include "third_party/blink/public/mojom/frame/lifecycle.mojom-blink.h"
++#include "third_party/blink/public/platform/task_type.h"
++#include "third_party/blink/renderer/bindings/core/v8/js_event_listener.h"
++#include "third_party/blink/renderer/core/dom/events/event.h"
++#include "third_party/blink/renderer/core/dom/events/event_dispatch_state.h"
++#include "third_party/blink/renderer/core/dom/events/event_listener.h"
++#include "third_party/blink/renderer/core/dom/events/event_target.h"
++#include "third_party/blink/renderer/core/dom/events/registered_event_listener.h"
++#include "third_party/blink/renderer/core/execution_context/execution_context.h"
++#include "third_party/blink/renderer/core/probe/core_probes.h"
++#include "third_party/blink/renderer/platform/heap/persistent.h"
++#include "third_party/blink/renderer/platform/wtf/casting.h"
++#include "third_party/blink/renderer/platform/wtf/functional.h"
++
++namespace blink {
++
++namespace {
++
++// A listener whose callback is from a document that isn't fully active is
++// skipped, and its limit doesn't count the event.
++bool IsCallbackFullyActive(const RegisteredEventListener& listener) {
++  const auto* js_listener = DynamicTo<JSEventListener>(listener.Callback());
++  return !js_listener || js_listener->IsCallbackFullyActive();
++}
++
++bool IsFullyActive(const ExecutionContext* context) {
++  return context && !context->IsContextDestroyed() &&
++         !context->is_in_back_forward_cache();
++}
++
++}  // namespace
++
++EventRateLimiter::EventRateLimiter(RegisteredEventListener& listener,
++                                   const EventRateLimit& limit)
++    : ExecutionContextLifecycleStateObserver(nullptr),
++      listener_(&listener),
++      limit_(limit) {
++  UpdateStateIfNeeded();
++}
++
++EventRateLimiter::~EventRateLimiter() = default;
++
++// https://arronei.github.io/JavaScript-Additions/calmer-events/spec/#limit-an-event
++bool EventRateLimiter::LimitEvent(ExecutionContext& context, Event& event) {
++  if (!IsFullyActive(&context) || !IsCallbackFullyActive(*listener_)) {
++    return false;
++  }
++
++  // The timer belongs to another context if the target has moved to another
++  // document since it started. That document may be gone, and its timers with
++  // it, so the listener starts fresh.
++  const bool first = !timer_running_ || GetExecutionContext() != &context;
++  if (first) {
++    waiting_event_ = nullptr;
++    waiting_state_ = nullptr;
++  }
++  const bool run_now = first && limit_.edge != EventRateLimit::Edge::kTrailing;
++  if (!run_now && limit_.edge != EventRateLimit::Edge::kLeading) {
++    waiting_event_ = &event;
++    waiting_state_ = MakeGarbageCollected<EventDispatchState>(event);
++  }
++  if (first || limit_.kind == EventRateLimit::Kind::kDebounce) {
++    StartTimer(context);
++  }
++  if (waiting_event_ && !timer_task_keeps_alive_) {
++    PostTimerTask();
++  }
++  return run_now;
++}
++
++void EventRateLimiter::Cancel() {
++  timer_running_ = false;
++  timer_task_.Cancel();
++  timer_task_keeps_alive_ = false;
++  waiting_event_ = nullptr;
++  waiting_state_ = nullptr;
++}
++
++void EventRateLimiter::ContextDestroyed() {
++  // A waiting call is lost when its document goes away.
++  Cancel();
++}
++
++void EventRateLimiter::ContextLifecycleStateChanged(
++    mojom::blink::FrameLifecycleState state) {
++  // The scheduler doesn't run the timer's task while the context is frozen.
++  // The time that passes meanwhile isn't part of the wait.
++  const bool is_frozen = state == mojom::blink::FrameLifecycleState::kFrozen;
++  if (is_frozen == frozen_since_.has_value()) {
++    return;
++  }
++  const base::TimeTicks now = base::TimeTicks::Now();
++  if (is_frozen) {
++    frozen_since_ = now;
++    return;
++  }
++  timer_deadline_ += now - *frozen_since_;
++  frozen_since_.reset();
++}
++
++// https://arronei.github.io/JavaScript-Additions/calmer-events/spec/#start-the-timer
++void EventRateLimiter::StartTimer(ExecutionContext& context) {
++  if (GetExecutionContext() != &context) {
++    timer_task_.Cancel();
++    timer_task_keeps_alive_ = false;
++    // This calls ContextLifecycleStateChanged().
++    SetExecutionContext(&context);
++  }
++  const base::TimeTicks now = base::TimeTicks::Now();
++  if (frozen_since_) {
++    frozen_since_ = now;
++  }
++  timer_deadline_ = now + limit_.wait;
++  timer_running_ = true;
++  if (!timer_task_.IsActive()) {
++    PostTimerTask();
++  }
++}
++
++void EventRateLimiter::PostTimerTask() {
++  // As for AbortSignal.timeout(): all positive waits can be throttled.
++  const TaskType task_type =
++      limit_.wait.is_zero() ? TaskType::kJavascriptTimerImmediate
++                            : TaskType::kJavascriptTimerDelayedHighNesting;
++  const base::TimeDelta delay =
++      std::max(timer_deadline_ - base::TimeTicks::Now(), base::TimeDelta());
++  // While a call is waiting, the listener and its target have to stay alive
++  // even if no script can reach them.
++  timer_task_keeps_alive_ = !!waiting_event_;
++  timer_task_ = PostDelayedCancellableTask(
++      *GetExecutionContext()->GetTaskRunner(task_type), FROM_HERE,
++      timer_task_keeps_alive_
++          ? BindOnce(&EventRateLimiter::TimerFired, WrapPersistent(this))
++          : BindOnce(&EventRateLimiter::TimerFired, WrapWeakPersistent(this)),
++      delay);
++}
++
++// https://arronei.github.io/JavaScript-Additions/calmer-events/spec/#end-the-wait
++void EventRateLimiter::TimerFired() {
++  timer_task_keeps_alive_ = false;
++  if (base::TimeTicks::Now() < timer_deadline_) {
++    // More events came, or the page was frozen.
++    PostTimerTask();
++    return;
++  }
++
++  timer_running_ = false;
++  if (!waiting_event_) {
++    return;
++  }
++  Event* event = waiting_event_.Release();
++  EventDispatchState* state = waiting_state_.Release();
++  ExecutionContext* context = state->CurrentTarget()->GetExecutionContext();
++  if (!IsFullyActive(context) || state->IsUseInstanceGone()) {
++    return;
++  }
++  if (limit_.kind == EventRateLimit::Kind::kThrottle) {
++    StartTimer(*context);
++  }
++  RunDelayedCall(*event, *state);
++}
++
++// https://arronei.github.io/JavaScript-Additions/calmer-events/spec/#run-a-delayed-call
++void EventRateLimiter::RunDelayedCall(Event& event,
++                                      const EventDispatchState& state) {
++  if (!IsCallbackFullyActive(*listener_)) {
++    return;
++  }
++
++  EventTarget* current_target = state.CurrentTarget();
++  EventListener* callback = listener_->Callback();
++  if (listener_->Once()) {
++    // This calls Cancel().
++    current_target->removeEventListener(state.Type(), callback,
++                                        listener_->Capture());
++  }
++
++  const auto* old_state = MakeGarbageCollected<EventDispatchState>(event);
++  state.ApplyTo(event);
++  event.SetStopPropagation(false);
++  event.SetStopImmediatePropagation(false);
++  event.SetHandlingPassive(Event::PassiveMode::kPassiveInDelayedCall);
++
++  {
++    ExecutionContext* context = current_target->GetExecutionContext();
++    probe::UserCallback probe(context, nullptr, event.type(), false,
++                              current_target);
++    // This sets window.event, records timing info, and reports exceptions.
++    callback->Invoke(context, &event);
++  }
++
++  event.SetHandlingPassive(Event::PassiveMode::kNotPassive);
++  old_state->ApplyTo(event);
++}
++
++void EventRateLimiter::Trace(Visitor* visitor) const {
++  visitor->Trace(listener_);
++  visitor->Trace(waiting_event_);
++  visitor->Trace(waiting_state_);
++  ExecutionContextLifecycleStateObserver::Trace(visitor);
++}
++
++}  // namespace blink
+diff --git a/third_party/blink/renderer/core/dom/events/event_rate_limiter.h b/third_party/blink/renderer/core/dom/events/event_rate_limiter.h
+new file mode 100644
+index 000000000..77d0cad64
+--- /dev/null
++++ b/third_party/blink/renderer/core/dom/events/event_rate_limiter.h
+@@ -0,0 +1,82 @@
++// Copyright 2026 The Chromium Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#ifndef THIRD_PARTY_BLINK_RENDERER_CORE_DOM_EVENTS_EVENT_RATE_LIMITER_H_
++#define THIRD_PARTY_BLINK_RENDERER_CORE_DOM_EVENTS_EVENT_RATE_LIMITER_H_
++
++#include <optional>
++
++#include "base/time/time.h"
++#include "third_party/blink/public/mojom/frame/lifecycle.mojom-blink-forward.h"
++#include "third_party/blink/renderer/core/core_export.h"
++#include "third_party/blink/renderer/core/dom/events/event_rate_limit.h"
++#include "third_party/blink/renderer/core/execution_context/execution_context_lifecycle_state_observer.h"
++#include "third_party/blink/renderer/platform/heap/garbage_collected.h"
++#include "third_party/blink/renderer/platform/heap/member.h"
++#include "third_party/blink/renderer/platform/scheduler/public/post_cancellable_task.h"
++
++namespace blink {
++
++class Event;
++class EventDispatchState;
++class ExecutionContext;
++class RegisteredEventListener;
++
++// Project Incubator: decides when a listener that was added with `debounce` or
++// `throttle` runs, and makes its delayed calls. Only such listeners have one.
++// https://arronei.github.io/JavaScript-Additions/calmer-events/spec/#running
++class CORE_EXPORT EventRateLimiter final
++    : public GarbageCollected<EventRateLimiter>,
++      public ExecutionContextLifecycleStateObserver {
++ public:
++  EventRateLimiter(RegisteredEventListener&, const EventRateLimit&);
++  ~EventRateLimiter() override;
++
++  const EventRateLimit& Limit() const { return limit_; }
++
++  // Called when `event` reaches the listener. `context` is the execution
++  // context of the event's current target. Returns true if the listener is to
++  // run now.
++  bool LimitEvent(ExecutionContext& context, Event& event);
++
++  // Stops the timer and drops the waiting call. Called when the listener is
++  // removed.
++  void Cancel();
++
++  // ExecutionContextLifecycleStateObserver:
++  void ContextDestroyed() override;
++  void ContextLifecycleStateChanged(
++      mojom::blink::FrameLifecycleState) override;
++
++  void Trace(Visitor*) const override;
++
++ private:
++  void StartTimer(ExecutionContext&);
++  void PostTimerTask();
++  void TimerFired();
++  void RunDelayedCall(Event&, const EventDispatchState&);
++
++  const Member<RegisteredEventListener> listener_;
++  // The waiting call: both are null, or neither.
++  Member<Event> waiting_event_;
++  Member<EventDispatchState> waiting_state_;
++
++  const EventRateLimit limit_;
++
++  // The timer. It belongs to GetExecutionContext(). An event that restarts a
++  // running timer only moves `timer_deadline_`; the task that is already posted
++  // posts itself again for the time that is left.
++  bool timer_running_ = false;
++  // Whether the posted task keeps this object, and through the waiting call the
++  // event's targets, alive.
++  bool timer_task_keeps_alive_ = false;
++  base::TimeTicks timer_deadline_;
++  // Set while the context is frozen, for example in the back/forward cache.
++  std::optional<base::TimeTicks> frozen_since_;
++  TaskHandle timer_task_;
++};
++
++}  // namespace blink
++
++#endif  // THIRD_PARTY_BLINK_RENDERER_CORE_DOM_EVENTS_EVENT_RATE_LIMITER_H_
+diff --git a/third_party/blink/renderer/core/dom/events/event_rate_limiter_test.cc b/third_party/blink/renderer/core/dom/events/event_rate_limiter_test.cc
+new file mode 100644
+index 000000000..720b0c67c
+--- /dev/null
++++ b/third_party/blink/renderer/core/dom/events/event_rate_limiter_test.cc
+@@ -0,0 +1,148 @@
++// Copyright 2026 The Chromium Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#include "third_party/blink/renderer/core/dom/events/event_rate_limiter.h"
++
++#include "base/test/task_environment.h"
++#include "base/time/time.h"
++#include "third_party/blink/renderer/core/dom/document.h"
++#include "third_party/blink/renderer/core/dom/element.h"
++#include "third_party/blink/renderer/core/dom/events/add_event_listener_options_resolved.h"
++#include "third_party/blink/renderer/core/dom/events/event.h"
++#include "third_party/blink/renderer/core/dom/events/event_rate_limit.h"
++#include "third_party/blink/renderer/core/dom/events/native_event_listener.h"
++#include "third_party/blink/renderer/core/exported/web_view_impl.h"
++#include "third_party/blink/renderer/core/html_names.h"
++#include "third_party/blink/renderer/core/page/page.h"
++#include "third_party/blink/renderer/core/testing/sim/sim_request.h"
++#include "third_party/blink/renderer/core/testing/sim/sim_test.h"
++#include "third_party/blink/renderer/platform/heap/persistent.h"
++#include "third_party/blink/renderer/platform/heap/thread_state.h"
++#include "third_party/blink/renderer/platform/scheduler/public/page_scheduler.h"
++
++namespace blink {
++
++namespace {
++
++constexpr base::TimeDelta kWait = base::Seconds(10);
++
++class CountingListener final : public NativeEventListener {
++ public:
++  void Invoke(ExecutionContext*, Event*) override { ++count_; }
++  int count() const { return count_; }
++
++ private:
++  int count_ = 0;
++};
++
++class EventRateLimiterTest : public SimTest {
++ protected:
++  EventRateLimiterTest()
++      : SimTest(base::test::TaskEnvironment::TimeSource::MOCK_TIME) {}
++
++  void SetUp() override {
++    SimTest::SetUp();
++    SimRequest request("https://example.com/", "text/html");
++    LoadURL("https://example.com/");
++    request.Complete("<!doctype html><body></body>");
++  }
++
++  void AddListener(Element& target,
++                   CountingListener* listener,
++                   EventRateLimit::Kind kind,
++                   EventRateLimit::Edge edge) {
++    EventRateLimit limit;
++    limit.kind = kind;
++    limit.edge = edge;
++    limit.wait = kWait;
++    AddEventListenerOptionsResolved options;
++    options.SetPassive(true);
++    options.SetRateLimit(limit);
++    target.addEventListener(AtomicString("test"), listener, options);
++  }
++
++  void Dispatch(Element& target) {
++    target.DispatchEvent(*Event::Create(AtomicString("test")));
++  }
++};
++
++TEST_F(EventRateLimiterTest, DebounceWaitsAfterLastEvent) {
++  Persistent<CountingListener> listener =
++      MakeGarbageCollected<CountingListener>();
++  Element& body = *GetDocument().body();
++  AddListener(body, listener, EventRateLimit::Kind::kDebounce,
++              EventRateLimit::Edge::kTrailing);
++
++  Dispatch(body);
++  task_environment().FastForwardBy(kWait / 2);
++  Dispatch(body);
++  task_environment().FastForwardBy(kWait * 0.75);
++  EXPECT_EQ(0, listener->count());
++  task_environment().FastForwardBy(kWait / 2);
++  EXPECT_EQ(1, listener->count());
++}
++
++// Also what happens in the back/forward cache.
++TEST_F(EventRateLimiterTest, WaitStopsWhilePageIsFrozen) {
++  Persistent<CountingListener> listener =
++      MakeGarbageCollected<CountingListener>();
++  Element& body = *GetDocument().body();
++  AddListener(body, listener, EventRateLimit::Kind::kDebounce,
++              EventRateLimit::Edge::kTrailing);
++
++  Dispatch(body);
++  task_environment().FastForwardBy(kWait / 2);
++  // Only a hidden page can be frozen.
++  PageScheduler* scheduler = GetDocument().GetPage()->GetPageScheduler();
++  scheduler->SetPageVisible(false);
++  WebView().SetPageFrozen(true);
++  task_environment().FastForwardBy(kWait * 10);
++  EXPECT_EQ(0, listener->count());
++
++  WebView().SetPageFrozen(false);
++  scheduler->SetPageVisible(true);
++  task_environment().FastForwardBy(kWait / 4);
++  EXPECT_EQ(0, listener->count());
++  task_environment().FastForwardBy(kWait / 2);
++  EXPECT_EQ(1, listener->count());
++}
++
++TEST_F(EventRateLimiterTest, WaitingCallKeepsTargetAlive) {
++  Persistent<CountingListener> listener =
++      MakeGarbageCollected<CountingListener>();
++  WeakPersistent<Element> target =
++      GetDocument().CreateRawElement(html_names::kDivTag);
++  AddListener(*target, listener, EventRateLimit::Kind::kThrottle,
++              EventRateLimit::Edge::kTrailing);
++
++  Dispatch(*target);
++  ThreadState::Current()->CollectAllGarbageForTesting();
++  ASSERT_TRUE(target);
++  task_environment().FastForwardBy(kWait * 1.5);
++  EXPECT_EQ(1, listener->count());
++
++  // The delayed call started another period, but nothing waits for its end.
++  ThreadState::Current()->CollectAllGarbageForTesting();
++  EXPECT_FALSE(target);
++}
++
++TEST_F(EventRateLimiterTest, RemovedListenerDoesNotKeepTargetAlive) {
++  Persistent<CountingListener> listener =
++      MakeGarbageCollected<CountingListener>();
++  WeakPersistent<Element> target =
++      GetDocument().CreateRawElement(html_names::kDivTag);
++  AddListener(*target, listener, EventRateLimit::Kind::kDebounce,
++              EventRateLimit::Edge::kTrailing);
++
++  Dispatch(*target);
++  target->RemoveAllEventListeners();
++  ThreadState::Current()->CollectAllGarbageForTesting();
++  EXPECT_FALSE(target);
++  task_environment().FastForwardBy(kWait * 1.5);
++  EXPECT_EQ(0, listener->count());
++}
++
++}  // namespace
++
++}  // namespace blink
+diff --git a/third_party/blink/renderer/core/dom/events/event_target.cc b/third_party/blink/renderer/core/dom/events/event_target.cc
+index d10522886..7d8eae82d 100644
+--- a/third_party/blink/renderer/core/dom/events/event_target.cc
++++ b/third_party/blink/renderer/core/dom/events/event_target.cc
+@@ -43,15 +43,19 @@
+ #include "third_party/blink/renderer/bindings/core/v8/js_event_listener.h"
+ #include "third_party/blink/renderer/bindings/core/v8/to_v8_traits.h"
+ #include "third_party/blink/renderer/bindings/core/v8/v8_add_event_listener_options.h"
++#include "third_party/blink/renderer/bindings/core/v8/v8_event_rate_limit_options.h"
+ #include "third_party/blink/renderer/bindings/core/v8/v8_microtasks_scope.h"
+ #include "third_party/blink/renderer/bindings/core/v8/v8_observable_event_listener_options.h"
+ #include "third_party/blink/renderer/bindings/core/v8/v8_union_addeventlisteneroptions_boolean.h"
+ #include "third_party/blink/renderer/bindings/core/v8/v8_union_boolean_eventlisteneroptions.h"
++#include "third_party/blink/renderer/bindings/core/v8/v8_union_eventratelimitoptions_unsignedlonglongenforcerange.h"
+ #include "third_party/blink/renderer/core/dom/abort_signal.h"
+ #include "third_party/blink/renderer/core/dom/abort_signal_registry.h"
+ #include "third_party/blink/renderer/core/dom/events/add_event_listener_options_resolved.h"
+ #include "third_party/blink/renderer/core/dom/events/event.h"
+ #include "third_party/blink/renderer/core/dom/events/event_dispatch_forbidden_scope.h"
++#include "third_party/blink/renderer/core/dom/events/event_rate_limit.h"
++#include "third_party/blink/renderer/core/dom/events/event_rate_limiter.h"
+ #include "third_party/blink/renderer/core/dom/events/event_target_impl.h"
+ #include "third_party/blink/renderer/core/dom/events/native_event_listener.h"
+ #include "third_party/blink/renderer/core/dom/observable.h"
+@@ -440,6 +444,65 @@ void ObservableSubscribeDelegate::Trace(Visitor* visitor) const {
+   Observable::SubscribeDelegate::Trace(visitor);
+ }
+ 
++EventRateLimit::Edge ToRateLimitEdge(const V8EventRateLimitEdge& edge) {
++  switch (edge.AsEnum()) {
++    case V8EventRateLimitEdge::Enum::kLeading:
++      return EventRateLimit::Edge::kLeading;
++    case V8EventRateLimitEdge::Enum::kTrailing:
++      return EventRateLimit::Edge::kTrailing;
++    case V8EventRateLimitEdge::Enum::kBoth:
++      return EventRateLimit::Edge::kBoth;
++  }
++  NOTREACHED();
++}
++
++// Project Incubator: the limit of options that have `debounce` or `throttle`.
++// Returns nullopt if it throws.
++// https://arronei.github.io/JavaScript-Additions/calmer-events/spec/#get-the-rate-limit
++std::optional<EventRateLimit> GetRateLimit(
++    const AddEventListenerOptions& options,
++    const ExecutionContext* context,
++    ExceptionState& exception_state) {
++  if (options.hasDebounce() && options.hasThrottle()) {
++    exception_state.ThrowTypeError(
++        "A listener can't have both 'debounce' and 'throttle'.");
++    return std::nullopt;
++  }
++  if (options.hasPassive() && !options.passive()) {
++    exception_state.ThrowTypeError(
++        "A listener with 'debounce' or 'throttle' can't have 'passive: "
++        "false'.");
++    return std::nullopt;
++  }
++  if (context && !context->IsWindow() && !context->IsWorkerGlobalScope()) {
++    exception_state.ThrowDOMException(
++        DOMExceptionCode::kNotSupportedError,
++        "'debounce' and 'throttle' are supported only in windows and "
++        "workers.");
++    return std::nullopt;
++  }
++
++  EventRateLimit limit;
++  if (!options.hasDebounce()) {
++    limit.kind = EventRateLimit::Kind::kThrottle;
++    limit.edge = EventRateLimit::Edge::kBoth;
++  }
++  const V8UnionEventRateLimitOptionsOrUnsignedLongLongEnforceRange* value =
++      options.hasDebounce() ? options.debounce() : options.throttle();
++  if (value->IsEventRateLimitOptions()) {
++    const EventRateLimitOptions* limit_options =
++        value->GetAsEventRateLimitOptions();
++    limit.wait = base::Milliseconds(limit_options->wait());
++    if (limit_options->hasEdge()) {
++      limit.edge = ToRateLimitEdge(limit_options->edge());
++    }
++  } else {
++    limit.wait =
++        base::Milliseconds(value->GetAsUnsignedLongLongEnforceRange());
++  }
++  return limit;
++}
++
+ }  // namespace
+ 
+ EventTargetData::EventTargetData() = default;
+@@ -595,10 +658,17 @@ bool EventTarget::addEventListener(const AtomicString& event_type,
+   return addEventListener(event_type, event_listener);
+ }
+ 
++bool EventTarget::addEventListener(const AtomicString& event_type,
++                                   V8EventListener* listener,
++                                   ExceptionState&) {
++  return addEventListener(event_type, listener);
++}
++
+ bool EventTarget::addEventListener(
+     const AtomicString& event_type,
+     V8EventListener* listener,
+-    const V8UnionAddEventListenerOptionsOrBoolean* bool_or_options) {
++    const V8UnionAddEventListenerOptionsOrBoolean* bool_or_options,
++    ExceptionState& exception_state) {
+   DCHECK(bool_or_options);
+ 
+   EventListener* event_listener = JSEventListener::CreateOrNull(listener);
+@@ -620,6 +690,16 @@ bool EventTarget::addEventListener(
+         options_resolved.SetCapture(options->capture());
+       if (options->hasSignal())
+         options_resolved.SetSignal(options->signal());
++      // These options exist only if CalmerEvents is enabled.
++      if (options->hasDebounce() || options->hasThrottle()) [[unlikely]] {
++        std::optional<EventRateLimit> rate_limit =
++            GetRateLimit(*options, GetExecutionContext(), exception_state);
++        if (!rate_limit) {
++          return false;
++        }
++        options_resolved.SetRateLimit(*rate_limit);
++        options_resolved.SetPassive(true);
++      }
+       return addEventListener(event_type, event_listener, options_resolved);
+     }
+   }
+@@ -1170,6 +1250,16 @@ bool EventTarget::FireEventListeners(Event& event,
+     }
+ 
+     EventListener* listener = registered_listener->Callback();
++    // Project Incubator: a listener with `debounce` or `throttle` skips the
++    // event, or gets it later.
++    // https://arronei.github.io/JavaScript-Additions/calmer-events/spec/#when-an-event-comes
++    if (EventRateLimiter* rate_limiter = registered_listener->RateLimiter())
++        [[unlikely]] {
++      if (!rate_limiter->LimitEvent(*context, event)) {
++        continue;
++      }
++    }
++
+     // The listener will be retained by Member<EventListener> in the
+     // registeredListener, i and size are updated with the firing event iterator
+     // in case the listener is removed from the listener vector below.
+diff --git a/third_party/blink/renderer/core/dom/events/event_target.h b/third_party/blink/renderer/core/dom/events/event_target.h
+index 9c232d3e1..b9afda9b0 100644
+--- a/third_party/blink/renderer/core/dom/events/event_target.h
++++ b/third_party/blink/renderer/core/dom/events/event_target.h
+@@ -176,10 +176,14 @@ class CORE_EXPORT EventTarget : public ScriptWrappable {
+                    const ObservableEventListenerOptions*);
+ 
+   bool addEventListener(const AtomicString& event_type, V8EventListener*);
++  bool addEventListener(const AtomicString& event_type,
++                        V8EventListener*,
++                        ExceptionState&);
+   bool addEventListener(
+       const AtomicString& event_type,
+       V8EventListener* listener,
+-      const V8UnionAddEventListenerOptionsOrBoolean* bool_or_options);
++      const V8UnionAddEventListenerOptionsOrBoolean* bool_or_options,
++      ExceptionState&);
+   bool addEventListener(const AtomicString& event_type,
+                         EventListener*,
+                         bool use_capture = false);
+diff --git a/third_party/blink/renderer/core/dom/events/event_target.idl b/third_party/blink/renderer/core/dom/events/event_target.idl
+index 24e54a9c0..74cab4891 100644
+--- a/third_party/blink/renderer/core/dom/events/event_target.idl
++++ b/third_party/blink/renderer/core/dom/events/event_target.idl
+@@ -29,7 +29,7 @@ dictionary ObservableEventListenerOptions {
+     Exposed=(Window,Worker,AudioWorklet,ShadowRealm) // TODO(crbug.com/41480387): This should be Exposed=*
+ ] interface EventTarget {
+     [CallWith=ScriptState] constructor();
+-    undefined addEventListener(DOMString type, EventListener? listener, optional (AddEventListenerOptions or boolean) options);
++    [RaisesException] undefined addEventListener(DOMString type, EventListener? listener, optional (AddEventListenerOptions or boolean) options);
+     undefined removeEventListener(DOMString type, EventListener? listener, optional (EventListenerOptions or boolean) options);
+     [ImplementedAs=dispatchEventForBindings, RaisesException, RuntimeCallStatsCounter=EventTargetDispatchEvent] boolean dispatchEvent(Event event);
+     [MeasureAs=EventTargetOnObservable] Observable when(DOMString type, optional ObservableEventListenerOptions options = {});
+diff --git a/third_party/blink/renderer/core/dom/events/registered_event_listener.cc b/third_party/blink/renderer/core/dom/events/registered_event_listener.cc
+index dab2f27a4..2eed520e8 100644
+--- a/third_party/blink/renderer/core/dom/events/registered_event_listener.cc
++++ b/third_party/blink/renderer/core/dom/events/registered_event_listener.cc
+@@ -26,7 +26,9 @@
+ 
+ #include "third_party/blink/renderer/core/dom/events/add_event_listener_options_resolved.h"
+ #include "third_party/blink/renderer/core/dom/events/event.h"
++#include "third_party/blink/renderer/core/dom/events/event_dispatch_state.h"
+ #include "third_party/blink/renderer/core/dom/events/event_listener.h"
++#include "third_party/blink/renderer/core/dom/events/event_rate_limiter.h"
+ 
+ namespace blink {
+ 
+@@ -52,10 +54,16 @@ RegisteredEventListener::RegisteredEventListener(
+           options.PassiveForcedForDocumentTarget()),
+       passive_specified_(options.PassiveSpecified()),
+       removed_(false),
+-      animation_trigger_(options.IsAnimationTrigger()) {}
++      animation_trigger_(options.IsAnimationTrigger()) {
++  if (options.RateLimit()) [[unlikely]] {
++    rate_limiter_ =
++        MakeGarbageCollected<EventRateLimiter>(*this, *options.RateLimit());
++  }
++}
+ 
+ void RegisteredEventListener::Trace(Visitor* visitor) const {
+   visitor->Trace(callback_);
++  visitor->Trace(rate_limiter_);
+ }
+ 
+ AddEventListenerOptionsResolved RegisteredEventListener::Options() const {
+@@ -66,6 +74,9 @@ AddEventListenerOptionsResolved RegisteredEventListener::Options() const {
+   result.SetOnce(once_);
+   result.SetPassiveSpecified(passive_specified_);
+   result.SetAnimationTrigger(animation_trigger_);
++  if (rate_limiter_) [[unlikely]] {
++    result.SetRateLimit(rate_limiter_->Limit());
++  }
+   return result;
+ }
+ 
+@@ -73,6 +84,13 @@ void RegisteredEventListener::SetCallback(EventListener* listener) {
+   callback_ = listener;
+ }
+ 
++void RegisteredEventListener::SetRemoved() {
++  removed_ = true;
++  if (rate_limiter_) [[unlikely]] {
++    rate_limiter_->Cancel();
++  }
++}
++
+ bool RegisteredEventListener::Matches(const EventListener* listener,
+                                       const OptionsForMatching& options) const {
+   // Equality is soley based on the listener and useCapture flags.
+diff --git a/third_party/blink/renderer/core/dom/events/registered_event_listener.h b/third_party/blink/renderer/core/dom/events/registered_event_listener.h
+index ed959e04c..3f5b6aa37 100644
+--- a/third_party/blink/renderer/core/dom/events/registered_event_listener.h
++++ b/third_party/blink/renderer/core/dom/events/registered_event_listener.h
+@@ -33,6 +33,7 @@ namespace blink {
+ class AddEventListenerOptionsResolved;
+ class Event;
+ class EventListener;
++class EventRateLimiter;
+ 
+ // RegisteredEventListener represents 'event listener' defined in the DOM
+ // standard. https://dom.spec.whatwg.org/#concept-event-listener
+@@ -98,12 +99,17 @@ class RegisteredEventListener final
+ 
+   bool Removed() const { return removed_; }
+ 
+-  void SetRemoved() { removed_ = true; }
++  void SetRemoved();
+ 
+   bool IsAnimationTrigger() const { return animation_trigger_; }
+ 
++  // Project Incubator: null unless the listener was added with `debounce` or
++  // `throttle`.
++  EventRateLimiter* RateLimiter() const { return rate_limiter_.Get(); }
++
+  private:
+   Member<EventListener> callback_;
++  Member<EventRateLimiter> rate_limiter_;
+   unsigned use_capture_ : 1;
+   unsigned passive_ : 1;
+   unsigned once_ : 1;
+diff --git a/third_party/blink/renderer/core/html/forms/submit_event.cc b/third_party/blink/renderer/core/html/forms/submit_event.cc
+index 41fcc9863..19349689f 100644
+--- a/third_party/blink/renderer/core/html/forms/submit_event.cc
++++ b/third_party/blink/renderer/core/html/forms/submit_event.cc
+@@ -81,7 +81,7 @@ void SubmitEvent::respondWith(ScriptState* script_state,
+         "To call respondWith, you must first call preventDefault.");
+     return;
+   }
+-  if (!IsBeingDispatched()) {
++  if (!IsBeingDispatched() || IsInDelayedCall()) {
+     exception_state.ThrowDOMException(
+         DOMExceptionCode::kInvalidStateError,
+         "To call respondWith, the event must be currently being "
+diff --git a/third_party/blink/renderer/core/navigation_api/navigate_event.cc b/third_party/blink/renderer/core/navigation_api/navigate_event.cc
+index 73672fd85..6ef0b3c72 100644
+--- a/third_party/blink/renderer/core/navigation_api/navigate_event.cc
++++ b/third_party/blink/renderer/core/navigation_api/navigate_event.cc
+@@ -189,7 +189,7 @@ void NavigateEvent::intercept(NavigationInterceptOptions* options,
+     return;
+   }
+ 
+-  if (!IsBeingDispatched()) {
++  if (!IsBeingDispatched() || IsInDelayedCall()) {
+     exception_state.ThrowDOMException(
+         DOMExceptionCode::kInvalidStateError,
+         "intercept() may only be called while the navigate event is being "
+@@ -269,7 +269,7 @@ void NavigateEvent::deferPageSwap(NavigationDeferPageSwapOptions* options,
+     return;
+   }
+ 
+-  if (!IsBeingDispatched()) {
++  if (!IsBeingDispatched() || IsInDelayedCall()) {
+     exception_state.ThrowDOMException(
+         DOMExceptionCode::kInvalidStateError,
+         "deferPageSwap() may only be called while the navigate event is being "
+@@ -609,7 +609,7 @@ void NavigateEvent::ReactDone(ScriptState* script_state,
+ }
+ 
+ void NavigateEvent::Abort(ScriptState* script_state, ScriptValue error) {
+-  if (IsBeingDispatched()) {
++  if (IsBeingDispatched() && !IsInDelayedCall()) {
+     preventDefault();
+   }
+ 
+diff --git a/third_party/blink/renderer/platform/runtime_enabled_features.json5 b/third_party/blink/renderer/platform/runtime_enabled_features.json5
+index 90770fa9e..f97ec5df0 100644
+--- a/third_party/blink/renderer/platform/runtime_enabled_features.json5
++++ b/third_party/blink/renderer/platform/runtime_enabled_features.json5
+@@ -1203,6 +1203,13 @@
+       name: "CacheStyleAdjuster",
+       status: "stable",
+     },
++    // Project Incubator: the debounce and throttle options of addEventListener().
++    // https://arronei.github.io/JavaScript-Additions/calmer-events/
++    {
++      name: "CalmerEvents",
++      status: "experimental",
++      implied_by: ["JavaScriptAdditions"],
++    },
+     {
+       // Enables the <camera> and <microphone> HTML elements, allowing sites to
+       // embed camera and microphone permission request controls directly in the page.
+@@ -4590,6 +4597,13 @@
+       name: "IsolatedWorldCrossContextAccessCheck",
+       status: "stable",
+     },
++    // Project Incubator: the Enable JavaScript Additions switch in chrome://flags.
++    // Turns on every JavaScript Additions proposal patched into this build.
++    // https://arronei.github.io/JavaScript-Additions/
++    {
++      name: "JavaScriptAdditions",
++      status: "experimental",
++    },
+     {
+       name: "JavaScriptCompileHintsPerFunctionMagicRuntime",
+       status: "experimental",
+diff --git a/third_party/blink/web_tests/wpt_internal/calmer-events/README.md b/third_party/blink/web_tests/wpt_internal/calmer-events/README.md
+new file mode 100644
+index 000000000..da9cd9125
+--- /dev/null
++++ b/third_party/blink/web_tests/wpt_internal/calmer-events/README.md
+@@ -0,0 +1,39 @@
++# Calmer events: tests
++
++Conformance tests for the [Calmer Events spec](../spec/), for browsers that implement it. They test the spec,
++not the polyfill, and load no polyfill unless the URL has `?polyfill`. The polyfill has its own self-checking tests:
++see [the polyfill](../polyfill/).
++
++- [REQUIREMENTS.md](REQUIREMENTS.md) lists the testable requirements in the spec, the subtests that check them, and what
++  isn't tested. It also records the independent review, and the broken implementations that the tests catch.
++- [baseline-passes.json](baseline-passes.json) lists the subtests that pass in a browser without the feature on
++  purpose. There are none: `node tools/run-tests.mjs --baseline calmer-events` checks that every subtest fails there.
++
++| Demo | What it is |
++| --- | --- |
++| [Native demo (no polyfill)](../demo/) | The browser's own implementation only, with a PASS, FAIL, or NOT SUPPORTED check for each behavior. |
++| [Polyfill demo](../polyfill/demo.html) | Three listeners that get the same events, on the polyfill, in any browser. It doesn't check a native implementation. |
++
++## Automated tests
++
++These use [testharness.js](https://web-platform-tests.org/writing-tests/testharness.html), so they run from this
++repository's test runner or a web-platform-tests server, not from this site. [Tests](../../tests/) says how. Select a
++test to read it.
++
++`resources/calmer.js` has the helpers, `resources/frame.html` is a second document, and `resources/worker.js` a worker. Timers can be late, so the tests never rely on a call coming soon: they send a
++burst of events in one go, or use a wait that is much longer than the test.
++
++| Test | What it checks |
++| --- | --- |
++| [debounce.html](https://github.com/arronei/JavaScript-Additions/blob/main/calmer-events/tests/debounce.html) | One call for each burst, at each edge. Every event starts the wait again. Limits belong to the listener. |
++| [throttle.html](https://github.com/arronei/JavaScript-Additions/blob/main/calmer-events/tests/throttle.html) | One call in each period, at each edge, also in a long burst. |
++| [options.html](https://github.com/arronei/JavaScript-Additions/blob/main/calmer-events/tests/options.html) | Options that throw, conversions and their order, and adding the same callback again. |
++| [prevent-default.html](https://github.com/arronei/JavaScript-Additions/blob/main/calmer-events/tests/prevent-default.html) | `preventDefault()` does nothing, in calls that are delayed and in ones that aren't. |
++| [delayed-calls.html](https://github.com/arronei/JavaScript-Additions/blob/main/calmer-events/tests/delayed-calls.html) | The event during a delayed call and after it, shadow trees, `window.event`, and exceptions. |
++| [removing.html](https://github.com/arronei/JavaScript-Additions/blob/main/calmer-events/tests/removing.html) | `removeEventListener()`, `signal`, and `once`. |
++| [documents.html](https://github.com/arronei/JavaScript-Additions/blob/main/calmer-events/tests/documents.html) | A frame that goes away, nodes that move to another document, and a worker. |
++
++## With the polyfill
++
++`node tools/run-tests.mjs --polyfill calmer-events` runs these tests against the polyfill. 105 of the 107 subtests pass.
++[The polyfill's notes](../polyfill/#where-the-polyfill-differs-from-the-spec) say why the other two can't.
+diff --git a/third_party/blink/web_tests/wpt_internal/calmer-events/REQUIREMENTS.md b/third_party/blink/web_tests/wpt_internal/calmer-events/REQUIREMENTS.md
+new file mode 100644
+index 000000000..4a5d2a7a5
+--- /dev/null
++++ b/third_party/blink/web_tests/wpt_internal/calmer-events/REQUIREMENTS.md
+@@ -0,0 +1,179 @@
++# Calmer events: requirements and tests
++
++The testable requirements in the [Calmer Events spec](https://arronei.github.io/JavaScript-Additions/calmer-events/spec/),
++section by section, with the subtests that check them. Where a file's subtests all check a requirement, only the file is
++named.
++
++How it's checked: **automated** (testharness.js), or **none** (no test yet).
++
++| ID | Section | Requirement | Test and subtest | How | Status |
++| --- | --- | --- | --- | --- | --- |
++| CE-1 | #idl | `addEventListener()` reads `debounce` and `throttle`, in Web IDL's order | options.html "the feature can be detected with a getter, as the spec's example does", "the options are read once each, …" | automated | covered |
++| CE-2 | #idl | A wait is a number, or an object with a `wait` | debounce.html and throttle.html, the first subtests; options.html "functions work as options objects" | automated | covered |
++| CE-3 | #idl | A wait that is negative, isn't finite, or is out of range throws, and so do null and an object with no `wait` | options.html "… throws a TypeError, and adds nothing" | automated | covered |
++| CE-4 | #idl | Waits are converted to an integer, and long ones work | options.html "… works as a wait", "a wait that truncates to 0 is 0" | automated | covered |
++| CE-5 | #idl | `edge` is one of three values | options.html "an edge that doesn't exist throws…", "an edge with capital letters throws…", "edge: null throws…", "edge is converted to a string" | automated | covered |
++| CE-6 | #reading-options | Both options together throw | options.html "both debounce and throttle throws…", "both, when both are zero throws…" | automated | covered |
++| CE-7 | #reading-options | `passive: false` with a limit throws, and `passive: true` doesn't | options.html "passive: false with debounce throws…", "passive: false with throttle throws…", "passive: true is allowed" | automated | covered |
++| CE-8 | #reading-options | The default edge is `"trailing"` for `debounce`, and `"both"` for `throttle` | debounce.html and throttle.html, the first subtests | automated | covered |
++| CE-9 | #reading-options | An option that is undefined is a missing one, and with neither there is no limit | options.html "an option that is undefined is a missing one" | automated | covered |
++| CE-10 | #reading-options | The options are checked even if no listener is added | options.html "the options are checked even if nothing would be added" | automated | covered |
++| CE-11 | #reading-options | A listener with a limit is passive, in every call | prevent-default.html | automated | covered |
++| CE-12 | #reading-options | Adding the same callback again does nothing, whatever the limits | options.html "adding the same callback again does nothing, whatever the limit", "adding a callback that has no limit again with one does nothing" | automated | covered |
++| CE-13 | #when-an-event-comes | With `debounce`, every event starts the wait again | debounce.html "debounce: each event starts the wait again", "debounce, edge: "leading": ignored events start the wait again too" | automated | covered |
++| CE-14 | #when-an-event-comes | The listener runs at once, at the end, or both, as the edge says | debounce.html and throttle.html | automated | covered |
++| CE-15 | #when-an-event-comes | A delayed call gets the latest event | debounce.html and throttle.html | automated | covered |
++| CE-16 | #when-an-event-comes | An event that is stopped before the listener doesn't count | debounce.html "an event that is stopped before it reaches the listener does not count" | automated | covered |
++| CE-17 | #when-an-event-comes | Each listener has a limit of its own, shared by the events of its target's descendants | debounce.html "each listener has a limit of its own", "events from different descendants share the limit of a listener on their parent"; options.html "capture works with a limit, and makes a separate listener" | automated | covered |
++| CE-18 | #when-an-event-comes | The timer starts before the listener runs | debounce.html "an event dispatched by the listener itself is part of the burst"; throttle.html "throttle: the new period starts before the delayed call runs" | automated | covered |
++| CE-19 | #when-the-time-is-up | A call never comes before the wait is over, and comes in a later task | debounce.html, throttle.html; debounce.html "debounce: 0 runs the listener once in a later task" | automated | covered |
++| CE-20 | #when-the-time-is-up | With `throttle`, a delayed call starts a new period | throttle.html "throttle: a delayed call starts a new period", "…: calls keep coming during a long burst, and are never closer than the wait" | automated | covered |
++| CE-21 | #when-the-time-is-up | A target with a waiting call is kept alive | none: needs garbage collection at a known moment | none | gap |
++| CE-22 | #when-the-time-is-up | Limits work in workers | documents.html "limits work in a worker" | automated | covered |
++| CE-23 | #delayed-calls | In a delayed call, the event's `type`, `target`, `currentTarget`, `eventPhase`, `relatedTarget`, and `composedPath()` are as they were | delayed-calls.html, the subtests about them | automated | partly: touch lists, and the older names of animation events, aren't tested |
++| CE-24 | #delayed-calls | Outside a closed shadow tree, a delayed call doesn't reveal what is inside | delayed-calls.html "outside a closed shadow tree, a delayed call does not reveal what is inside" | automated | covered |
++| CE-25 | #delayed-calls | After the call, the event is as it was before | delayed-calls.html "after a delayed call, the event is as it was before", "stopping propagation in a delayed call does not affect a later dispatch" | automated | covered |
++| CE-26 | #delayed-calls | The event can't be dispatched or initialized during the call | delayed-calls.html "an event cannot be dispatched or initialized again during its delayed call" | automated | covered |
++| CE-27 | #delayed-calls | `window.event` is the event, except in a shadow tree | delayed-calls.html "window.event is the event during a delayed call, except in a shadow tree", "window.event goes by where the listener was when the event reached it", "an event dispatched during a delayed call is window.event for its own listeners" | automated | covered |
++| CE-28 | #delayed-calls | An exception is reported | delayed-calls.html "an exception in a listener is reported, at once or delayed" | automated | covered |
++| CE-29 | #delayed-calls | `handleEvent` is looked up when the listener runs | delayed-calls.html "handleEvent is looked up when the listener runs" | automated | covered |
++| CE-30 | #removing | Removing the listener, or aborting its signal, drops the waiting call | removing.html, the first four subtests, "aborting the signal removes the listener even if another listener stops the abort event", "an abort event from script removes nothing" | automated | covered |
++| CE-31 | #removing | A callback that is added again is a new listener | removing.html "a callback that is removed and added again starts fresh", "the wait of a removed listener does not affect the one added after it" | automated | covered |
++| CE-32 | #removing | With `once`, the listener is removed just before it first runs | removing.html, the three subtests that start with "once" | automated | covered |
++| CE-33 | #removing | Removing an element from the document leaves the waiting call | removing.html "a waiting call still comes after its elements leave the document" | automated | covered |
++| CE-34 | #leaving | A waiting call is lost with its document | documents.html "a waiting call is lost when its document goes away" | automated | covered |
++| CE-35 | #leaving | The wait stops while the page is kept for the Back button, and goes on after | none yet | none | gap |
++| CE-36 | #delayed-calls | Timing info is recorded for a delayed call | none: the Long Animation Frames API decides what is shown | none | gap |
++
++| CE-37 | #when-an-event-comes | A listener starts fresh once its node has moved to another document, with no old call waiting | documents.html "a listener starts fresh when its node moves to another document, so a timer of a document that is gone does not hold it", "when a listener starts fresh in another document, an older waiting call is dropped" | automated | covered |
++| CE-38 | #delayed-calls | A later listener that stops the event doesn't affect the delayed call | delayed-calls.html "a later listener that stops the event does not stop the delayed call, or show in cancelBubble" | automated | covered |
++| CE-39 | #reading-options | In a worklet, a limit throws a `NotSupportedError` | none yet | none | gap |
++| CE-40 | #delayed-calls | The dispatch flag stays unset, so `intercept()` on a `NavigateEvent` throws in a delayed call | none yet | none | gap |
++
++Summary: 40 requirements. 34 are covered by automated tests, 1 partly, and 5 are gaps.
++
++## Independent review
++
++On 2026-12-25, a reviewer who hadn't written any of this checked the spec, the polyfill, both demos, the tests, and the
++READMEs. The review made 28 findings, and all of them were acted on:
++
++- **Spec:** a throttled listener could stop for good when its node moved out of a frame that was then removed. The limit now
++  starts fresh in the new document. Delayed calls set the dispatch flag, which other standards read as "the event can still be
++  acted on", so they now have a flag of their own. Worklets have no timers, and a limit there now throws. The spec now says
++  that a late timer makes a burst longer. Several notes were wrong or too broad.
++- **Polyfill:** a script could stop or fake the removal of a listener by its signal, signals from another frame
++  threw, and `window.event` was wrong in two cases. Those are fixed. What script can't do is in
++  [its notes](../polyfill/#where-the-polyfill-differs-from-the-spec).
++- **Tests:** "a waiting call is lost when its document goes away" couldn't fail, and is fixed. Twelve subtests were added, and
++  the worker test now works with the polyfill.
++- **Demos:** the polyfill demo's code would not have done what the demo does. The demo now also lets touch users
++  scroll, and moves less when the user asks for less motion.
++
++Not checked: any browser other than Chromium, the Back button's page cache, garbage collection, background tabs, real touch
++input, and screen readers. The fixes themselves weren't reviewed independently.
++
++### Broken implementations
++
++The reviewer broke copies of the polyfill in 91 ways that a browser engineer might plausibly get wrong. The tests caught 84 as
++they stood. After the fixes, those 91 and six more were run against the corrected polyfill, with the changes adapted to it. The
++tests catch 96 of the 97.
++
++| # | Broken implementation | Caught by |
++| --- | --- | --- |
++| 1 | Debounce does not restart the wait for later events | "debounce: each event starts the wait again", and 1 more |
++| 2 | Debounce restarts the wait only when edge is not leading | "debounce, edge: "leading": ignored events start the wait again too" |
++| 3 | Throttle restarts the wait at every event (acts as debounce) | "throttle, edge: "leading": calls keep coming during a long burst, and are never closer than the wait" |
++| 4 | Delayed call gets the first waiting event, not the latest | "debounce, a number: the listener runs once after the burst, with the latest event", and 14 more |
++| 5 | Debounce defaults to "both" | "debounce, a number: the listener runs once after the burst, with the latest event", and 49 more |
++| 6 | Throttle defaults to "leading" | "an exception in a listener is reported, at once or delayed", and 3 more |
++| 7 | Throttle defaults to "trailing" | "an exception in a listener is reported, at once or delayed", and 16 more |
++| 8 | "both" also delays the leading event, so a lone event runs twice | "debounce, edge: "both": the listener runs at the start, and at the end if more events came", and 4 more |
++| 9 | A throttled delayed call starts no new period | "throttle, edge: "both": calls keep coming during a long burst, and are never closer than the wait", and 2 more |
++| 10 | A debounced delayed call starts a new wait too | nothing at first; now "debounce, edge: "both": an event right after the delayed call starts a new burst at once" |
++| 11 | The new throttle period starts after the delayed call runs | "throttle: the new period starts before the delayed call runs" |
++| 12 | A throttle timer that ends with nothing waiting starts again | "an exception in a listener is reported, at once or delayed", and 5 more |
++| 13 | The timer starts after the leading call runs | "an event dispatched by the listener itself is part of the burst" |
++| 14 | Removing the listener leaves the waiting call | "removeEventListener() drops a waiting call, with {"debounce":100}", and 3 more |
++| 15 | Aborting the signal removes the listener but leaves the waiting call | "aborting the signal drops a waiting call, with {"debounce":100}", and 2 more |
++| 16 | The signal is ignored | "aborting the signal drops a waiting call, with {"debounce":100}", and 3 more |
++| 17 | A signal that is already aborted still adds the listener | "aborting the signal drops a waiting call, with {"debounce":100}", and 3 more |
++| 18 | `once` removes the listener at the first event, dropping the delayed call | "after a delayed call, the event is as it was before", and 1 more |
++| 19 | `once` removes the listener at the first event, but keeps that delayed call | "once with debounce: the listener runs once, with the last event of the first burst" |
++| 20 | `once` is ignored in a delayed call | "once with debounce: the listener runs once, with the last event of the first burst", and 1 more |
++| 21 | `once` is ignored in a leading call | "once with throttle: the listener runs at once, and nothing waits" |
++| 22 | `once` in a delayed call removes the listener after it runs | "once: the listener is removed before it runs" |
++| 23 | `once` with "both" removes the listener at the leading call but keeps later events waiting | "once with throttle: the listener runs at once, and nothing waits" |
++| 24 | Both options together: debounce wins | "both debounce and throttle throws a TypeError, and adds nothing", and 2 more |
++| 25 | Passive: false is accepted and preventDefault() works in a leading call | "passive: false with debounce throws a TypeError, and adds nothing", and 1 more |
++| 26 | Passive: false is accepted, and ignored | "passive: false with debounce throws a TypeError, and adds nothing", and 1 more |
++| 27 | A listener with a limit is not passive by default | "preventDefault() does nothing in a call at the leading edge, with {"debounce":{"wait":3600000,"edge":"leading"}}", and 1 more |
++| 28 | preventDefault() works in a delayed call | "preventDefault() does nothing in a delayed call, and defaultPrevented stays false" |
++| 29 | returnValue = false works in a delayed call | "preventDefault() does nothing in a delayed call, and defaultPrevented stays false" |
++| 30 | defaultPrevented is a snapshot from when the event reached the listener | "a delayed call sees that a later listener prevented the default action" |
++| 31 | Adding the same callback again replaces the limit | "adding the same callback again does nothing, whatever the limit" |
++| 32 | The limit is part of what identifies a listener, so the callback is added twice | "adding the same callback again does nothing, whatever the limit" |
++| 33 | Options are not checked when the callback is null | "the options are checked even if nothing would be added" |
++| 34 | Options are not checked when the signal is aborted | "the options are checked even if nothing would be added", and 1 more |
++| 35 | No [EnforceRange]: a negative wait is 0 | "a negative wait throws a TypeError, and adds nothing", and 2 more |
++| 36 | No [EnforceRange]: NaN and Infinity are 0 | "NaN throws a TypeError, and adds nothing", and 3 more |
++| 37 | Wait is a double: fractions are kept, and -0.9 throws | "a wait that truncates to 0 is 0" |
++| 38 | Wait is unsigned long: over 2^32 - 1 throws | "the longest wait works as a wait" |
++| 39 | A long wait overflows a 32-bit timer and ends at once | "the longest wait works as a wait", and 1 more |
++| 40 | Null is a missing option | "null throws a TypeError, and adds nothing", and 1 more |
++| 41 | A wait of 0 means no limit | "debounce: 0 runs the listener once in a later task", and 2 more |
++| 42 | An object without a wait gets a default of 0 | "null throws a TypeError, and adds nothing", and 3 more |
++| 43 | An unknown edge is ignored | "an edge that doesn't exist throws a TypeError, and adds nothing", and 2 more |
++| 44 | Edge is matched without regard to case | "an edge with capital letters throws a TypeError, and adds nothing" |
++| 45 | Wait is read before edge | "the options are read once each, capture first and the rest in alphabetical order" |
++| 46 | Throttle is read right after debounce, not last | "the options are read once each, capture first and the rest in alphabetical order" |
++| 47 | Target and srcElement are not restored in a delayed call | "inside a shadow tree, target is the same as without a limit, for an event that is not composed", and 2 more |
++| 48 | srcElement is not restored | "inside a shadow tree, target is the same as without a limit, for an event that is not composed", and 1 more |
++| 49 | currentTarget is not restored | "target, currentTarget, eventPhase, composedPath(), and this are the same as without a limit", and 9 more |
++| 50 | eventPhase is always AT_TARGET in a delayed call | "target, currentTarget, eventPhase, composedPath(), and this are the same as without a limit", and 4 more |
++| 51 | relatedTarget is not restored | "relatedTarget is the element in the shadow tree" |
++| 52 | Touch lists are not restored | nothing: no page can tell in Chromium with an event made by script, and real touches were not tried |
++| 53 | composedPath() is empty in a delayed call | "target, currentTarget, eventPhase, composedPath(), and this are the same as without a limit", and 6 more |
++| 54 | composedPath() is worked out as seen from the target, showing closed trees | "outside a closed shadow tree, a delayed call does not reveal what is inside", and 1 more |
++| 55 | The event is copied: state is kept once per event, so a second dispatch overwrites the first | "an event that is dispatched twice has the right target in each delayed call", and 1 more |
++| 56 | The event is not put back after a delayed call | "after a delayed call, the event is as it was before", and 2 more |
++| 57 | The event is not put back when the listener throws | "an exception in a listener is reported, at once or delayed" |
++| 58 | The dispatch flag is not set during a delayed call: the event can be dispatched again | "an event cannot be dispatched or initialized again during its delayed call" |
++| 59 | The dispatch flag is left set after a delayed call | "after a delayed call, the event is as it was before", and 2 more |
++| 60 | stopPropagation() in a delayed call sticks, and stops a later dispatch | "stopping propagation in a delayed call does not affect a later dispatch", and 1 more |
++| 61 | cancelBubble stays false after stopPropagation() in a delayed call | "stopping propagation in a delayed call does not affect a later dispatch" |
++| 62 | A later listener stopping the event cancels the delayed call | nothing at first; now "a later listener that stops the event does not stop the delayed call, or show in cancelBubble" |
++| 63 | An event prevented by a later listener cancels the delayed call | "a delayed call sees that a later listener prevented the default action" |
++| 64 | window.event is not set in a delayed call | "window.event is the event during a delayed call, except in a shadow tree", and 1 more |
++| 65 | window.event is also set in a shadow tree | "window.event is the event during a delayed call, except in a shadow tree", and 1 more |
++| 66 | window.event is left set after a delayed call | "window.event is the event during a delayed call, except in a shadow tree", and 2 more |
++| 67 | Whether the listener is in a shadow tree is worked out when the call runs | nothing at first; now "window.event goes by where the listener was when the event reached it" |
++| 68 | `this` is undefined in a delayed call | "target, currentTarget, eventPhase, composedPath(), and this are the same as without a limit", and 5 more |
++| 69 | handleEvent is looked up when the listener is added | "handleEvent is looked up when the listener runs" |
++| 70 | handleEvent is looked up when the event reaches the listener | "window.event is the event during a delayed call, except in a shadow tree", and 2 more |
++| 71 | `this` is the target, not the object, for a handleEvent in a delayed call | "handleEvent is looked up when the listener runs" |
++| 72 | An exception in a delayed call is swallowed | "an exception in a listener is reported, at once or delayed" |
++| 73 | An exception in a listener stops its timer and removes it | "an exception in a listener is reported, at once or delayed" |
++| 74 | The limit is shared by all listeners on a target | "capture works with a limit, and makes a separate listener" |
++| 75 | Each event target inside the listener’s target has a limit of its own | "events from different descendants share the limit of a listener on their parent" |
++| 76 | Capture and bubble listeners with the same callback share a limit | "capture works with a limit, and makes a separate listener", and 1 more |
++| 77 | A debounced call with wait 0 runs in a microtask | "debounce: 0 runs the listener once in a later task" |
++| 78 | A wait of 0 with debounce runs in the event itself | "debounce: 0 runs the listener once in a later task", and 1 more |
++| 79 | An event that was stopped before the listener still counts | "an event that is stopped before it reaches the listener does not count", and 3 more |
++| 80 | A callback added again after removal inherits the running period | "a callback that is removed and added again starts fresh" |
++| 81 | A delayed call is dropped if its target left the document | "limits work in a worker", and 1 more |
++| 82 | A wait goes on, and the call runs, after the frame’s document is gone | nothing at first; now "a waiting call is lost when its document goes away" |
++| 83 | A delayed call starts with cancelBubble true if a later listener stopped the event | nothing at first; now "a later listener that stops the event does not stop the delayed call, or show in cancelBubble" |
++| 84 | removeEventListener() finds the listener only when the limit option is given again | "removeEventListener() drops a waiting call, with {"debounce":100}", and 4 more |
++| 85 | removeEventListener() reads and checks the limit options | "removeEventListener() goes by capture, and does not look at the limit" |
++| 86 | Throttle never sends a last call when only one extra event came | "an exception in a listener is reported, at once or delayed", and 2 more |
++| 87 | The wait is measured from the first event’s timeStamp of the burst for debounce trailing with 0 events lost (maxWait of 3 waits) | "debounce: each event starts the wait again" |
++| 88 | Type is not restored | "type and target are as they were even if the event was initialized again while the call waited" |
++| 89 | The signal of a second add that does nothing removes the first listener when it aborts | nothing at first; now "the signal of a second add that does nothing does not remove the first listener" |
++| 90 | composedPath() returns the same array each time in a delayed call | nothing at first; now "composedPath() gives a new array each time in a delayed call" |
++| 91 | Removing a listener runs its waiting call at once | "removeEventListener() drops a waiting call, with {"debounce":100}", and 7 more |
++| 92 | A waiting call with a target that is not connected at the event never comes, as if its document were not active | "window.event is the event during a delayed call, except in a shadow tree", and 2 more |
++| 93 | A timer of another document still holds the listener | "when a listener starts fresh in another document, an older waiting call is dropped" |
++| 94 | A fresh start leaves the old waiting call | "when a listener starts fresh in another document, an older waiting call is dropped" |
++| 95 | Removal goes by the abort event | "aborting the signal removes the listener even if another listener stops the abort event", and 2 more |
++| 96 | A dispatch in a delayed call sees the outer window.event | "an event dispatched during a delayed call is window.event for its own listeners" |
++| 97 | initEvent() works in a delayed call | nothing at first; now "an event cannot be dispatched or initialized again during its delayed call" |
+diff --git a/third_party/blink/web_tests/wpt_internal/calmer-events/baseline-passes.json b/third_party/blink/web_tests/wpt_internal/calmer-events/baseline-passes.json
+new file mode 100644
+index 000000000..0967ef424
+--- /dev/null
++++ b/third_party/blink/web_tests/wpt_internal/calmer-events/baseline-passes.json
+@@ -0,0 +1 @@
++{}
+diff --git a/third_party/blink/web_tests/wpt_internal/calmer-events/debounce.html b/third_party/blink/web_tests/wpt_internal/calmer-events/debounce.html
+new file mode 100644
+index 000000000..ace30cbdc
+--- /dev/null
++++ b/third_party/blink/web_tests/wpt_internal/calmer-events/debounce.html
+@@ -0,0 +1,177 @@
++<!doctype html>
++<meta charset="utf-8">
++<title>Calmer events: debounce</title>
++<link rel="help" href="https://arronei.github.io/JavaScript-Additions/calmer-events/spec/#when-an-event-comes">
++<meta name="assert" content="A listener with debounce runs once for each burst of events, at the edge it asks for.">
++<script src="/resources/testharness.js"></script>
++<script src="/resources/testharnessreport.js"></script>
++<script src="resources/calmer.js"></script>
++<script>
++  'use strict';
++
++  for (const [name, options] of [
++    ['a number', { debounce: WAIT }],
++    ['an object', { debounce: { wait: WAIT } }],
++    ['edge: "trailing"', { debounce: { wait: WAIT, edge: 'trailing' } }],
++  ]) {
++    promise_test(async (t) => {
++      const target = new EventTarget();
++      const calls = listen(target, options);
++      const start = performance.now();
++      burst(target, 1, 2, 3);
++      assert_array_equals(calls, [], 'no call during the burst');
++      await waitForCalls(t, calls, 1);
++      assert_greater_than_equal(performance.now() - start, WAIT - 1, 'the time until the call');
++      await settle(t);
++      assert_array_equals(calls, [3], 'one call, with the latest event');
++      burst(target, 4, 5);
++      await waitForCalls(t, calls, 2);
++      await settle(t);
++      assert_array_equals(calls, [3, 5], 'one more for the next burst');
++    }, `debounce, ${name}: the listener runs once after the burst, with the latest event`);
++  }
++
++  promise_test(async (t) => {
++    const target = new EventTarget();
++    const calls = listen(target, { debounce: { wait: WAIT, edge: 'leading' } });
++    burst(target, 1, 2, 3);
++    assert_array_equals(calls, [1], 'the first event runs the listener at once');
++    await settle(t);
++    assert_array_equals(calls, [1], 'nothing at the end');
++    burst(target, 4, 5);
++    assert_array_equals(calls, [1, 4], 'the next burst');
++  }, 'debounce, edge: "leading": the listener runs at once with the first event, and not again');
++
++  promise_test(async (t) => {
++    const target = new EventTarget();
++    const calls = listen(target, { debounce: { wait: WAIT, edge: 'both' } });
++    burst(target, 1, 2, 3);
++    assert_array_equals(calls, [1], 'at the start');
++    await waitForCalls(t, calls, 2);
++    await settle(t);
++    assert_array_equals(calls, [1, 3], 'at the end');
++    send(target, 4);
++    assert_array_equals(calls, [1, 3, 4], 'the next burst starts at once');
++    await settle(t);
++    assert_array_equals(calls, [1, 3, 4], 'one event alone gives one call');
++  }, 'debounce, edge: "both": the listener runs at the start, and at the end if more events came');
++
++  promise_test(async (t) => {
++    const target = new EventTarget();
++    const calls = [];
++    await new Promise((resolve) => {
++      target.addEventListener('test', (event) => {
++        calls.push(event.detail);
++        // Right after the delayed call, before any timer can run.
++        if (event.detail === 2) queueMicrotask(() => { send(target, 3); resolve(); });
++      }, { debounce: { wait: WAIT, edge: 'both' } });
++      burst(target, 1, 2);
++      assert_array_equals(calls, [1]);
++    });
++    assert_array_equals(calls, [1, 2, 3]);
++  }, 'debounce, edge: "both": an event right after the delayed call starts a new burst at once');
++
++  promise_test(async (t) => {
++    // The page may be too slow for the events to come close together, so the test goes by the gaps that it saw.
++    for (let tries = 0; tries < 5; tries++) {
++      const target = new EventTarget();
++      const calls = listen(target, { debounce: 400 });
++      let longest = 0;
++      let last = performance.now();
++      const start = last;
++      send(target, 0);
++      for (let i = 1; performance.now() - start < 700; i++) {
++        await sleep(t, 50);
++        send(target, i);
++        longest = Math.max(longest, performance.now() - last);
++        last = performance.now();
++      }
++      if (longest > 300) continue;
++      assert_array_equals(calls, [], 'no call while events keep coming, although more than the wait has passed');
++      await waitForCalls(t, calls, 1);
++      assert_greater_than_equal(performance.now() - last, 399, 'the time from the last event to the call');
++      return;
++    }
++    assert_unreached('the page was too slow to send events without long gaps');
++  }, 'debounce: each event starts the wait again');
++
++  promise_test(async (t) => {
++    for (let tries = 0; tries < 5; tries++) {
++      const target = new EventTarget();
++      const calls = listen(target, { debounce: { wait: 400, edge: 'leading' } });
++      let longest = 0;
++      let last = performance.now();
++      const start = last;
++      send(target, 0);
++      for (let i = 1; performance.now() - start < 700; i++) {
++        await sleep(t, 50);
++        send(target, i);
++        longest = Math.max(longest, performance.now() - last);
++        last = performance.now();
++      }
++      if (longest > 300) continue;
++      assert_array_equals(calls, [0], 'only the first event of the burst');
++      return;
++    }
++    assert_unreached('the page was too slow to send events without long gaps');
++  }, 'debounce, edge: "leading": ignored events start the wait again too');
++
++  promise_test(async (t) => {
++    const target = new EventTarget();
++    const calls = listen(target, { debounce: 0 });
++    burst(target, 1, 2);
++    assert_array_equals(calls, [], 'not at once');
++    await Promise.resolve();
++    assert_array_equals(calls, [], 'not in a microtask');
++    await waitForCalls(t, calls, 1);
++    await settle(t);
++    assert_array_equals(calls, [2]);
++  }, 'debounce: 0 runs the listener once in a later task');
++
++  promise_test(async (t) => {
++    const target = new EventTarget();
++    const first = listen(target, { debounce: WAIT });
++    const second = listen(target, { debounce: LONG });
++    const plain = listen(target);
++    burst(target, 1, 2);
++    assert_array_equals(plain, [1, 2], 'a listener with no limit gets each event at once');
++    await waitForCalls(t, first, 1);
++    assert_array_equals(first, [2]);
++    assert_array_equals(second, [], 'the one with the longer wait');
++  }, 'each listener has a limit of its own');
++
++  promise_test(async (t) => {
++    const parent = document.createElement('div');
++    const [a, b] = [document.createElement('p'), document.createElement('p')];
++    parent.append(a, b);
++    const targets = [];
++    parent.addEventListener('test', (event) => targets.push(event.target), { debounce: WAIT });
++    for (const child of [a, b]) child.dispatchEvent(new Event('test', { bubbles: true }));
++    await waitForCalls(t, targets, 1);
++    await settle(t);
++    assert_array_equals(targets, [b], 'one call, for the last child');
++  }, 'events from different descendants share the limit of a listener on their parent');
++
++  promise_test(async (t) => {
++    const target = new EventTarget();
++    target.addEventListener('test', (event) => { if (event.detail === 2) event.stopImmediatePropagation(); });
++    const calls = listen(target, { debounce: WAIT });
++    burst(target, 1, 2);
++    assert_array_equals(calls, [], 'the call is delayed');
++    await waitForCalls(t, calls, 1);
++    assert_array_equals(calls, [1], 'the event that was stopped is not the latest');
++  }, 'an event that is stopped before it reaches the listener does not count');
++
++  promise_test(async (t) => {
++    const target = new EventTarget();
++    const calls = [];
++    target.addEventListener('test', (event) => {
++      calls.push(event.detail);
++      if (event.detail === 1) send(target, 2);
++    }, { debounce: { wait: WAIT, edge: 'both' } });
++    send(target, 1);
++    assert_array_equals(calls, [1], 'the event from inside the listener waits');
++    await waitForCalls(t, calls, 2);
++    assert_array_equals(calls, [1, 2]);
++  }, 'an event dispatched by the listener itself is part of the burst');
++</script>
+diff --git a/third_party/blink/web_tests/wpt_internal/calmer-events/delayed-calls.html b/third_party/blink/web_tests/wpt_internal/calmer-events/delayed-calls.html
+new file mode 100644
+index 000000000..57fa67357
+--- /dev/null
++++ b/third_party/blink/web_tests/wpt_internal/calmer-events/delayed-calls.html
+@@ -0,0 +1,310 @@
++<!doctype html>
++<meta charset="utf-8">
++<title>Calmer events: the event in a delayed call</title>
++<link rel="help" href="https://arronei.github.io/JavaScript-Additions/calmer-events/spec/#delayed-calls">
++<meta name="assert" content="In a delayed call, the event is as it was when it reached the listener, and it is put back after.">
++<script src="/resources/testharness.js"></script>
++<script src="/resources/testharnessreport.js"></script>
++<script src="resources/calmer.js"></script>
++<div id="outer"><span id="inner"></span></div>
++<script>
++  'use strict';
++  setup({ allow_uncaught_exception: true }); // One test checks that exceptions are reported.
++
++  const state = (event, self) => ({
++    self,
++    type: event.type,
++    target: event.target,
++    srcElement: event.srcElement,
++    currentTarget: event.currentTarget,
++    eventPhase: event.eventPhase,
++    path: event.composedPath(),
++    isTrusted: event.isTrusted,
++  });
++  function assertSameState(actual, expected, label = '') {
++    for (const [key, value] of Object.entries(expected)) {
++      if (key === 'path') assert_array_equals(actual.path, value, `${label}composedPath()`);
++      else assert_equals(actual[key], value, `${label}${key}`);
++    }
++  }
++
++  // Adds a listener with no limit and one that is delayed. Resolves with what each saw.
++  async function compare(t, target, dispatch, options = {}, type = 'test') {
++    const now = [];
++    const later = [];
++    target.addEventListener(type, function (event) { now.push(state(event, this)); }, options);
++    target.addEventListener(type, function (event) { later.push(state(event, this)); }, { ...options, debounce: WAIT });
++    dispatch();
++    assert_equals(now.length, 1, 'precondition: the event reached the target');
++    assert_equals(later.length, 0, 'the call is delayed');
++    await waitForCalls(t, later, 1);
++    return [later[0], now[0]];
++  }
++
++  promise_test(async (t) => {
++    const [later, now] = await compare(t, outer, () => inner.dispatchEvent(new Event('test', { bubbles: true })));
++    assert_equals(now.target, inner, 'precondition');
++    assert_equals(later.currentTarget, outer, 'currentTarget');
++    assertSameState(later, now);
++  }, 'target, currentTarget, eventPhase, composedPath(), and this are the same as without a limit');
++
++  promise_test(async (t) => {
++    const [later, now] = await compare(t, outer, () => inner.dispatchEvent(new Event('test')), { capture: true });
++    assert_equals(later.eventPhase, Event.CAPTURING_PHASE);
++    assertSameState(later, now);
++  }, 'the same is true for a capturing listener');
++
++  promise_test(async (t) => {
++    const [later, now] = await compare(t, inner, () => inner.dispatchEvent(new Event('test')));
++    assert_equals(later.eventPhase, Event.AT_TARGET);
++    assertSameState(later, now);
++  }, 'the same is true for a listener on the target');
++
++  for (const composed of [false, true]) {
++    promise_test(async (t) => {
++      const host = document.createElement('div');
++      document.body.append(host);
++      t.add_cleanup(() => host.remove());
++      const root = host.attachShadow({ mode: 'open' });
++      root.innerHTML = '<p><b></b></p>';
++      const [p, b] = [root.querySelector('p'), root.querySelector('b')];
++      const [later, now] = await compare(t, p, () => b.dispatchEvent(new Event('test', { bubbles: true, composed })));
++      assert_equals(later.target, b, 'the target is the element in the shadow tree');
++      assertSameState(later, now);
++    }, `inside a shadow tree, target is the same as without a limit, for an event that is ${composed ? '' : 'not '}composed`);
++  }
++
++  promise_test(async (t) => {
++    const host = document.createElement('div');
++    document.body.append(host);
++    t.add_cleanup(() => host.remove());
++    const root = host.attachShadow({ mode: 'closed' });
++    const b = root.appendChild(document.createElement('b'));
++    const [later, now] = await compare(t, host, () => b.dispatchEvent(new Event('test', { bubbles: true, composed: true })));
++    assert_equals(later.target, host);
++    assert_false(later.path.includes(b), 'composedPath() has nothing from the closed tree');
++    assertSameState(later, now);
++  }, 'outside a closed shadow tree, a delayed call does not reveal what is inside');
++
++  promise_test(async (t) => {
++    const host = document.createElement('div');
++    document.body.append(host);
++    t.add_cleanup(() => host.remove());
++    const root = host.attachShadow({ mode: 'open' });
++    root.innerHTML = '<i></i><b></b>';
++    const [i, b] = [root.querySelector('i'), root.querySelector('b')];
++    const related = [];
++    root.addEventListener('mouseover', (event) => related.push(event.relatedTarget), { debounce: WAIT });
++    b.dispatchEvent(new MouseEvent('mouseover', { bubbles: true, composed: true, relatedTarget: i }));
++    assert_equals(related.length, 0, 'the call is delayed');
++    await waitForCalls(t, related, 1);
++    assert_equals(related[0], i);
++  }, 'relatedTarget is the element in the shadow tree');
++
++  promise_test(async (t) => {
++    const calls = [];
++    const seen = [];
++    const event = new Event('test', { bubbles: true });
++    const listener = (event) => calls.push(state(event));
++    outer.addEventListener('test', listener, { debounce: WAIT, once: true });
++    inner.dispatchEvent(event);
++    assert_equals(calls.length, 0, 'the call is delayed');
++    await waitForCalls(t, calls, 1);
++    assert_equals(calls[0].currentTarget, outer, 'during the call');
++    assert_equals(event.currentTarget, null, 'currentTarget after the call');
++    assert_equals(event.eventPhase, Event.NONE, 'eventPhase after the call');
++    assert_array_equals(event.composedPath(), [], 'composedPath() after the call');
++    assert_equals(event.target, inner, 'target after the call');
++    assert_array_equals(Object.getOwnPropertyNames(event), ['isTrusted'], 'nothing is left on the event');
++    // And it can be dispatched again.
++    const target = new EventTarget();
++    target.addEventListener('test', (event) => seen.push(event.currentTarget));
++    target.dispatchEvent(event);
++    assert_array_equals(seen, [target]);
++  }, 'after a delayed call, the event is as it was before');
++
++  promise_test(async (t) => {
++    const a = new EventTarget();
++    const b = new EventTarget();
++    const calls = [];
++    const listener = (event) => calls.push([event.target, event.currentTarget]);
++    a.addEventListener('test', listener, { debounce: WAIT });
++    b.addEventListener('test', listener, { debounce: WAIT });
++    const event = new Event('test');
++    a.dispatchEvent(event);
++    b.dispatchEvent(event);
++    assert_equals(calls.length, 0, 'the call is delayed');
++    await waitForCalls(t, calls, 2);
++    assert_array_equals(calls[0], [a, a]);
++    assert_array_equals(calls[1], [b, b]);
++  }, 'an event that is dispatched twice has the right target in each delayed call');
++
++  promise_test(async (t) => {
++    const target = new EventTarget();
++    const results = [];
++    target.addEventListener('test', (event) => {
++      try { target.dispatchEvent(event); results.push('dispatched'); } catch (error) { results.push(error.name); }
++      event.initEvent('changed', true, true);
++      results.push(event.type, event.bubbles);
++    }, { debounce: WAIT });
++    target.dispatchEvent(new Event('test'));
++    assert_equals(results.length, 0, 'the call is delayed');
++    await waitForCalls(t, results, 3);
++    assert_array_equals(results, ['InvalidStateError', 'test', false]);
++  }, 'an event cannot be dispatched or initialized again during its delayed call');
++
++  promise_test(async (t) => {
++    const target = new EventTarget();
++    let count = 0;
++    const calls = [];
++    target.addEventListener('test', (event) => {
++      event.stopPropagation();
++      event.stopImmediatePropagation();
++      calls.push(event.cancelBubble);
++    }, { debounce: WAIT, once: true });
++    const event = new Event('test');
++    target.dispatchEvent(event);
++    assert_equals(calls.length, 0, 'the call is delayed');
++    await waitForCalls(t, calls, 1);
++    assert_array_equals(calls, [true], 'cancelBubble during the call');
++    target.addEventListener('test', () => count++);
++    target.dispatchEvent(event);
++    assert_equals(count, 1, 'a later dispatch is not stopped');
++  }, 'stopping propagation in a delayed call does not affect a later dispatch');
++
++  promise_test(async (t) => {
++    const host = document.createElement('div');
++    const inside = host.attachShadow({ mode: 'open' }).appendChild(document.createElement('b'));
++    const events = [];
++    const listener = (event) => events.push(window.event === event ? 'the event' : window.event);
++    inner.addEventListener('test', listener, { debounce: WAIT });
++    inner.dispatchEvent(new Event('test'));
++    assert_equals(events.length, 0, 'the call is delayed');
++    await waitForCalls(t, events, 1);
++    assert_equals(window.event, undefined, 'after the call');
++    inside.addEventListener('test', listener, { debounce: WAIT });
++    inside.dispatchEvent(new Event('test'));
++    assert_equals(events.length, 1, 'the call is delayed');
++    await waitForCalls(t, events, 2);
++    assert_array_equals(events, ['the event', undefined], 'outside and inside a shadow tree');
++  }, 'window.event is the event during a delayed call, except in a shadow tree');
++
++  promise_test(async (t) => {
++    const host = document.createElement('div');
++    const b = host.attachShadow({ mode: 'open' }).appendChild(document.createElement('b'));
++    t.add_cleanup(() => b.remove());
++    const seen = [];
++    b.addEventListener('test', () => seen.push(window.event), { debounce: WAIT });
++    b.dispatchEvent(new Event('test'));
++    assert_equals(seen.length, 0, 'the call is delayed');
++    document.body.append(b);
++    await waitForCalls(t, seen, 1);
++    assert_array_equals(seen, [undefined]);
++  }, 'window.event goes by where the listener was when the event reached it');
++
++  promise_test(async (t) => {
++    const [outside, inside] = [new EventTarget(), new EventTarget()];
++    const seen = [];
++    inside.addEventListener('test', (event) => seen.push(window.event === event));
++    outside.addEventListener('test', (event) => {
++      inside.dispatchEvent(new Event('test'));
++      seen.push(window.event === event);
++    }, { debounce: WAIT });
++    outside.dispatchEvent(new Event('test'));
++    assert_equals(seen.length, 0, 'the call is delayed');
++    await waitForCalls(t, seen, 2);
++    assert_array_equals(seen, [true, true]);
++  }, 'an event dispatched during a delayed call is window.event for its own listeners');
++
++  promise_test(async (t) => {
++    const target = new EventTarget();
++    const seen = [];
++    target.addEventListener('test', (event) => seen.push(event.cancelBubble), { debounce: WAIT });
++    target.addEventListener('test', (event) => event.stopImmediatePropagation());
++    target.dispatchEvent(new Event('test'));
++    assert_equals(seen.length, 0, 'the call is delayed');
++    await waitForCalls(t, seen, 1);
++    assert_array_equals(seen, [false]);
++  }, 'a later listener that stops the event does not stop the delayed call, or show in cancelBubble');
++
++  promise_test(async (t) => {
++    const target = new EventTarget();
++    const seen = [];
++    const event = new Event('test');
++    target.addEventListener('test', (event) => seen.push(event.type, event.target), { debounce: WAIT });
++    target.dispatchEvent(event);
++    assert_equals(seen.length, 0, 'the call is delayed');
++    event.initEvent('other');
++    await waitForCalls(t, seen, 2);
++    assert_array_equals(seen, ['test', target]);
++    assert_equals(event.type, 'other', 'after the call');
++  }, 'type and target are as they were even if the event was initialized again while the call waited');
++
++  promise_test(async (t) => {
++    const target = new EventTarget();
++    const seen = [];
++    target.addEventListener('test', (event) => {
++      event.composedPath().length = 0;
++      seen.push(event.composedPath().length);
++    }, { debounce: WAIT });
++    target.dispatchEvent(new Event('test'));
++    assert_equals(seen.length, 0, 'the call is delayed');
++    await waitForCalls(t, seen, 1);
++    assert_array_equals(seen, [1]);
++  }, 'composedPath() gives a new array each time in a delayed call');
++
++  promise_test(async (t) => {
++    const log = [];
++    const image = new Image();
++    image.addEventListener('error', (event) => log.push(['delayed', event.isTrusted]), { debounce: WAIT });
++    image.addEventListener('error', (event) => log.push(['now', event.isTrusted]));
++    image.src = 'data:,';
++    await waitForCalls(t, log, 2);
++    assert_object_equals(log, [['now', true], ['delayed', true]]);
++  }, 'an event from the browser is still trusted in a delayed call');
++
++  promise_test(async (t) => {
++    const calls = [];
++    const target = new EventTarget();
++    const listener = { handleEvent() { calls.push('replaced too late'); } };
++    target.addEventListener('test', listener, { debounce: WAIT });
++    target.dispatchEvent(new Event('test'));
++    listener.handleEvent = function (event) { calls.push(this === listener, event.currentTarget === target); };
++    assert_equals(calls.length, 0, 'the call is delayed');
++    await waitForCalls(t, calls, 2);
++    assert_array_equals(calls, [true, true]);
++  }, 'handleEvent is looked up when the listener runs');
++
++  promise_test(async (t) => {
++    const calls = [];
++    const input = document.createElement('input');
++    input.addEventListener('input', (event) => calls.push(event.target.value), { debounce: WAIT });
++    input.value = 'a';
++    input.dispatchEvent(new Event('input'));
++    input.value = 'ab';
++    assert_equals(calls.length, 0, 'the call is delayed');
++    await waitForCalls(t, calls, 1);
++    assert_array_equals(calls, ['ab']);
++  }, 'a control has its current value in a delayed call');
++
++  promise_test(async (t) => {
++    const target = new EventTarget();
++    const errors = [];
++    const error = new Error('from the listener');
++    const onError = (event) => { errors.push(event.error); event.preventDefault(); };
++    window.addEventListener('error', onError);
++    t.add_cleanup(() => window.removeEventListener('error', onError));
++    const event = new Event('test');
++    const calls = [];
++    target.addEventListener('test', () => { calls.push(1); throw error; }, { throttle: WAIT });
++    target.dispatchEvent(event);
++    target.dispatchEvent(event);
++    assert_equals(calls.length, 1, 'the second call is delayed');
++    await waitForCalls(t, calls, 2);
++    await settle(t);
++    assert_array_equals(errors, [error, error]);
++    assert_equals(event.currentTarget, null, 'the event is put back');
++    target.dispatchEvent(event);
++    assert_equals(calls.length, 3, 'the listener goes on');
++  }, 'an exception in a listener is reported, at once or delayed');
++</script>
+diff --git a/third_party/blink/web_tests/wpt_internal/calmer-events/documents.html b/third_party/blink/web_tests/wpt_internal/calmer-events/documents.html
+new file mode 100644
+index 000000000..fce7f8c68
+--- /dev/null
++++ b/third_party/blink/web_tests/wpt_internal/calmer-events/documents.html
+@@ -0,0 +1,74 @@
++<!doctype html>
++<meta charset="utf-8">
++<title>Calmer events: documents and workers</title>
++<link rel="help" href="https://arronei.github.io/JavaScript-Additions/calmer-events/spec/#leaving">
++<meta name="assert" content="A waiting call goes away with its document, and limits work in workers.">
++<script src="/resources/testharness.js"></script>
++<script src="/resources/testharnessreport.js"></script>
++<script src="resources/calmer.js"></script>
++<body>
++<script>
++  'use strict';
++
++  const heard = [];
++  addEventListener('message', (event) => heard.push(event.source));
++
++  async function openFrame(t) {
++    const frame = document.createElement('iframe');
++    frame.src = `resources/frame.html${location.search.includes('polyfill') ? '?polyfill' : ''}`;
++    const loaded = new Promise((resolve) => frame.addEventListener('load', resolve, { once: true }));
++    document.body.append(frame);
++    t.add_cleanup(() => frame.remove());
++    await loaded;
++    return frame;
++  }
++
++  promise_test(async (t) => {
++    const [gone, control] = [await openFrame(t), await openFrame(t)];
++    const controlWindow = control.contentWindow;
++    gone.contentWindow.eval('target').dispatchEvent(new Event('test'));
++    control.contentWindow.eval('target').dispatchEvent(new Event('test'));
++    gone.remove();
++    await t.step_wait(() => heard.includes(controlWindow), 'the control\'s call', 5000, 5);
++    await settle(t);
++    assert_equals(heard.length, 1, 'only the control ran');
++  }, 'a waiting call is lost when its document goes away');
++
++  promise_test(async (t) => {
++    const frame = await openFrame(t);
++    const node = frame.contentDocument.body.appendChild(frame.contentDocument.createElement('p'));
++    const calls = [];
++    node.addEventListener('test', (event) => calls.push(event.detail), { throttle: { wait: LONG, edge: 'leading' } });
++    burst(node, 1, 2);
++    assert_array_equals(calls, [1], 'in the frame');
++    document.body.append(node);
++    t.add_cleanup(() => node.remove());
++    frame.remove();
++    burst(node, 3, 4);
++    assert_array_equals(calls, [1, 3], 'in the new document');
++  }, 'a listener starts fresh when its node moves to another document, so a timer of a document that is gone does not hold it');
++
++  promise_test(async (t) => {
++    const frame = await openFrame(t);
++    const node = document.body.appendChild(document.createElement('p'));
++    t.add_cleanup(() => node.remove());
++    const calls = [];
++    node.addEventListener('test', (event) => calls.push(event.detail), { throttle: WAIT });
++    burst(node, 1, 2);
++    frame.contentDocument.body.append(node);
++    send(node, 3);
++    assert_array_equals(calls, [1, 3], 'at once');
++    await settle(t);
++    assert_array_equals(calls, [1, 3], 'the call that waited is replaced');
++  }, 'when a listener starts fresh in another document, an older waiting call is dropped');
++
++  promise_test(async (t) => {
++    const worker = new Worker(`resources/worker.js${location.search.includes('polyfill') ? '?polyfill' : ''}`);
++    t.add_cleanup(() => worker.terminate());
++    const calls = await new Promise((resolve, reject) => {
++      worker.onmessage = (event) => resolve(event.data);
++      worker.onerror = reject;
++    });
++    assert_array_equals(calls, [1, 3]);
++  }, 'limits work in a worker');
++</script>
+diff --git a/third_party/blink/web_tests/wpt_internal/calmer-events/edge-cases.https.html b/third_party/blink/web_tests/wpt_internal/calmer-events/edge-cases.https.html
+new file mode 100644
+index 000000000..fc6fab6a0
+--- /dev/null
++++ b/third_party/blink/web_tests/wpt_internal/calmer-events/edge-cases.https.html
+@@ -0,0 +1,230 @@
++<!doctype html>
++<meta charset="utf-8">
++<title>Calmer events: edge cases of the Chromium patch</title>
++<link rel="help" href="https://arronei.github.io/JavaScript-Additions/calmer-events/spec/#delayed-calls">
++<meta name="assert" content="Delayed calls work with garbage collection, dispatching again, touch and pointer events, SVG use elements, navigation, and documents that change.">
++<script src="/resources/testharness.js"></script>
++<script src="/resources/testharnessreport.js"></script>
++<script src="/resources/testdriver.js"></script>
++<script src="/resources/testdriver-actions.js"></script>
++<script src="/resources/testdriver-vendor.js"></script>
++<script src="/common/gc.js"></script>
++<script src="resources/calmer.js"></script>
++<style>
++  #host, svg { display: block; width: 100px; height: 100px; }
++</style>
++<div id="host">
++  <template shadowrootmode="open"><div style="height: 100%"></div></template>
++</div>
++<svg>
++  <defs><rect id="shape" width="100" height="100"></rect></defs>
++  <use id="use" href="#shape"></use>
++</svg>
++<div id="outer"><span id="inner"></span></div>
++<div id="other"></div>
++<script>
++  'use strict';
++
++  const addFrame = (t) => new Promise((resolve) => {
++    const frame = document.createElement('iframe');
++    frame.onload = () => resolve(frame);
++    frame.src = 'resources/frame.html';
++    document.body.append(frame);
++    t.add_cleanup(() => frame.remove());
++  });
++
++  promise_test(async (t) => {
++    const calls = [];
++    (() => {
++      const parent = document.createElement('div');
++      parent.id = 'kept';
++      const child = parent.appendChild(document.createElement('p'));
++      parent.addEventListener('test', (event) => {
++        calls.push([event.currentTarget.id, event.target.localName, event.composedPath().length]);
++      }, { debounce: WAIT });
++      child.dispatchEvent(new Event('test', { bubbles: true }));
++    })();
++    await garbageCollect();
++    await waitForCalls(t, calls, 1);
++    assert_array_equals(calls[0], ['kept', 'p', 2]);
++  }, 'a waiting call comes even if no script can reach its target');
++
++  promise_test(async (t) => {
++    const event = new Event('test', { bubbles: true });
++    const paths = [];
++    const listener = (event) => paths.push([event.target, event.currentTarget, ...event.composedPath()]);
++    outer.addEventListener('test', listener, { debounce: WAIT });
++    other.addEventListener('test', listener, { debounce: WAIT });
++    t.add_cleanup(() => {
++      outer.removeEventListener('test', listener);
++      other.removeEventListener('test', listener);
++    });
++    inner.dispatchEvent(event);
++    other.dispatchEvent(event);
++    await waitForCalls(t, paths, 2);
++    const rest = [document.body, document.documentElement, document, window];
++    assert_array_equals(paths[0], [inner, outer, inner, outer, ...rest], 'the first dispatch');
++    assert_array_equals(paths[1], [other, other, other, ...rest], 'the second dispatch');
++    assert_equals(event.target, other, 'target afterward');
++    assert_equals(event.currentTarget, null, 'currentTarget afterward');
++    assert_array_equals(event.composedPath(), [], 'composedPath() afterward');
++  }, 'dispatching an event again does not change the path that a waiting call sees');
++
++  for (const [name, init] of Object.entries({
++    CustomEvent: (event) => event.initCustomEvent('changed', false, false, 'changed'),
++    KeyboardEvent: (event) => event.initKeyboardEvent('changed', false, false, null, 'x'),
++    MessageEvent: (event) => event.initMessageEvent('changed', false, false, 'changed'),
++    MouseEvent: (event) => event.initMouseEvent('changed', false, false, null, 7),
++    StorageEvent: (event) => event.initStorageEvent('changed', false, false, 'changed'),
++    UIEvent: (event) => event.initUIEvent('changed', false, false, null, 7),
++  })) {
++    promise_test(async (t) => {
++      const target = new EventTarget();
++      const seen = [];
++      target.addEventListener('test', (event) => {
++        init(event);
++        seen.push([event.type, event.bubbles, event.eventPhase]);
++      }, { debounce: 0 });
++      target.dispatchEvent(new window[name]('test', { bubbles: true }));
++      await waitForCalls(t, seen, 1);
++      assert_array_equals(seen[0], ['test', true, Event.AT_TARGET]);
++    }, `a ${name} cannot be initialized again during its delayed call`);
++  }
++
++  // Calls `see` for each event at the host of a shadow tree, at once and delayed. Resolves with what each saw last.
++  async function compareAtHost(t, type, see, sendInput) {
++    const now = [];
++    const later = [];
++    const immediate = (event) => now.push(see(event));
++    const delayed = (event) => later.push(see(event));
++    host.addEventListener(type, immediate);
++    host.addEventListener(type, delayed, { debounce: WAIT });
++    t.add_cleanup(() => {
++      host.removeEventListener(type, immediate);
++      host.removeEventListener(type, delayed);
++    });
++    await sendInput();
++    assert_greater_than(now.length, 0, 'precondition: the event reached the host');
++    await settle(t);
++    assert_greater_than(later.length, 0, 'the delayed call came');
++    return [later.at(-1), now.at(-1)];
++  }
++
++  promise_test(async (t) => {
++    const lists = ['touches', 'targetTouches', 'changedTouches'];
++    const targets = (event) => lists.map((list) => Array.from(event[list], (touch) => touch.target)).flat();
++    const [later, now] = await compareAtHost(t, 'touchstart', targets, () => new test_driver.Actions()
++      .addPointer('finger', 'touch').pointerMove(0, 0, { origin: host }).pointerDown().pointerUp().send());
++    assert_array_equals(now, [host, host, host], 'precondition: touches are retargeted');
++    assert_array_equals(later, now);
++  }, 'the touch lists in a delayed call do not reveal what is inside a shadow tree');
++
++  promise_test(async (t) => {
++    const see = (event) => [...event.getCoalescedEvents(), ...event.getPredictedEvents()]
++      .flatMap((event) => [event, event.target]);
++    const [later, now] = await compareAtHost(t, 'pointermove', see, () => new test_driver.Actions()
++      .pointerMove(0, 0, { origin: host }).pointerMove(10, 10, { origin: host }).send());
++    assert_greater_than(now.length, 0, 'precondition: there are coalesced events');
++    assert_array_equals(later, now);
++  }, 'coalesced and predicted events are the same in a delayed call');
++
++  const click = (target) => new test_driver.Actions()
++    .pointerMove(0, 0, { origin: target }).pointerDown().pointerUp().send();
++
++  promise_test(async (t) => {
++    const calls = [];
++    const listener = (event) => calls.push(event.currentTarget);
++    shape.addEventListener('click', listener, { debounce: WAIT });
++    t.add_cleanup(() => shape.removeEventListener('click', listener));
++    await click(use);
++    await waitForCalls(t, calls, 1);
++    assert_array_equals(calls, [shape]);
++  }, 'in an SVG use element, currentTarget is the original element in a delayed call');
++
++  promise_test(async (t) => {
++    const calls = [];
++    let clicks = 0;
++    const listener = (event) => calls.push(event.type);
++    shape.addEventListener('click', listener, { debounce: WAIT });
++    use.addEventListener('click', () => {
++      clicks++;
++      shape.append(document.createElementNS('http://www.w3.org/2000/svg', 'title')); // This builds the use tree again.
++      use.getBoundingClientRect();
++      shape.removeEventListener('click', listener);
++    }, { once: true });
++    await click(use);
++    assert_equals(clicks, 1, 'precondition: the click reached the use element');
++    await settle(t);
++    assert_array_equals(calls, []);
++  }, 'a listener that is removed after a use tree is built again does not run');
++
++  promise_test(async (t) => {
++    const results = [];
++    const listener = (event) => {
++      let error = null;
++      try {
++        event.intercept();
++      } catch (e) {
++        error = e;
++      }
++      results.push([event.canIntercept, error?.name]);
++    };
++    navigation.addEventListener('navigate', listener, { debounce: 0 });
++    t.add_cleanup(() => navigation.removeEventListener('navigate', listener));
++    location.hash = '#calmer';
++    await waitForCalls(t, results, 1);
++    assert_array_equals(results[0], [true, 'InvalidStateError']);
++  }, 'a navigation cannot be intercepted in a delayed call');
++
++  promise_test(async (t) => {
++    const frame = await addFrame(t);
++    const calls = [];
++    const target = frame.contentDocument;
++    target.addEventListener('test', () => calls.push('waiting'), { debounce: WAIT });
++    target.dispatchEvent(new Event('test'));
++    target.open();
++    target.close();
++    await settle(t);
++    assert_array_equals(calls, []);
++  }, 'document.open() removes listeners, so their waiting calls are dropped');
++
++  promise_test(async (t) => {
++    const frame = await addFrame(t);
++    const target = new EventTarget();
++    const calls = [];
++    frame.contentWindow.calls = calls;
++    const callback = new frame.contentWindow.Function('event', 'this.record(event.detail);');
++    target.record = (detail) => calls.push(detail);
++    target.addEventListener('test', callback, { throttle: WAIT });
++    burst(target, 1, 2);
++    assert_array_equals(calls, [1], 'precondition: the callback runs while its document is there');
++    frame.remove();
++    await settle(t);
++    burst(target, 3, 4);
++    await settle(t);
++    assert_array_equals(calls, [1]);
++  }, 'a callback from a document that is gone does not run');
++
++  promise_test(async (t) => {
++    assert_implements_optional(PerformanceObserver.supportedEntryTypes.includes('long-animation-frame'));
++    const scripts = [];
++    const observer = new PerformanceObserver((list) => {
++      for (const entry of list.getEntries()) scripts.push(...entry.scripts);
++    });
++    observer.observe({ type: 'long-animation-frame' });
++    t.add_cleanup(() => observer.disconnect());
++    const listener = () => {
++      const end = performance.now() + 150;
++      while (performance.now() < end);
++      other.textContent = 'rendered';
++    };
++    other.addEventListener('slow', listener, { debounce: WAIT });
++    t.add_cleanup(() => {
++      other.removeEventListener('slow', listener);
++      other.textContent = '';
++    });
++    other.dispatchEvent(new Event('slow'));
++    await t.step_wait(() => scripts.some((script) => script.invoker === 'DIV#other.onslow'), 'the listener is reported', 5000);
++    assert_equals(scripts.find((script) => script.invoker === 'DIV#other.onslow').invokerType, 'event-listener');
++  }, 'a slow delayed call is reported in long animation frames as its listener');
++</script>
+diff --git a/third_party/blink/web_tests/wpt_internal/calmer-events/options.html b/third_party/blink/web_tests/wpt_internal/calmer-events/options.html
+new file mode 100644
+index 000000000..9c8600093
+--- /dev/null
++++ b/third_party/blink/web_tests/wpt_internal/calmer-events/options.html
+@@ -0,0 +1,165 @@
++<!doctype html>
++<meta charset="utf-8">
++<title>Calmer events: reading the options</title>
++<link rel="help" href="https://arronei.github.io/JavaScript-Additions/calmer-events/spec/#reading-options">
++<meta name="assert" content="Options that make no sense throw and add nothing, and the rest are converted as Web IDL says.">
++<script src="/resources/testharness.js"></script>
++<script src="/resources/testharnessreport.js"></script>
++<script src="resources/calmer.js"></script>
++<script>
++  'use strict';
++
++  const getter = (name) => ({ get [name]() { throw new Error(`${name} was read`); } });
++
++  test(() => {
++    let read = false;
++    new EventTarget().addEventListener('test', null, { get debounce() { read = true; return undefined; } });
++    assert_true(read);
++  }, 'the feature can be detected with a getter, as the spec\'s example does');
++
++  for (const [what, options] of [
++    ['both debounce and throttle', { debounce: 1, throttle: 1 }],
++    ['both, when both are zero', { debounce: 0, throttle: 0 }],
++    ['passive: false with debounce', { debounce: 1, passive: false }],
++    ['passive: false with throttle', { throttle: 1, passive: false }],
++    ['a negative wait', { debounce: -1 }],
++    ['NaN', { debounce: NaN }],
++    ['Infinity', { throttle: Infinity }],
++    ['a wait over 2^53 - 1', { debounce: 2 ** 53 }],
++    ['a string that isn\'t a number', { debounce: '1 second' }],
++    ['a BigInt', { debounce: 1n }],
++    ['null', { debounce: null }],
++    ['null for throttle', { throttle: null }],
++    ['an object with no wait', { debounce: {} }],
++    ['an object with only an edge', { throttle: { edge: 'leading' } }],
++    ['a negative wait in an object', { throttle: { wait: -1 } }],
++    ['Infinity in an object', { debounce: { wait: Infinity } }],
++    ['an edge that doesn\'t exist', { debounce: { wait: 1, edge: 'start' } }],
++    ['an edge with capital letters', { debounce: { wait: 1, edge: 'Leading' } }],
++    ['edge: null', { throttle: { wait: 1, edge: null } }],
++  ]) {
++    test(() => {
++      const target = new EventTarget();
++      const { calls, listener } = recorder();
++      assert_throws_js(TypeError, () => target.addEventListener('test', listener, options));
++      send(target, 1);
++      assert_array_equals(calls, [], 'the listener was not added');
++    }, `${what} throws a TypeError, and adds nothing`);
++  }
++
++  test(() => {
++    assert_throws_js(TypeError, () => new EventTarget().addEventListener('test', null, { debounce: 1, throttle: 1 }));
++    assert_throws_js(TypeError, () => new EventTarget().addEventListener('test', () => {}, { debounce: -1, signal: AbortSignal.abort() }));
++  }, 'the options are checked even if nothing would be added');
++
++  test(() => {
++    const log = [];
++    const spy = (name, result) => ({ get() { log.push(name); return result; }, enumerable: true });
++    const limit = Object.defineProperties({}, { wait: spy('wait', 1), edge: spy('edge', undefined) });
++    new EventTarget().addEventListener('test', () => {}, Object.defineProperties({}, {
++      throttle: spy('throttle', undefined),
++      signal: spy('signal', undefined),
++      passive: spy('passive', undefined),
++      once: spy('once', undefined),
++      debounce: spy('debounce', limit),
++      capture: spy('capture', undefined),
++    }));
++    assert_array_equals(log, ['capture', 'debounce', 'edge', 'wait', 'once', 'passive', 'signal', 'throttle']);
++  }, 'the options are read once each, capture first and the rest in alphabetical order');
++
++  for (const [what, wait] of [
++    ['a string of digits', `${LONG}`],
++    ['a fraction', LONG + 0.9],
++    ['an object with valueOf in wait', { wait: { valueOf: () => LONG } }],
++    ['the longest wait', Number.MAX_SAFE_INTEGER],
++    ['a wait over 2^31', 2 ** 31 + 1],
++  ]) {
++    promise_test(async (t) => {
++      const target = new EventTarget();
++      const calls = listen(target, { debounce: wait });
++      send(target, 1);
++      await sleep(t, 50);
++      assert_array_equals(calls, [], 'the listener waits');
++    }, `${what} works as a wait`);
++  }
++
++  promise_test(async (t) => {
++    const target = new EventTarget();
++    const calls = listen(target, { debounce: -0.9 });
++    burst(target, 1, 2);
++    await waitForCalls(t, calls, 1);
++    assert_array_equals(calls, [2]);
++  }, 'a wait that truncates to 0 is 0');
++
++  test(() => {
++    const target = new EventTarget();
++    const calls = listen(target, { debounce: { wait: LONG, edge: { toString: () => 'leading' } } });
++    burst(target, 1, 2);
++    assert_array_equals(calls, [1]);
++  }, 'edge is converted to a string');
++
++  test(() => {
++    const target = new EventTarget();
++    const options = Object.assign(() => {}, { throttle: Object.assign(() => {}, { wait: LONG, edge: 'leading' }) });
++    const calls = listen(target, options);
++    burst(target, 1, 2);
++    assert_array_equals(calls, [1]);
++  }, 'functions work as options objects');
++
++  test(() => {
++    const target = new EventTarget();
++    const limited = listen(target, { throttle: LONG, debounce: undefined });
++    const plain = listen(target, { throttle: undefined, debounce: undefined, passive: false });
++    burst(target, 1, 2);
++    assert_array_equals(limited, [1], 'undefined is a missing option');
++    assert_array_equals(plain, [1, 2], 'with neither, there is no limit');
++  }, 'an option that is undefined is a missing one');
++
++  test(() => {
++    const target = new EventTarget();
++    const calls = listen(target, { throttle: LONG, passive: true });
++    burst(target, 1, 2);
++    assert_array_equals(calls, [1]);
++  }, 'passive: true is allowed');
++
++  test(() => {
++    const target = new EventTarget();
++    const { calls, listener } = recorder();
++    target.addEventListener('test', listener, { throttle: LONG });
++    target.addEventListener('test', listener, { throttle: 0 });
++    target.addEventListener('test', listener, { debounce: 0 });
++    target.addEventListener('test', listener);
++    burst(target, 1, 2);
++    assert_array_equals(calls, [1], 'one listener, with the first limit');
++  }, 'adding the same callback again does nothing, whatever the limit');
++
++  test(() => {
++    const target = new EventTarget();
++    const { calls, listener } = recorder();
++    target.addEventListener('test', listener);
++    target.addEventListener('test', listener, { throttle: { get wait() { calls.push('wait'); return LONG; } } });
++    burst(target, 1, 2);
++    assert_array_equals(calls, ['wait', 1, 2], 'one listener, with no limit');
++  }, 'adding a callback that has no limit again with one does nothing');
++
++  promise_test(async (t) => {
++    const parent = document.createElement('div');
++    const child = parent.appendChild(document.createElement('p'));
++    const phases = [];
++    const listener = (event) => phases.push(event.eventPhase);
++    parent.addEventListener('test', listener, { debounce: WAIT, capture: true });
++    parent.addEventListener('test', listener, { debounce: WAIT });
++    child.dispatchEvent(new Event('test', { bubbles: true }));
++    assert_array_equals(phases, [], 'both calls are delayed');
++    await waitForCalls(t, phases, 2);
++    assert_array_equals(phases, [Event.CAPTURING_PHASE, Event.BUBBLING_PHASE]);
++  }, 'capture works with a limit, and makes a separate listener');
++
++  test(() => {
++    const target = new EventTarget();
++    target.addEventListener('test', null, { debounce: { get wait() { return 1; } } });
++    target.addEventListener('test', undefined, { throttle: 1 });
++    assert_throws_js(TypeError, () => target.addEventListener('test', 'text', getter('debounce')), 'the callback is converted first');
++    assert_throws_js(Error, () => target.addEventListener('test', null, getter('debounce')), 'then the options');
++  }, 'a null callback is allowed, and the callback is converted before the options');
++</script>
+diff --git a/third_party/blink/web_tests/wpt_internal/calmer-events/prevent-default.html b/third_party/blink/web_tests/wpt_internal/calmer-events/prevent-default.html
+new file mode 100644
+index 000000000..f03c41b88
+--- /dev/null
++++ b/third_party/blink/web_tests/wpt_internal/calmer-events/prevent-default.html
+@@ -0,0 +1,54 @@
++<!doctype html>
++<meta charset="utf-8">
++<title>Calmer events: preventDefault()</title>
++<link rel="help" href="https://arronei.github.io/JavaScript-Additions/calmer-events/spec/#prevent-default">
++<meta name="assert" content="A listener with a limit is passive in every call.">
++<script src="/resources/testharness.js"></script>
++<script src="/resources/testharnessreport.js"></script>
++<script src="resources/calmer.js"></script>
++<script>
++  'use strict';
++
++  for (const options of [{ debounce: { wait: LONG, edge: 'leading' } }, { throttle: LONG }, { throttle: LONG, passive: true }]) {
++    test(() => {
++      const target = new EventTarget();
++      let calls = 0;
++      target.addEventListener('test', (event) => {
++        calls++;
++        event.preventDefault();
++        event.returnValue = false;
++      }, options);
++      const event = new Event('test', { cancelable: true });
++      assert_true(target.dispatchEvent(event), 'dispatchEvent()');
++      assert_false(event.defaultPrevented, 'defaultPrevented');
++      assert_equals(calls, 1, 'precondition: the listener ran');
++      assert_true(target.dispatchEvent(new Event('test', { cancelable: true })));
++      assert_equals(calls, 1, 'the listener has a limit');
++    }, `preventDefault() does nothing in a call at the leading edge, with ${JSON.stringify(options)}`);
++  }
++
++  promise_test(async (t) => {
++    const target = new EventTarget();
++    const seen = [];
++    target.addEventListener('test', (event) => {
++      event.preventDefault();
++      event.returnValue = false;
++      seen.push(event.defaultPrevented);
++    }, { debounce: WAIT });
++    const event = new Event('test', { cancelable: true });
++    target.dispatchEvent(event);
++    await waitForCalls(t, seen, 1);
++    assert_array_equals(seen, [false], 'in the call');
++    assert_false(event.defaultPrevented, 'after the call');
++  }, 'preventDefault() does nothing in a delayed call, and defaultPrevented stays false');
++
++  promise_test(async (t) => {
++    const target = new EventTarget();
++    const seen = [];
++    target.addEventListener('test', (event) => seen.push(event.defaultPrevented), { debounce: WAIT });
++    target.addEventListener('test', (event) => event.preventDefault());
++    assert_false(target.dispatchEvent(new Event('test', { cancelable: true })), 'the other listener can prevent the default');
++    await waitForCalls(t, seen, 1);
++    assert_array_equals(seen, [true]);
++  }, 'a delayed call sees that a later listener prevented the default action');
++</script>
+diff --git a/third_party/blink/web_tests/wpt_internal/calmer-events/removing.html b/third_party/blink/web_tests/wpt_internal/calmer-events/removing.html
+new file mode 100644
+index 000000000..b7f6c0be3
+--- /dev/null
++++ b/third_party/blink/web_tests/wpt_internal/calmer-events/removing.html
+@@ -0,0 +1,199 @@
++<!doctype html>
++<meta charset="utf-8">
++<title>Calmer events: removing a listener</title>
++<link rel="help" href="https://arronei.github.io/JavaScript-Additions/calmer-events/spec/#removing">
++<meta name="assert" content="Removing a listener, in any way, drops the call that is waiting.">
++<script src="/resources/testharness.js"></script>
++<script src="/resources/testharnessreport.js"></script>
++<script src="resources/calmer.js"></script>
++<body>
++<script>
++  'use strict';
++
++  // Shows that a call that was waiting is dropped: a control listener with the same wait does get its call.
++  async function assertDropped(t, calls, expected = []) {
++    const control = new EventTarget();
++    const seen = listen(control, { debounce: WAIT });
++    send(control, 1);
++    assert_array_equals(seen, [], 'precondition: the control waits');
++    await waitForCalls(t, seen, 1);
++    await settle(t);
++    assert_array_equals(calls, expected);
++  }
++
++  for (const limit of [{ debounce: WAIT }, { throttle: { wait: WAIT, edge: 'trailing' } }]) {
++    promise_test(async (t) => {
++      const target = new EventTarget();
++      const { calls, listener } = recorder();
++      target.addEventListener('test', listener, limit);
++      send(target, 1);
++      target.removeEventListener('test', listener);
++      send(target, 2);
++      await assertDropped(t, calls);
++    }, `removeEventListener() drops a waiting call, with ${JSON.stringify(limit)}`);
++
++    promise_test(async (t) => {
++      const target = new EventTarget();
++      const controller = new AbortController();
++      const calls = listen(target, { ...limit, signal: controller.signal });
++      send(target, 1);
++      controller.abort();
++      send(target, 2);
++      await assertDropped(t, calls);
++    }, `aborting the signal drops a waiting call, with ${JSON.stringify(limit)}`);
++  }
++
++  promise_test(async (t) => {
++    const target = new EventTarget();
++    const controller = new AbortController();
++    controller.signal.addEventListener('abort', (event) => event.stopImmediatePropagation());
++    const calls = listen(target, { debounce: WAIT, signal: controller.signal });
++    send(target, 1);
++    controller.abort();
++    send(target, 2);
++    await assertDropped(t, calls);
++  }, 'aborting the signal removes the listener even if another listener stops the abort event');
++
++  promise_test(async (t) => {
++    const target = new EventTarget();
++    const { signal } = new AbortController();
++    const calls = listen(target, { debounce: WAIT, signal });
++    send(target, 1);
++    signal.dispatchEvent(new Event('abort'));
++    assert_array_equals(calls, [], 'the call is delayed');
++    await waitForCalls(t, calls, 1);
++    assert_array_equals(calls, [1]);
++  }, 'an abort event from script removes nothing');
++
++  test(() => {
++    const target = new EventTarget();
++    const controller = new AbortController();
++    const { calls, listener } = recorder();
++    target.addEventListener('test', listener, { throttle: { wait: LONG, edge: 'leading' } });
++    target.addEventListener('test', listener, { throttle: LONG, signal: controller.signal });
++    controller.abort();
++    burst(target, 1, 2);
++    assert_array_equals(calls, [1]);
++  }, 'the signal of a second add that does nothing does not remove the first listener');
++
++  promise_test(async (t) => {
++    const target = new EventTarget();
++    const { calls, listener } = recorder();
++    target.addEventListener('test', listener, { debounce: WAIT });
++    send(target, 1);
++    assert_array_equals(calls, [], 'the call is delayed');
++    target.removeEventListener('test', () => {});
++    target.removeEventListener('other', listener);
++    target.removeEventListener('test', listener, true);
++    await waitForCalls(t, calls, 1);
++    assert_array_equals(calls, [1]);
++  }, 'removing another callback, type, or phase leaves the waiting call');
++
++  promise_test(async (t) => {
++    const target = new EventTarget();
++    const { calls, listener } = recorder();
++    target.addEventListener('test', listener, { debounce: WAIT, capture: true });
++    send(target, 1);
++    target.removeEventListener('test', listener, { capture: true, debounce: -1 });
++    await assertDropped(t, calls);
++  }, 'removeEventListener() goes by capture, and does not look at the limit');
++
++  test(() => {
++    const target = new EventTarget();
++    const { calls, listener } = recorder();
++    const limit = { throttle: LONG };
++    target.addEventListener('test', listener, limit);
++    burst(target, 1, 2);
++    target.removeEventListener('test', listener);
++    target.addEventListener('test', listener, limit);
++    burst(target, 3, 4);
++    assert_array_equals(calls, [1, 3]);
++  }, 'a callback that is removed and added again starts fresh');
++
++  promise_test(async (t) => {
++    const target = new EventTarget();
++    const { calls, listener } = recorder();
++    target.addEventListener('test', listener, { debounce: WAIT });
++    send(target, 1);
++    target.removeEventListener('test', listener);
++    target.addEventListener('test', listener, { debounce: WAIT * 3 });
++    const start = performance.now();
++    send(target, 2);
++    await waitForCalls(t, calls, 1);
++    assert_greater_than_equal(performance.now() - start, WAIT * 3 - 1, 'the old wait does not end the new one');
++    assert_array_equals(calls, [2]);
++  }, 'the wait of a removed listener does not affect the one added after it');
++
++  test(() => {
++    const target = new EventTarget();
++    const { calls, listener } = recorder();
++    target.addEventListener('test', listener, { throttle: LONG, signal: AbortSignal.abort() });
++    send(target, 1);
++    target.addEventListener('test', listener, { throttle: LONG });
++    burst(target, 2, 3);
++    assert_array_equals(calls, [2]);
++  }, 'a listener with a signal that is already aborted is not added');
++
++  promise_test(async (t) => {
++    const target = new EventTarget();
++    const calls = listen(target, { debounce: WAIT, once: true });
++    burst(target, 1, 2);
++    await waitForCalls(t, calls, 1);
++    send(target, 3);
++    await assertDropped(t, calls, [2]);
++  }, 'once with debounce: the listener runs once, with the last event of the first burst');
++
++  promise_test(async (t) => {
++    const target = new EventTarget();
++    const calls = listen(target, { throttle: WAIT, once: true });
++    burst(target, 1, 2);
++    assert_array_equals(calls, [1]);
++    await assertDropped(t, calls, [1]);
++  }, 'once with throttle: the listener runs at once, and nothing waits');
++
++  promise_test(async (t) => {
++    const target = new EventTarget();
++    const calls = [];
++    const listener = (event) => {
++      calls.push(event.detail);
++      if (event.detail === 1) {
++        // It has been removed, so it can be added again.
++        target.addEventListener('test', listener);
++        send(target, 2);
++        send(target, 3);
++      }
++    };
++    target.addEventListener('test', listener, { debounce: WAIT, once: true });
++    send(target, 1);
++    assert_array_equals(calls, [], 'the call is delayed');
++    await waitForCalls(t, calls, 3);
++    assert_array_equals(calls, [1, 2, 3]);
++  }, 'once: the listener is removed before it runs');
++
++  promise_test(async (t) => {
++    const target = new EventTarget();
++    const calls = [];
++    const listener = (event) => {
++      calls.push(event.detail);
++      if (calls.length === 2) target.removeEventListener('test', listener);
++    };
++    target.addEventListener('test', listener, { throttle: WAIT });
++    burst(target, 1, 2);
++    await waitForCalls(t, calls, 2);
++    burst(target, 3, 4);
++    await assertDropped(t, calls, [1, 2]);
++  }, 'a listener can remove itself in a delayed call');
++
++  promise_test(async (t) => {
++    const parent = document.body.appendChild(document.createElement('div'));
++    const child = parent.appendChild(document.createElement('p'));
++    const calls = [];
++    parent.addEventListener('test', (event) => calls.push(event.target, event.currentTarget), { debounce: WAIT });
++    child.dispatchEvent(new Event('test', { bubbles: true }));
++    assert_array_equals(calls, [], 'the call is delayed');
++    child.remove();
++    parent.remove();
++    await waitForCalls(t, calls, 2);
++    assert_array_equals(calls, [child, parent]);
++  }, 'a waiting call still comes after its elements leave the document');
++</script>
+diff --git a/third_party/blink/web_tests/wpt_internal/calmer-events/resources/calmer.js b/third_party/blink/web_tests/wpt_internal/calmer-events/resources/calmer.js
+new file mode 100644
+index 000000000..f23f0d248
+--- /dev/null
++++ b/third_party/blink/web_tests/wpt_internal/calmer-events/resources/calmer.js
+@@ -0,0 +1,36 @@
++'use strict';
++
++// Helpers for the tests of calmer events.
++//
++// Timers can be late, so no test relies on a call coming soon. Where a test needs the first wait to still be going, it
++// dispatches its events in one go, or uses a wait that is much longer than the test.
++
++const WAIT = 100;
++const LONG = 60 * 60 * 1000; // Never ends during a test.
++
++const sleep = (t, time) => new Promise((resolve) => t.step_timeout(resolve, time));
++
++// A listener that keeps the `detail` of each event it gets, in `calls`.
++function recorder() {
++  const calls = [];
++  const listener = (event) => { calls.push(event.detail); };
++  return { calls, listener };
++}
++
++const send = (target, detail, type = 'test') => target.dispatchEvent(new CustomEvent(type, { detail }));
++
++// Dispatches one event for each detail, with nothing in between.
++function burst(target, ...details) {
++  for (const detail of details) send(target, detail);
++}
++
++const waitForCalls = (t, calls, count) =>
++  t.step_wait(() => calls.length >= count, `${count} call(s)`, 5000, 5);
++
++// Waits until well after a wait that has started has ended.
++const settle = (t, wait = WAIT) => sleep(t, wait * 3);
++
++const listen = (target, options, listener = recorder()) => {
++  target.addEventListener('test', listener.listener, options);
++  return listener.calls;
++};
+diff --git a/third_party/blink/web_tests/wpt_internal/calmer-events/resources/frame.html b/third_party/blink/web_tests/wpt_internal/calmer-events/resources/frame.html
+new file mode 100644
+index 000000000..885882bd7
+--- /dev/null
++++ b/third_party/blink/web_tests/wpt_internal/calmer-events/resources/frame.html
+@@ -0,0 +1,12 @@
++<!doctype html>
++<meta charset="utf-8">
++<title>A document whose listeners have limits</title>
++<script>
++  // In a web-platform-tests checkout, this does nothing.
++  if (location.search.includes('polyfill')) document.write('<script src="../../polyfill/calmer-events.js"><\/script>');
++</script>
++<script>
++  const top0 = parent; // `parent` is null once the frame is removed.
++  const target = new EventTarget();
++  target.addEventListener('test', () => top0.postMessage('ran', '*'), { debounce: 100 });
++</script>
+diff --git a/third_party/blink/web_tests/wpt_internal/calmer-events/resources/worker.js b/third_party/blink/web_tests/wpt_internal/calmer-events/resources/worker.js
+new file mode 100644
+index 000000000..a2b5728ce
+--- /dev/null
++++ b/third_party/blink/web_tests/wpt_internal/calmer-events/resources/worker.js
+@@ -0,0 +1,12 @@
++'use strict';
++// In a web-platform-tests checkout, this does nothing.
++if (location.search.includes('polyfill')) importScripts('../../polyfill/calmer-events.js');
++
++const target = new EventTarget();
++const calls = [];
++target.addEventListener('test', (event) => {
++  calls.push(event.detail);
++  if (calls.length === 2) postMessage(calls);
++}, { throttle: 100 });
++for (const detail of [1, 2, 3]) target.dispatchEvent(new CustomEvent('test', { detail }));
++setTimeout(() => { if (calls.length !== 2) postMessage(calls); }, 1000);
+diff --git a/third_party/blink/web_tests/wpt_internal/calmer-events/resources/worklet.js b/third_party/blink/web_tests/wpt_internal/calmer-events/resources/worklet.js
+new file mode 100644
+index 000000000..634fccab3
+--- /dev/null
++++ b/third_party/blink/web_tests/wpt_internal/calmer-events/resources/worklet.js
+@@ -0,0 +1,23 @@
++'use strict';
++
++registerProcessor('calmer', class extends AudioWorkletProcessor {
++  constructor() {
++    super();
++    const add = (options) => {
++      try {
++        this.port.addEventListener('test', () => {}, options);
++        return 'no error';
++      } catch (error) {
++        return error.name;
++      }
++    };
++    this.port.postMessage([
++      add({ debounce: 1 }),
++      add({ throttle: { wait: 1 } }),
++      add({ debounce: 1, throttle: 1 }),
++      add({ debounce: 1, passive: false }),
++      add({ passive: true }),
++    ]);
++  }
++  process() { return false; }
++});
+diff --git a/third_party/blink/web_tests/wpt_internal/calmer-events/throttle.html b/third_party/blink/web_tests/wpt_internal/calmer-events/throttle.html
+new file mode 100644
+index 000000000..80f68cece
+--- /dev/null
++++ b/third_party/blink/web_tests/wpt_internal/calmer-events/throttle.html
+@@ -0,0 +1,113 @@
++<!doctype html>
++<meta charset="utf-8">
++<title>Calmer events: throttle</title>
++<link rel="help" href="https://arronei.github.io/JavaScript-Additions/calmer-events/spec/#when-the-time-is-up">
++<meta name="assert" content="A listener with throttle runs at most once in each period, at the edge it asks for.">
++<script src="/resources/testharness.js"></script>
++<script src="/resources/testharnessreport.js"></script>
++<script src="resources/calmer.js"></script>
++<script>
++  'use strict';
++
++  for (const [name, options] of [
++    ['a number', { throttle: WAIT }],
++    ['an object', { throttle: { wait: WAIT } }],
++    ['edge: "both"', { throttle: { wait: WAIT, edge: 'both' } }],
++  ]) {
++    promise_test(async (t) => {
++      const target = new EventTarget();
++      const calls = listen(target, options);
++      const start = performance.now();
++      burst(target, 1, 2, 3);
++      assert_array_equals(calls, [1], 'the first event runs the listener at once');
++      await waitForCalls(t, calls, 2);
++      assert_greater_than_equal(performance.now() - start, WAIT - 1, 'the time until the second call');
++      await settle(t);
++      assert_array_equals(calls, [1, 3], 'then the latest event');
++      send(target, 4);
++      assert_array_equals(calls, [1, 3, 4], 'after a quiet period, the listener runs at once again');
++      await settle(t);
++      assert_array_equals(calls, [1, 3, 4], 'one event alone gives one call');
++    }, `throttle, ${name}: the listener runs at once, and then with the latest event`);
++  }
++
++  promise_test(async (t) => {
++    const target = new EventTarget();
++    const calls = listen(target, { throttle: { wait: WAIT, edge: 'leading' } });
++    burst(target, 1, 2, 3);
++    assert_array_equals(calls, [1]);
++    await settle(t);
++    assert_array_equals(calls, [1], 'nothing at the end');
++    burst(target, 4, 5);
++    assert_array_equals(calls, [1, 4], 'the next period');
++  }, 'throttle, edge: "leading": events during the period are ignored');
++
++  promise_test(async (t) => {
++    const target = new EventTarget();
++    const calls = listen(target, { throttle: { wait: WAIT, edge: 'trailing' } });
++    const start = performance.now();
++    burst(target, 1, 2, 3);
++    assert_array_equals(calls, [], 'nothing at the start');
++    await waitForCalls(t, calls, 1);
++    assert_greater_than_equal(performance.now() - start, WAIT - 1, 'the time until the call');
++    await settle(t);
++    assert_array_equals(calls, [3]);
++  }, 'throttle, edge: "trailing": the listener runs at the end of the period, with the latest event');
++
++  for (const edge of ['leading', 'trailing', 'both']) {
++    promise_test(async (t) => {
++      const target = new EventTarget();
++      const times = [];
++      target.addEventListener('test', () => times.push(performance.now()), { throttle: { wait: WAIT, edge } });
++      let sent = 0;
++      while (times.length < 4) {
++        send(target);
++        sent++;
++        await sleep(t, 5);
++        assert_less_than(sent, 1000, 'the listener runs while events keep coming');
++      }
++      for (let i = 1; i < times.length; i++) {
++        assert_greater_than_equal(times[i] - times[i - 1], WAIT - 2, `the time from call ${i} to the next`);
++      }
++      assert_greater_than(sent, times.length, 'events were left out');
++    }, `throttle, edge: "${edge}": calls keep coming during a long burst, and are never closer than the wait`);
++  }
++
++  promise_test(async (t) => {
++    const target = new EventTarget();
++    const calls = [];
++    let atOnce;
++    target.addEventListener('test', (event) => {
++      calls.push(event.detail);
++      // Right after the delayed call, before any timer can run.
++      if (event.detail === 2) queueMicrotask(() => { send(target, 3); atOnce = [...calls]; });
++    }, { throttle: WAIT });
++    burst(target, 1, 2);
++    await waitForCalls(t, calls, 3);
++    assert_array_equals(atOnce, [1, 2], 'an event right after a delayed call waits');
++    assert_array_equals(calls, [1, 2, 3]);
++  }, 'throttle: a delayed call starts a new period');
++
++  promise_test(async (t) => {
++    const target = new EventTarget();
++    const calls = listen(target, { throttle: 0 });
++    burst(target, 1, 2, 3);
++    assert_array_equals(calls, [1]);
++    await waitForCalls(t, calls, 2);
++    assert_array_equals(calls, [1, 3]);
++  }, 'throttle: 0 leaves out the events of one task between its first and last');
++
++  promise_test(async (t) => {
++    const target = new EventTarget();
++    const calls = [];
++    target.addEventListener('test', (event) => {
++      calls.push(event.detail);
++      if (event.detail === 2) send(target, 3);
++    }, { throttle: WAIT });
++    burst(target, 1, 2);
++    await waitForCalls(t, calls, 2);
++    assert_array_equals(calls, [1, 2], 'the event from inside the delayed call waits for the next period');
++    await waitForCalls(t, calls, 3);
++    assert_array_equals(calls, [1, 2, 3]);
++  }, 'throttle: the new period starts before the delayed call runs');
++</script>
+diff --git a/third_party/blink/web_tests/wpt_internal/calmer-events/worklet.https.html b/third_party/blink/web_tests/wpt_internal/calmer-events/worklet.https.html
+new file mode 100644
+index 000000000..1752c1843
+--- /dev/null
++++ b/third_party/blink/web_tests/wpt_internal/calmer-events/worklet.https.html
+@@ -0,0 +1,20 @@
++<!doctype html>
++<meta charset="utf-8">
++<title>Calmer events: worklets</title>
++<link rel="help" href="https://arronei.github.io/JavaScript-Additions/calmer-events/spec/#get-the-rate-limit">
++<meta name="assert" content="Listeners can't have a limit in a worklet, which has no timers.">
++<script src="/resources/testharness.js"></script>
++<script src="/resources/testharnessreport.js"></script>
++<script>
++  'use strict';
++
++  promise_test(async (t) => {
++    const context = new OfflineAudioContext(1, 128, 44100);
++    await context.audioWorklet.addModule('resources/worklet.js');
++    const node = new AudioWorkletNode(context, 'calmer');
++    const results = await new Promise((resolve) => {
++      node.port.onmessage = (event) => resolve(event.data);
++    });
++    assert_array_equals(results, ['NotSupportedError', 'NotSupportedError', 'TypeError', 'TypeError', 'no error']);
++  }, 'debounce and throttle throw in a worklet, after the options are checked');
++</script>
+diff --git a/tools/metrics/histograms/enums.xml b/tools/metrics/histograms/enums.xml
+index 07b8fa5c7..f17156653 100644
+--- a/tools/metrics/histograms/enums.xml
++++ b/tools/metrics/histograms/enums.xml
+@@ -14095,6 +14095,7 @@ from previous Chrome versions.
+   <int value="-313893599"
+       label="DesktopPWAsLinkCapturingWithScopeExtensions:disabled"/>
+   <int value="-313812707" label="VideoTutorials:disabled"/>
++  <int value="-312928141" label="JavaScriptAdditions:disabled"/>
+   <int value="-312144677" label="TFLiteLanguageDetectionEnabled:disabled"/>
+   <int value="-311509777"
+       label="CustomizeChromeWallpaperSearchInspirationCard:disabled"/>
+@@ -19884,6 +19885,7 @@ from previous Chrome versions.
+   <int value="1371907429" label="enable-wallet-card-import"/>
+   <int value="1372040358" label="UseDnsHttpsSvcbAddressHints:enabled"/>
+   <int value="1372680885" label="enable-mtp-write-support"/>
++  <int value="1372747445" label="JavaScriptAdditions:enabled"/>
+   <int value="1373777956" label="disable-threaded-gpu-rasterization"/>
+   <int value="1374350431" label="WebViewEmptyComponentLoaderPolicy:enabled"/>
+   <int value="1374413617" label="WebViewSupervisedUserSiteDetection:disabled"/>
+-- 
+2.43.0
+
