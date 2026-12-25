@@ -121,4 +121,33 @@
     root.innerHTML = '<p id="b"></p>';
     assert_calls(await next(), []);
   }, 'an observer can stop itself in its callback');
+
+  promise_test(async (t) => {
+    const root = fixture(t, '<p id="a" class="x"></p>');
+    const { observer, next } = record(t);
+    observer.observe(root, 'p', SUBTREE);
+    observer.observe(root, '.x', SUBTREE);
+    observer.observe(root, 'p', SUBTREE);
+    assert_calls(await next(), [['+a p', '+a .x']]);
+  }, 'observing again keeps the place in the order');
+
+  promise_test(async (t) => {
+    const root = fixture(t, '<p id="a"></p>');
+    const { observer, next } = record(t);
+    for (const selector of ['p', ' p', 'P']) observer.observe(root, selector, SUBTREE);
+    assert_calls(await next(), [['+a p', '+a  p', '+a P']]);
+  }, 'selectors that differ only as text are observed on their own');
+
+  promise_test(async (t) => {
+    const root = fixture(t, '<div><p id="a"></p></div>');
+    const target = root.firstChild;
+    const { observer, next } = record(t);
+    observer.observe(target, 'p', SUBTREE);
+    assert_calls(await next(), [['+a p']], 'before');
+    target.remove();
+    observer.unobserve(target, 'p');
+    assert_calls(await next(), [], 'removed, and unobserved');
+    root.append(target);
+    assert_calls(await next(), [], 'back in the document');
+  }, 'unobserve() works for a target that is not in a document');
 </script>

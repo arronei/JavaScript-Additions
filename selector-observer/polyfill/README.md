@@ -48,7 +48,7 @@ All 9 tests pass in Chromium.
 | 2.2 Checking for changes | `checkASelectorObserver`, `notifySelectorObservers`, `createEntry` |
 | 3.1 to 3.3 The interface, observing, and stopping | `SelectorObserver` |
 | 3.4 Entries | `SelectorObserverEntry` |
-| 3.5 Lifetime | the `WeakRef` in each registration, and `active` |
+| 3.5 Lifetime | `active`, `observersOf`, `holding`, and `isDone` |
 | 4 Changes to other standards | `schedule`, `check` |
 
 ## Where the polyfill differs from the spec
@@ -56,15 +56,19 @@ All 9 tests pass in Chromium.
 1. **Cost.** It searches the targets in every frame, even when nothing has changed. A browser only has to look when
    something that a selector depends on has changed.
 2. **Timing.** Checks run after the browser has updated layout, not before. What a callback changes is still laid out
-   and drawn in the same frame. A resize observer that the page created before the polyfill loaded runs first. If the
-   root element has no size, for example with `display: none`, checks run one frame later.
+   and drawn in the same frame. Resize observers can hear about a size from before a callback changed it, and then about
+   the new one. If the root element has no size, for example with `display: none`, checks run one frame later.
 3. **Resize observers on the root element.** If a callback changes the size of the root element while the page observes
    that too, the page gets a "ResizeObserver loop" error event, and its callback runs in the next frame.
 4. **Other documents.** A target in a frame is checked when the page that loaded the polyfill draws a frame, not when its
-   own document does.
-5. **Closed or lost targets.** Observers are dropped when their targets are garbage-collected, but only at the next check.
+   own document does. Targets in several documents share one call.
+5. **The first `observe()`.** When it's called in an animation frame callback, and nothing else is observed, the first check
+   runs in the next frame, not in the same one. Asking the resize observer at once would cause a "ResizeObserver loop"
+   error when `observe()` is called in a resize observer's callback.
+6. **Microtasks between observers.** All checks run in one resize observer callback, so promise callbacks run after the last
+   observer, not after each.
 
-None of these makes a conformance test fail: [expected-failures.json](expected-failures.json) is empty.
+Two conformance tests fail because of 5 and 6. They're listed in [expected-failures.json](expected-failures.json).
 
 ## Notes for browser engines
 
@@ -75,5 +79,6 @@ None of these makes a conformance test fail: [expected-failures.json](expected-f
 - **Asking for a frame.** A change that affects a registration has to schedule a frame, even if it draws nothing.
 - **Matching.** Use the mode that `querySelectorAll()` uses, in which links count as unvisited.
 - **Memory.** Hold targets weakly, and keep the observer alive from its targets, as for `MutationObserver`. The last
-  matches have to be held strongly until the next check, so that elements that were removed can be reported.
+  matches have to be held strongly until the next check, so that elements that were removed can be reported, also when
+  the target itself is gone.
 - **Moves.** Compare sets of elements, not the list of insertions and removals, so a move reports nothing.

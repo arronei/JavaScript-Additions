@@ -9,7 +9,7 @@ Editor: Arron Eicholz
 Local Boilerplate: copyright yes
 Abstract: This specification defines <code>SelectorObserver</code>, an object that tells a page when
     elements start or stop matching CSS selectors. It checks once per frame, before the page is
-    drawn, and hands over all the changes in one call.
+    drawn, and hands over all the changes in a document in one call.
 Markup Shorthands: markdown yes, css no
 Complain About: accidental-2119 no, missing-example-ids yes
 Assume Explicit For: yes
@@ -97,7 +97,8 @@ Each [=similar-origin window agent=] has <dfn export>selector observers</dfn>, a
 
     1. Let |result| be an empty [=ordered set=].
 
-    1. If |target| is not [=connected=], then return |result|.
+    1. If |target| is not [=connected=], or its [=Node/node document=] is not [=Document/fully active=],
+        then return |result|.
 
     1. If |target| is an [=element=], then [=set/append=] |target| to |result|.
 
@@ -114,7 +115,8 @@ Each [=similar-origin window agent=] has <dfn export>selector observers</dfn>, a
 The answers are those that <code>querySelectorAll()</code>, and <code>matches()</code> for the target,
 would give at that moment. In particular:
 
-* <code>:scope</code> is the target.
+* When the target is an element, <code>:scope</code> is the target. Otherwise it means what it means in
+    <code>querySelectorAll()</code>: the root element for a document, and nothing for a shadow root.
 * A selector for a pseudo-element, such as <code>::before</code>, is allowed and never matches.
 * User agents that hide which links have been visited, as [[SELECTORS-4]] allows, must hide it here
     too. See [[#security-privacy]].
@@ -142,8 +144,11 @@ Checks are part of drawing a frame. [[#changes]] says where they run.
 
     1. Let |stopped| and |started| be empty [=lists=].
 
+    1. Let |home| be |observer|'s [=relevant global object=]'s [=associated Document=].
+
     1. [=list/For each=] |registration| of |observer|'s [=SelectorObserver/registrations=] whose
-        [=selector registration/target=]'s [=Node/node document=] is |document|:
+        [=selector registration/target=]'s [=Node/node document=] either is |document|, or is not
+        [=Document/fully active=] while |document| is |home|:
 
         1. Let |before| be |registration|'s [=selector registration/matched elements=].
 
@@ -176,7 +181,12 @@ Checks are part of drawing a frame. [[#changes]] says where they run.
     {{SelectorObserverEntry/matches}} is |matches|.
 </div>
 
-User agents don't have to look at every element in every frame. See [[#performance]].
+Note: The second condition is for a target that was moved into a document that is never drawn, such as a
+<{template}>'s, or whose frame was removed. Nothing there matches, so what matched before is
+reported as stopped, in the next frame of the observer's own document.
+
+User agents don't have to look at every element in every frame, as long as a page can't tell. See
+[[#performance]].
 
 <h3 id=what-to-expect>What a page can expect</h3>
 
@@ -194,6 +204,8 @@ User agents don't have to look at every element in every frame. See [[#performan
     hears that it left before it hears that it arrived, whichever column it observed first.
 * **Later observers see what earlier ones did.** Observers are checked in the order they were created.
     A change that one makes is reported to those after it in the same frame.
+* **Each document is checked on its own.** An observer with targets in a page and in a frame inside it
+    can get a call for each. The page's comes first.
 * **Pages that aren't drawn aren't checked.** In a background tab, changes wait until the page is shown.
     A document that is never shown, such as one that {{DOMParser}} made, is never checked.
 
@@ -321,26 +333,29 @@ the same selector, and one is inside the other, an element in both gives two ent
 <h3 id=lifetime>Lifetime</h3>
 
 An observer doesn't keep its targets alive. A [=selector registration=] whose target can no longer
-be reached from anywhere else can be dropped, because it can't match again.
+be reached from anywhere else can't match again. It can be dropped once its [=selector
+registration/matched elements=] are empty, and not before, because until then it has elements to
+report as stopped.
 
 A user agent must not garbage-collect a {{SelectorObserver}} while it has a [=selector
-registration=] whose target is alive, even if the page has no reference to it. One with no
-registrations, and no references to it, can be collected.
+registration=] that can't be dropped, even if the page has no reference to it. A reference from the
+observer's own callback to a target doesn't keep the target alive.
 
 
 <h2 id=changes>Changes to other standards</h2>
 
 In the HTML Standard [[!HTML]], make two changes to the steps that [=update the rendering=]:
 
-1. After the step that [=run the animation frame callbacks|runs the animation frame callbacks=] for
-    each document, and before the one that recalculates styles and updates layout, add:
+1. Immediately after the step that [=run the animation frame callbacks|runs the animation frame
+    callbacks=] for each document, add:
 
     <blockquote><ins>For each <var ignore>doc</var> of <var ignore>docs</var>, [=notify selector observers=] for <var ignore>doc</var>.</ins></blockquote>
 
 1. In the step labeled <i>Unnecessary rendering</i>, add a third condition for leaving a document out:
 
     <blockquote><ins>[=Notify selector observers|notifying selector observers=] for <var ignore>doc</var> would invoke no
-        callback.</ins></blockquote>
+        callback, and would leave the [=selector registration/matched elements=] of every [=selector
+        registration=] as they are.</ins></blockquote>
 
 The first means that what a callback changes is laid out and drawn in the same frame, and that
 {{ResizeObserver}} and {{IntersectionObserver}} callbacks run later in it. What those change is found in
@@ -358,7 +373,7 @@ share one list, so that observers and watchers run in the order they were create
 Browser engineers have <a href="https://github.com/whatwg/dom/issues/77">objected</a> to
 checking selectors on every change to the page as too expensive. This design avoids that:
 
-* **At most one check per frame**, however many changes a script made.
+* **At most one check of each document per frame**, however many changes a script made.
 * **No check without a cause.** User agents already keep track of which changes can affect which
     selectors, to know when to update styles. The same records can say that no observed selector
     could have changed, and which elements need another look.
@@ -371,6 +386,9 @@ handle both for style sheets already, but a page should prefer simple selectors 
 Large changes are where one call for everything helps. A page that shows 10,000 elements at once
 gets one call with a list, not 10,000 calls.
 
+A callback should avoid reading layout, for example with <code>getBoundingClientRect()</code>, after changing the
+page. That makes the user agent update layout an extra time.
+
 
 <h2 id=a11y>Accessibility considerations</h2>
 
@@ -380,6 +398,8 @@ gets one call with a list, not 10,000 calls.
 * States such as <code>:hover</code> and <code>:active</code> depend on how someone uses the page. What
     a page does for <code>:hover</code>, it should also do for <code>:focus-visible</code> or
     <code>:focus-within</code>.
+* Disabling a control that has focus, as the button in [[#observing]] might, makes keyboard users lose
+    their place. A page can move the focus first, or use <code>aria-disabled</code>.
 * A change that a user didn't cause, such as a count that goes up, may need a [=live region=] to be noticed.
 
 
@@ -432,13 +452,21 @@ gets one call with a list, not 10,000 calls.
 </div>
 
 <div class=example id=example-popovers>
-    A video pauses while any popover is open. Script has no other single place to look for this.
+    A video pauses while any popover is open. A <code>toggle</code> event says when a popover opens or closes,
+    but not when an open one is removed from the page.
 
     <xmp highlight=js>
     let open = 0;
+    let paused = false; // Whether this code paused it.
     const observer = new SelectorObserver((changes) => {
       for (const { matches } of changes) open += matches ? 1 : -1;
-      if (open) video.pause(); else video.play();
+      if (open && !video.paused) {
+        video.pause();
+        paused = true;
+      } else if (!open && paused) {
+        video.play();
+        paused = false;
+      }
     });
     observer.observe(document, ":popover-open", { subtree: true });
     </xmp>
@@ -498,18 +526,20 @@ neighboring targets with the same selector.
     <code>subtree</code> does that job.
 * **Selectors for mutation events.** An early
     <a href="https://www.w3.org/2008/webapps/wiki/Selector-based_Mutation_Events">W3C wiki page</a>
-    has a method that takes a selector and two functions, for elements that start and stop matching.
+    has <code>watchSelector()</code>, which calls a function at once, and <code>watchSelectorAll()</code>,
+    which waits and passes a list. A flag chooses between elements that start to match and ones that stop.
 * **Filters for mutation observers.** Two issues,
     <a href="https://github.com/whatwg/dom/issues/77">77</a> and
     <a href="https://github.com/whatwg/dom/issues/398">398</a>, ask for {{MutationObserver}} to filter by
     selector or by tag name. That reports nodes being added and removed, and not states.
 * **Libraries.** <a href="https://github.com/josh/selector-observer">selector-observer</a> is one of
-    several. They show that pages want this, and that it can only be built on top of
-    {{MutationObserver}}, or by looking again in every frame.
+    several. They show that pages want this. They use {{MutationObserver}}, which misses states, or look again
+    in every frame, which is slow, or start a CSS animation on what matches and listen for
+    <code>animationstart</code>, which misses elements that stop matching or aren't rendered.
 
 <h3 id=watch-selector>A method: <code>watchSelector()</code></h3>
 
-Another proposal in this repository adds a method that calls a function for each element that starts to
+A separate proposal, being written for this repository, adds a method that calls a function for each element that starts to
 match, with an {{AbortSignal}} that ends when the element stops:
 
 <xmp highlight=js>

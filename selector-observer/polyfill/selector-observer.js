@@ -21,18 +21,26 @@
     try { return !!shadowHost.call(node); } catch { return false; }
   };
 
-  // Observers with registrations, by the order in which they were created. This keeps them alive, as the spec asks.
+  // Observers with registrations: a weak reference to the state of each, by the order in which they were created.
   const active = new Map();
   let created = 0;
+
+  // What keeps an observer alive is each of its targets, and what it still has to report as stopped. Its callback may
+  // refer to a target, so nothing else may hold it, or the target could never be collected.
+  const observersOf = new WeakMap(); // From a target to a set of states.
+  const holding = new Set(); // The states with matched elements.
 
   // A registration holds its target weakly, so that observing a node doesn't keep it alive.
   const targetOf = (registration) => registration.target.deref();
 
   // Which elements match.
 
+  // A document with no window, such as one that DOMParser made or a template's, is never drawn, and nothing in it matches.
+  const isShown = (target) => !!(typeOf(target) === Node.DOCUMENT_NODE ? target : target.ownerDocument).defaultView;
+
   function currentMatches({ target: reference, selector, subtree }) {
     const target = reference.deref();
-    if (!target?.isConnected) return [];
+    if (!target?.isConnected || !isShown(target)) return [];
     const matches = subtree ? [...target.querySelectorAll(selector)] : [];
     if (typeOf(target) === Node.ELEMENT_NODE && target.matches(selector)) matches.unshift(target);
     return matches;
@@ -42,14 +50,10 @@
 
   const sameList = (a, b) => a.length === b.length && a.every((item, i) => item === b[i]);
 
-  // A document with no window, such as one that DOMParser made, is never drawn, so it is never checked.
-  const isShown = (target) => !!target && !!(typeOf(target) === Node.DOCUMENT_NODE ? target : target.ownerDocument).defaultView;
-
   function checkASelectorObserver(state) {
     const stopped = [];
     const started = [];
     for (const registration of [...state.registrations]) {
-      if (!isShown(targetOf(registration))) continue;
       const before = registration.matchedElements;
       const now = currentMatches(registration);
       if (sameList(before, now)) continue; // The usual case, in almost every frame.
@@ -59,6 +63,7 @@
       for (const element of now) if (!was.has(element)) started.push(createEntry(element, registration.selector, true));
       registration.matchedElements = now;
     }
+    updateHolding(state);
     const changes = [...stopped, ...started];
     if (!changes.length) return;
     try {
@@ -68,14 +73,27 @@
     }
   }
 
+  const isDone = (registration) => !targetOf(registration) && !registration.matchedElements.length;
+  let activeGrew = false;
+
   function notifySelectorObservers() {
     const last = created; // An observer that a callback creates waits for the next frame.
     let id = 0;
-    // A callback can start or stop other observers, so look for the next one each time.
-    const next = () => Math.min(...[...active.keys()].filter((key) => key > id && key <= last));
-    for (id = next(); id !== Infinity; id = next()) checkASelectorObserver(active.get(id));
-    for (const state of active.values()) {
-      setRegistrations(state, state.registrations.filter((registration) => targetOf(registration)));
+    let ids;
+    do {
+      // A callback can start a later observer, so look at the list again whenever it has grown.
+      activeGrew = false;
+      ids = [...active.keys()].filter((key) => key > id && key <= last).sort((a, b) => a - b);
+      for (id of ids) {
+        const state = active.get(id)?.deref();
+        if (state) checkASelectorObserver(state);
+        if (activeGrew) break;
+      }
+    } while (activeGrew);
+    for (const [key, reference] of active) {
+      const state = reference.deref();
+      if (!state) active.delete(key);
+      else if (state.registrations.some(isDone)) setRegistrations(state, state.registrations.filter((registration) => !isDone(registration)));
     }
   }
 
@@ -104,9 +122,26 @@
   }
 
   function setRegistrations(state, registrations) {
+    for (const registration of state.registrations) observersOf.get(targetOf(registration))?.delete(state);
     state.registrations = registrations;
-    if (registrations.length) active.set(state.id, state);
-    else active.delete(state.id);
+    for (const registration of registrations) {
+      const target = targetOf(registration);
+      if (!target) continue;
+      if (!observersOf.has(target)) observersOf.set(target, new Set());
+      observersOf.get(target).add(state);
+    }
+    updateHolding(state);
+    if (!registrations.length) {
+      active.delete(state.id);
+    } else if (!active.has(state.id)) {
+      active.set(state.id, new WeakRef(state));
+      activeGrew = true;
+    }
+  }
+
+  function updateHolding(state) {
+    if (state.registrations.some(({ matchedElements }) => matchedElements.length)) holding.add(state);
+    else holding.delete(state);
   }
 
   // The API.

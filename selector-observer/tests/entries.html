@@ -97,4 +97,31 @@
     assert_equals(calls.length, 1, 'calls');
     assert_equals(calls[0].length, 500, 'entries');
   }, 'many elements come in one call');
+
+  promise_test(async (t) => {
+    const root = fixture(t, '<p id="a"></p><p id="b"></p>');
+    const { observer, next } = record(t);
+    observer.observe(root, 'p', SUBTREE);
+    await next();
+    root.append(root.firstChild);
+    assert_calls(await next(), [], 'a move');
+    root.innerHTML = '';
+    assert_calls(await next(), [['-b p', '-a p']], 'the order at the last check');
+  }, 'elements that stop are in the order of the last check, also when that one reported nothing');
+
+  promise_test(async (t) => {
+    const root = fixture(t, '<p id="b"></p><p id="a"></p>');
+    const lists = [];
+    for (let i = 0; i < 2; i++) {
+      const observer = new SelectorObserver((changes) => { lists.push(changes); });
+      t.add_cleanup(() => observer.disconnect());
+      observer.observe(root, 'p', SUBTREE);
+    }
+    await settle();
+    assert_equals(lists.length, 2);
+    assert_not_equals(lists[0], lists[1], 'each call has a list of its own');
+    lists[0].sort((x, y) => (x.target.id < y.target.id ? -1 : 1));
+    assert_equals(lists[0][0].target.id, 'a', 'a page can sort it');
+    assert_equals(lists[1][0].target.id, 'b');
+  }, 'the changes are an ordinary array, new for each call');
 </script>

@@ -5,7 +5,7 @@ not the polyfill, and load no polyfill unless the URL has `?polyfill`. The polyf
 see [the polyfill](../polyfill/).
 
 - [REQUIREMENTS.md](REQUIREMENTS.md) lists the testable requirements in the spec, the subtests that check them, and what
-  can't be tested.
+  can't be tested. It also records the independent review, and the broken implementations that the tests catch.
 - [baseline-passes.json](baseline-passes.json) is empty: no subtest passes in a browser without the feature.
   `node tools/run-tests.mjs --baseline selector-observer` checks that.
 
@@ -34,4 +34,6 @@ test to read it.
 
 ## With the polyfill
 
-`node tools/run-tests.mjs --polyfill selector-observer` runs these tests against the polyfill. All 68 subtests pass.
+`node tools/run-tests.mjs --polyfill selector-observer` runs these tests against the polyfill. 82 of the 84
+subtests pass. The [polyfill's README](../polyfill/README.md#where-the-polyfill-differs-from-the-spec) says why the
+other two can't.

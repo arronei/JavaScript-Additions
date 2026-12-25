@@ -37,9 +37,10 @@
 
 <h2>A board</h2>
 <div id="board">
-  <section><h3>To do (<span data-count=".todo">0</span>)</h3><ul id="todo"></ul></section>
-  <section><h3>Done (<span data-count=".done">0</span>)</h3><ul id="done"></ul></section>
+  <section><h3>To do (<span data-count=".todo">0</span>)</h3><ul id="todo" role="list"></ul></section>
+  <section><h3>Done (<span data-count=".done">0</span>)</h3><ul id="done" role="list"></ul></section>
 </div>
+<p role="status" id="status"></p>
 <p class="buttons">
   <button type="button" id="add">Add a card</button>
   <button type="button" id="all">Finish them all</button>
@@ -56,7 +57,7 @@
 
 <h2>What the observers were told</h2>
 <p>Each line is one call, with every change in it.</p>
-<pre id="log" tabindex="0" aria-label="Calls"></pre>
+<pre id="log" tabindex="0" role="region" aria-label="Calls"></pre>
 <h2>The code</h2>
 <pre>
 const observer = new SelectorObserver((changes) => {
@@ -89,13 +90,16 @@ validity.observe(form, ":invalid");
   const observer = new SelectorObserver((changes) => {
     for (const { selector, matches } of changes) counts[selector] += matches ? 1 : -1;
     for (const span of document.querySelectorAll('[data-count]')) span.textContent = counts[span.dataset.count];
+    $('status').textContent = `${counts['.done']} done, ${counts['.todo']} to do`;
     write(changes);
   });
   observer.observe($('board'), '.todo', { subtree: true });
   observer.observe($('board'), '.done', { subtree: true });
 
   const validity = new SelectorObserver((changes) => {
-    $('send').disabled = changes[0].matches;
+    const send = $('send');
+    if (changes[0].matches && send === document.activeElement) $('form').elements.email.focus(); // Don't lose the focus.
+    send.disabled = changes[0].matches;
     write(changes);
   });
   validity.observe($('form'), ':invalid');

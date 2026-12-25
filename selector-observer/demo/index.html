@@ -63,9 +63,10 @@
   </section>
 
   <section aria-labelledby="hover-heading">
-    <h2 id="hover-heading">Hovering</h2>
-    <p class="spec">States that only the user can change are noticed too.</p>
-    <div class="example"><button type="button" id="hover">Point at me</button> <span id="hover-status">Not hovered</span></div>
+    <h2 id="hover-heading">Hovering and focus</h2>
+    <p class="spec">States that only the user can change are noticed too. This observer watches the button for
+      <code>:hover, :focus-visible</code>.</p>
+    <div class="example"><button type="button" id="hover">Point at me</button> <span id="hover-status">No match</span></div>
     <div id="hover-checks"></div>
   </section>
 </main>
@@ -215,13 +216,13 @@
   // The check by eye.
   if (D.supported === true) {
     const status = document.getElementById('hover-status');
-    new SelectorObserver(([{ matches }]) => { status.textContent = matches ? 'Hovered' : 'Not hovered'; })
-      .observe(document.getElementById('hover'), ':hover');
+    new SelectorObserver(([{ matches }]) => { status.textContent = matches ? 'Match' : 'No match'; })
+      .observe(document.getElementById('hover'), ':hover, :focus-visible');
   }
-  D.look('Pointing at the button is noticed', spec('matching'), {
+  D.look('Pointing at the button, or reaching it with the keyboard, is noticed', spec('matching'), {
     in: '#hover-checks',
     precondition: () => D.supported === true || 'This browser has no SelectorObserver.',
-    instruction: '<p>Move the mouse over the button above, and away again. The text beside it should change to Hovered, ' +
-      'and back to Not hovered. On a touchscreen, tap the button, and then somewhere else.</p>',
+    instruction: '<p>Move the mouse over the button above, and away again. The text beside it should change to Match, ' +
+      'and back to No match. It should do the same when you reach the button with the Tab key, and leave it.</p>',
   });
 </script>

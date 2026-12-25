@@ -148,4 +148,75 @@
     root.append(p);
     assert_calls((await next()).flat().sort(), ['+a p', '-a p'], 'moved out of it');
   }, 'a document in a frame can be observed from outside');
+
+  promise_test(async (t) => {
+    const root = fixture(t, '<div><p id="a"></p></div>');
+    const target = root.firstChild;
+    const { observer, next } = record(t);
+    observer.observe(target, 'p', SUBTREE);
+    await next();
+    target.remove();
+    assert_calls(await next(), [['-a p']], 'removed');
+    root.append(target);
+    assert_calls(await next(), [['+a p']], 'back');
+  }, 'a target that was removed is still observed when it comes back');
+
+  promise_test(async (t) => {
+    const root = fixture(t, '<div hidden><p id="a"></p></div><p id="b" style="display: none"></p>');
+    const { observer, next } = record(t);
+    observer.observe(root, 'p', SUBTREE);
+    observer.observe(root.lastChild, 'p');
+    assert_calls(await next(), [['+a p', '+b p', '+b p']], 'at first');
+    root.firstChild.hidden = false;
+    root.querySelector('#a').style.display = 'none';
+    assert_calls(await next(), [], 'rendering makes no difference');
+  }, 'elements that are not rendered are reported');
+
+  promise_test(async (t) => {
+    const root = fixture(t, '<iframe></iframe><div><p id="a"></p></div>');
+    const target = root.lastChild;
+    const { observer, next } = record(t);
+    observer.observe(target, 'p', SUBTREE);
+    await next();
+    root.firstChild.contentDocument.body.append(target);
+    assert_calls(await next(), [], 'it still matches in the other document');
+    target.firstChild.remove();
+    assert_calls(await next(), [['-a p']], 'and it is still observed there');
+  }, 'a target that moves to another document is still observed');
+
+  promise_test(async (t) => {
+    const root = fixture(t, '<div><p id="a"></p></div><template></template>');
+    const target = root.firstChild;
+    const { observer, next } = record(t);
+    observer.observe(target, 'p', SUBTREE);
+    await next();
+    // Connected, but in a document that is never drawn.
+    const inert = document.implementation.createHTMLDocument('');
+    inert.body.append(target);
+    assert_calls(await next(), [['-a p']], 'in a document with no window');
+    root.append(target);
+    assert_calls(await next(), [['+a p']], 'back');
+    root.querySelector('template').content.append(target);
+    assert_calls(await next(), [['-a p']], 'in a template');
+  }, 'elements stop matching when their target moves to a document that is never drawn');
+
+  promise_test(async (t) => {
+    const root = fixture(t, '<iframe></iframe>');
+    const inner = root.firstChild.contentDocument;
+    inner.body.innerHTML = '<p id="a"></p>';
+    const { observer, next } = record(t);
+    observer.observe(inner, 'p', SUBTREE);
+    assert_calls(await next(), [['+a p']], 'before');
+    root.firstChild.remove();
+    assert_calls(await next(), [['-a p']], 'after');
+  }, 'elements stop matching when the frame they are in is removed');
+
+  promise_test(async (t) => {
+    const root = fixture(t, '<p id="a"><b id="b"></b></p>');
+    const { observer, next } = record(t);
+    observer.observe(root.firstChild, 'p, b', { subtree: 1 });
+    assert_calls(await next(), [['+a p, b', '+b p, b']], '1');
+    observer.observe(root.firstChild, 'p, b', { subtree: '' });
+    assert_calls(await next(), [['-b p, b']], 'an empty string');
+  }, 'subtree is converted to a boolean');
 </script>

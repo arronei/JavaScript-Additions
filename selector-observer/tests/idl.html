@@ -106,4 +106,16 @@
     observer.observe(document.body, { toString() { order.push('selector'); return 'p'; } }, { get subtree() { order.push('subtree'); return true; } });
     assert_array_equals(order, ['selector', 'subtree']);
   }, 'the arguments are converted in order');
+
+  test(() => {
+    const observer = new SelectorObserver(() => {});
+    const order = [];
+    const selector = { toString() { order.push('selector'); return 'p'; } };
+    const options = { get subtree() { order.push('subtree'); return true; } };
+    assert_throws_js(TypeError, () => observer.observe({}, selector, options));
+    assert_throws_js(TypeError, () => observer.unobserve({}, selector));
+    assert_array_equals(order, [], 'the target is converted first');
+    assert_throws_js(TypeError, () => observer.observe(new Text(), selector, options));
+    assert_array_equals(order, ['selector', 'subtree'], 'a node of the wrong kind is refused after every conversion');
+  }, 'the target is converted before the selector and the options');
 </script>

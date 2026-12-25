@@ -1490,7 +1490,7 @@ Possible extra rowspan handling
 </style>
   <meta content="Bikeshed version b7db7e507, updated Mon Dec 21 19:47:47 2026 -0800" name="generator">
   <link href="https://arronei.github.io/JavaScript-Additions/selector-observer/spec/" rel="canonical">
-  <meta content="8419f6e929396bb544551a3ccf5253b5febf4718" name="revision">
+  <meta content="f20e470f7b9bdef338e2b2f29df380c75f747daa" name="revision">
   <meta content="dark light" name="color-scheme">
 <style>/* Boilerplate: style-autolinks */
 .css.css, .property.property, .descriptor.descriptor {
@@ -2219,7 +2219,7 @@ Parts of this work may be from another specification document.  If so, those par
    <h2 class="heading no-num no-ref no-toc settled" id="abstract"><span class="content">Abstract</span></h2>
    <p>This specification defines <code>SelectorObserver</code>, an object that tells a page when
 elements start or stop matching CSS selectors. It checks once per frame, before the page is
-drawn, and hands over all the changes in one call.</p>
+drawn, and hands over all the changes in a document in one call.</p>
   </div>
   <div data-fill-with="at-risk"></div>
   <nav data-fill-with="table-of-contents" id="toc">
@@ -2351,7 +2351,8 @@ initially empty.</p>
      <li data-md>
       <p>Let <var>result</var> be an empty <a data-link-type="dfn" href="https://infra.spec.whatwg.org/#ordered-set" id="ref-for-ordered-set①">ordered set</a>.</p>
      <li data-md>
-      <p>If <var>target</var> is not <a data-link-type="dfn" href="https://dom.spec.whatwg.org/#connected" id="ref-for-connected">connected</a>, then return <var>result</var>.</p>
+      <p>If <var>target</var> is not <a data-link-type="dfn" href="https://dom.spec.whatwg.org/#connected" id="ref-for-connected">connected</a>, or its <a data-link-type="dfn" href="https://dom.spec.whatwg.org/#concept-node-document" id="ref-for-concept-node-document">node document</a> is not <a data-link-type="dfn" href="https://html.spec.whatwg.org/multipage/document-sequences.html#fully-active" id="ref-for-fully-active">fully active</a>,
+then return <var>result</var>.</p>
      <li data-md>
       <p>If <var>target</var> is an <a data-link-type="dfn" href="https://dom.spec.whatwg.org/#concept-element" id="ref-for-concept-element①">element</a>, then <a data-link-type="dfn" href="https://infra.spec.whatwg.org/#set-append" id="ref-for-set-append">append</a> <var>target</var> to <var>result</var>.</p>
      <li data-md>
@@ -2369,7 +2370,8 @@ given <var>registration</var>’s <a data-link-type="dfn" href="#selector-regist
 would give at that moment. In particular:</p>
    <ul>
     <li data-md>
-     <p><code>:scope</code> is the target.</p>
+     <p>When the target is an element, <code>:scope</code> is the target. Otherwise it means what it means in
+<code>querySelectorAll()</code>: the root element for a document, and nothing for a shadow root.</p>
     <li data-md>
      <p>A selector for a pseudo-element, such as <code>::before</code>, is allowed and never matches.</p>
     <li data-md>
@@ -2403,8 +2405,11 @@ and <var>document</var>.</p>
      <li data-md>
       <p>Let <var>stopped</var> and <var>started</var> be empty <a data-link-type="dfn" href="https://infra.spec.whatwg.org/#list" id="ref-for-list②">lists</a>.</p>
      <li data-md>
+      <p>Let <var>home</var> be <var>observer</var>’s <a data-link-type="dfn" href="https://html.spec.whatwg.org/multipage/webappapis.html#concept-relevant-global" id="ref-for-concept-relevant-global">relevant global object</a>’s <a data-link-type="dfn" href="https://html.spec.whatwg.org/multipage/nav-history-apis.html#concept-document-window" id="ref-for-concept-document-window">associated Document</a>.</p>
+     <li data-md>
       <p><a data-link-type="dfn" href="https://infra.spec.whatwg.org/#list-iterate" id="ref-for-list-iterate①">For each</a> <var>registration</var> of <var>observer</var>’s <a data-link-type="dfn" href="#selectorobserver-registrations" id="ref-for-selectorobserver-registrations">registrations</a> whose
-<a data-link-type="dfn" href="#selector-registration-target" id="ref-for-selector-registration-target①">target</a>’s <a data-link-type="dfn" href="https://dom.spec.whatwg.org/#concept-node-document" id="ref-for-concept-node-document">node document</a> is <var>document</var>:</p>
+<a data-link-type="dfn" href="#selector-registration-target" id="ref-for-selector-registration-target①">target</a>’s <a data-link-type="dfn" href="https://dom.spec.whatwg.org/#concept-node-document" id="ref-for-concept-node-document①">node document</a> either is <var>document</var>, or is not
+<a data-link-type="dfn" href="https://html.spec.whatwg.org/multipage/document-sequences.html#fully-active" id="ref-for-fully-active①">fully active</a> while <var>document</var> is <var>home</var>:</p>
       <ol>
        <li data-md>
         <p>Let <var>before</var> be <var>registration</var>’s <a data-link-type="dfn" href="#selector-registration-matched-elements" id="ref-for-selector-registration-matched-elements">matched elements</a>.</p>
@@ -2438,7 +2443,11 @@ to <var>started</var> a <a data-link-type="dfn" href="#new-selector-observer-ent
     <var>registration</var>’s <a data-link-type="dfn" href="#selector-registration-selector-text" id="ref-for-selector-registration-selector-text①">selector text</a>, and whose
     <code class="idl"><a data-link-type="idl" href="#dom-selectorobserverentry-matches" id="ref-for-dom-selectorobserverentry-matches">matches</a></code> is <var>matches</var>.
 </div>
-   <p>User agents don’t have to look at every element in every frame. See <a href="#performance">§ 5 Performance considerations</a>.</p>
+   <p class="note" role="note"><span class="marker">Note:</span> The second condition is for a target that was moved into a document that is never drawn, such as a
+<code><a data-link-type="element" href="https://html.spec.whatwg.org/multipage/scripting.html#the-template-element" id="ref-for-the-template-element">template</a></code>’s, or whose frame was removed. Nothing there matches, so what matched before is
+reported as stopped, in the next frame of the observer’s own document.</p>
+   <p>User agents don’t have to look at every element in every frame, as long as a page can’t tell. See
+<a href="#performance">§ 5 Performance considerations</a>.</p>
    <h3 class="heading settled" data-level="2.3" id="what-to-expect"><span class="secno">2.3. </span><span class="content">What a page can expect</span><a class="self-link" href="#what-to-expect"></a></h3>
    <p><em>This section is non-normative.</em></p>
    <ul>
@@ -2460,6 +2469,9 @@ hears that it left before it hears that it arrived, whichever column it observed
     <li data-md>
      <p><strong>Later observers see what earlier ones did.</strong> Observers are checked in the order they were created.
 A change that one makes is reported to those after it in the same frame.</p>
+    <li data-md>
+     <p><strong>Each document is checked on its own.</strong> An observer with targets in a page and in a frame inside it
+can get a call for each. The page’s comes first.</p>
     <li data-md>
      <p><strong>Pages that aren’t drawn aren’t checked.</strong> In a background tab, changes wait until the page is shown.
 A document that is never shown, such as one that <code class="idl"><a data-link-type="idl" href="https://html.spec.whatwg.org/multipage/dynamic-markup-insertion.html#domparser" id="ref-for-domparser">DOMParser</a></code> made, is never checked.</p>
@@ -2582,15 +2594,16 @@ match has to keep track of them.</p>
 the same selector, and one is inside the other, an element in both gives two entries that look alike.</p>
    <h3 class="heading settled" data-level="3.5" id="lifetime"><span class="secno">3.5. </span><span class="content">Lifetime</span><a class="self-link" href="#lifetime"></a></h3>
    <p>An observer doesn’t keep its targets alive. A <a data-link-type="dfn" href="#selector-registration" id="ref-for-selector-registration⑥">selector registration</a> whose target can no longer
-be reached from anywhere else can be dropped, because it can’t match again.</p>
-   <p>A user agent must not garbage-collect a <code class="idl"><a data-link-type="idl" href="#selectorobserver" id="ref-for-selectorobserver⑥">SelectorObserver</a></code> while it has a <a data-link-type="dfn" href="#selector-registration" id="ref-for-selector-registration⑦">selector registration</a> whose target is alive, even if the page has no reference to it. One with no
-registrations, and no references to it, can be collected.</p>
+be reached from anywhere else can’t match again. It can be dropped once its <a data-link-type="dfn" href="#selector-registration-matched-elements" id="ref-for-selector-registration-matched-elements②">matched elements</a> are empty, and not before, because until then it has elements to
+report as stopped.</p>
+   <p>A user agent must not garbage-collect a <code class="idl"><a data-link-type="idl" href="#selectorobserver" id="ref-for-selectorobserver⑥">SelectorObserver</a></code> while it has a <a data-link-type="dfn" href="#selector-registration" id="ref-for-selector-registration⑦">selector registration</a> that can’t be dropped, even if the page has no reference to it. A reference from the
+observer’s own callback to a target doesn’t keep the target alive.</p>
    <h2 class="heading settled" data-level="4" id="changes"><span class="secno">4. </span><span class="content">Changes to other standards</span><a class="self-link" href="#changes"></a></h2>
    <p>In the HTML Standard <a data-link-type="biblio" href="#biblio-html" title="HTML Standard">[HTML]</a>, make two changes to the steps that <a data-link-type="dfn" href="https://html.spec.whatwg.org/multipage/webappapis.html#update-the-rendering" id="ref-for-update-the-rendering">update the rendering</a>:</p>
    <ol>
     <li data-md>
-     <p>After the step that <a data-link-type="dfn" href="https://html.spec.whatwg.org/multipage/imagebitmap-and-animations.html#run-the-animation-frame-callbacks" id="ref-for-run-the-animation-frame-callbacks">runs the animation frame callbacks</a> for
-each document, and before the one that recalculates styles and updates layout, add:</p>
+     <p>Immediately after the step that <a data-link-type="dfn" href="https://html.spec.whatwg.org/multipage/imagebitmap-and-animations.html#run-the-animation-frame-callbacks" id="ref-for-run-the-animation-frame-callbacks">runs the animation frame
+callbacks</a> for each document, add:</p>
      <blockquote>
       <ins>For each <var>doc</var> of <var>docs</var>, <a data-link-type="dfn" href="#notify-selector-observers" id="ref-for-notify-selector-observers">notify selector observers</a> for <var>doc</var>.</ins>
      </blockquote>
@@ -2598,7 +2611,7 @@ each document, and before the one that recalculates styles and updates layout, a
      <p>In the step labeled <i>Unnecessary rendering</i>, add a third condition for leaving a document out:</p>
      <blockquote>
       <ins><a data-link-type="dfn" href="#notify-selector-observers" id="ref-for-notify-selector-observers①">notifying selector observers</a> for <var>doc</var> would invoke no
-    callback.</ins>
+    callback, and would leave the <a data-link-type="dfn" href="#selector-registration-matched-elements" id="ref-for-selector-registration-matched-elements③">matched elements</a> of every <a data-link-type="dfn" href="#selector-registration" id="ref-for-selector-registration⑧">selector registration</a> as they are.</ins>
      </blockquote>
    </ol>
    <p>The first means that what a callback changes is laid out and drawn in the same frame, and that
@@ -2613,7 +2626,7 @@ share one list, so that observers and watchers run in the order they were create
 checking selectors on every change to the page as too expensive. This design avoids that:</p>
    <ul>
     <li data-md>
-     <p><strong>At most one check per frame</strong>, however many changes a script made.</p>
+     <p><strong>At most one check of each document per frame</strong>, however many changes a script made.</p>
     <li data-md>
      <p><strong>No check without a cause.</strong> User agents already keep track of which changes can affect which
 selectors, to know when to update styles. The same records can say that no observed selector
@@ -2626,6 +2639,8 @@ far above it, and one insertion can change <code>:nth-child()</code> for every s
 handle both for style sheets already, but a page should prefer simple selectors and small targets.</p>
    <p>Large changes are where one call for everything helps. A page that shows 10,000 elements at once
 gets one call with a list, not 10,000 calls.</p>
+   <p>A callback should avoid reading layout, for example with <code>getBoundingClientRect()</code>, after changing the
+page. That makes the user agent update layout an extra time.</p>
    <h2 class="heading settled" data-level="6" id="a11y"><span class="secno">6. </span><span class="content">Accessibility considerations</span><a class="self-link" href="#a11y"></a></h2>
    <ul>
     <li data-md>
@@ -2636,6 +2651,9 @@ isn’t ready. Assistive technology should be given the element in its final sta
      <p>States such as <code>:hover</code> and <code>:active</code> depend on how someone uses the page. What
 a page does for <code>:hover</code>, it should also do for <code>:focus-visible</code> or
 <code>:focus-within</code>.</p>
+    <li data-md>
+     <p>Disabling a control that has focus, as the button in <a href="#observing">§ 3.2 Observing</a> might, makes keyboard users lose
+their place. A page can move the focus first, or use <code>aria-disabled</code>.</p>
     <li data-md>
      <p>A change that a user didn’t cause, such as a count that goes up, may need a <a data-link-type="dfn" href="https://w3c.github.io/aria/#dfn-live-region" id="ref-for-dfn-live-region">live region</a> to be noticed.</p>
    </ul>
@@ -2690,13 +2708,21 @@ observer.observe(document, "app-chart:not(:defined), app-map:not(:defined)", { s
    </div>
    <div class="example" id="example-popovers">
     <a class="self-link" href="#example-popovers"></a>
-    A video pauses while any popover is open. Script has no other single place to look for this.
+    A video pauses while any popover is open. A <code>toggle</code> event says when a popover opens or closes,
+    but not when an open one is removed from the page.
 
     
 <pre class="highlight" data-language="javascript">let open = 0;
+let paused = false; // Whether this code paused it.
 const observer = new SelectorObserver((changes) => {
   for (const { matches } of changes) open += matches ? 1 : -1;
-  if (open) video.pause(); else video.play();
+  if (open &amp;&amp; !video.paused) {
+    video.pause();
+    paused = true;
+  } else if (!open &amp;&amp; paused) {
+    video.play();
+    paused = false;
+  }
 });
 observer.observe(document, ":popover-open", { subtree: true });
 </pre>
@@ -2746,7 +2772,8 @@ issue</a> asks for something like <code>matchMedia()</code> for an element: an o
     <li data-md>
      <p><strong>Selectors for mutation events.</strong> An early
 <a href="https://www.w3.org/2008/webapps/wiki/Selector-based_Mutation_Events">W3C wiki page</a>
-has a method that takes a selector and two functions, for elements that start and stop matching.</p>
+has <code>watchSelector()</code>, which calls a function at once, and <code>watchSelectorAll()</code>,
+which waits and passes a list. A flag chooses between elements that start to match and ones that stop.</p>
     <li data-md>
      <p><strong>Filters for mutation observers.</strong> Two issues,
 <a href="https://github.com/whatwg/dom/issues/77">77</a> and
@@ -2754,11 +2781,12 @@ has a method that takes a selector and two functions, for elements that start an
 selector or by tag name. That reports nodes being added and removed, and not states.</p>
     <li data-md>
      <p><strong>Libraries.</strong> <a href="https://github.com/josh/selector-observer">selector-observer</a> is one of
-several. They show that pages want this, and that it can only be built on top of
-<code class="idl"><a data-link-type="idl" href="https://dom.spec.whatwg.org/#mutationobserver" id="ref-for-mutationobserver④">MutationObserver</a></code>, or by looking again in every frame.</p>
+several. They show that pages want this. They use <code class="idl"><a data-link-type="idl" href="https://dom.spec.whatwg.org/#mutationobserver" id="ref-for-mutationobserver④">MutationObserver</a></code>, which misses states, or look again
+in every frame, which is slow, or start a CSS animation on what matches and listen for
+<code>animationstart</code>, which misses elements that stop matching or aren’t rendered.</p>
    </ul>
    <h3 class="heading settled" data-level="9.2" id="watch-selector"><span class="secno">9.2. </span><span class="content">A method: <code>watchSelector()</code></span><a class="self-link" href="#watch-selector"></a></h3>
-   <p>Another proposal in this repository adds a method that calls a function for each element that starts to
+   <p>A separate proposal, being written for this repository, adds a method that calls a function for each element that starts to
 match, with an <code class="idl"><a data-link-type="idl" href="https://dom.spec.whatwg.org/#abortsignal" id="ref-for-abortsignal">AbortSignal</a></code> that ends when the element stops:</p>
 <pre class="highlight" data-language="javascript">document.watchSelector(".tooltip", (element, signal) => {
   element.addEventListener("pointerenter", showTip, { signal });
@@ -3040,10 +3068,14 @@ limit?</p>
     <a data-link-type="biblio">[HTML]</a> defines the following terms:
     <ul>
      <li><span class="dfn-paneled" id="dbd32973">DOMParser</span>
+     <li><span class="dfn-paneled" id="3349d69f">associated Document</span>
+     <li><span class="dfn-paneled" id="0e3ba9f8">fully active</span>
      <li><span class="dfn-paneled" id="d8049b98">relevant agent</span>
+     <li><span class="dfn-paneled" id="e99bd18e">relevant global object</span>
      <li><span class="dfn-paneled" id="5991ccfb">relevant realm</span>
      <li><span class="dfn-paneled" id="385fbb31">run the animation frame callbacks</span>
      <li><span class="dfn-paneled" id="5fb7067a">similar-origin window agent</span>
+     <li><span class="dfn-paneled" id="1a2531bb">template</span>
      <li><span class="dfn-paneled" id="b815f411">update the rendering</span>
     </ul>
    <li>
@@ -3364,18 +3396,21 @@ let dfnPanelData = {
 "03afaf9c": {"dfnID":"03afaf9c","dfnText":"empty","external":true,"refSections":[{"refs":[{"id":"ref-for-list-empty"}],"title":"3.3. Stopping"}],"url":"https://infra.spec.whatwg.org/#list-empty"},
 "0698d556": {"dfnID":"0698d556","dfnText":"string","external":true,"refSections":[{"refs":[{"id":"ref-for-string"}],"title":"2. Model"}],"url":"https://infra.spec.whatwg.org/#string"},
 "0754de76": {"dfnID":"0754de76","dfnText":"Live Region","external":true,"refSections":[{"refs":[{"id":"ref-for-dfn-live-region"}],"title":"6. Accessibility considerations"}],"url":"https://w3c.github.io/aria/#dfn-live-region"},
+"0e3ba9f8": {"dfnID":"0e3ba9f8","dfnText":"fully active","external":true,"refSections":[{"refs":[{"id":"ref-for-fully-active"}],"title":"2.1. Which elements match"},{"refs":[{"id":"ref-for-fully-active①"}],"title":"2.2. Checking for changes"}],"url":"https://html.spec.whatwg.org/multipage/document-sequences.html#fully-active"},
 "10ce5f6f": {"dfnID":"10ce5f6f","dfnText":"invoke","external":true,"refSections":[{"refs":[{"id":"ref-for-invoke-a-callback-function"}],"title":"2.2. Checking for changes"}],"url":"https://webidl.spec.whatwg.org/#invoke-a-callback-function"},
 "16d07e10": {"dfnID":"16d07e10","dfnText":"for each","external":true,"refSections":[{"refs":[{"id":"ref-for-list-iterate"},{"id":"ref-for-list-iterate①"},{"id":"ref-for-list-iterate②"},{"id":"ref-for-list-iterate③"}],"title":"2.2. Checking for changes"}],"url":"https://infra.spec.whatwg.org/#list-iterate"},
 "19f9e9df": {"dfnID":"19f9e9df","dfnText":"shadow tree","external":true,"refSections":[{"refs":[{"id":"ref-for-concept-shadow-tree"}],"title":"2.1. Which elements match"}],"url":"https://dom.spec.whatwg.org/#concept-shadow-tree"},
+"1a2531bb": {"dfnID":"1a2531bb","dfnText":"template","external":true,"refSections":[{"refs":[{"id":"ref-for-the-template-element"}],"title":"2.2. Checking for changes"}],"url":"https://html.spec.whatwg.org/multipage/scripting.html#the-template-element"},
 "1cd7ff31": {"dfnID":"1cd7ff31","dfnText":"ShadowRoot","external":true,"refSections":[{"refs":[{"id":"ref-for-shadowroot"}],"title":"2.1. Which elements match"}],"url":"https://dom.spec.whatwg.org/#shadowroot"},
 "25538777": {"dfnID":"25538777","dfnText":"tree order","external":true,"refSections":[{"refs":[{"id":"ref-for-concept-tree-order"}],"title":"2.1. Which elements match"}],"url":"https://dom.spec.whatwg.org/#concept-tree-order"},
 "27d9b7ea": {"dfnID":"27d9b7ea","dfnText":"element","external":true,"refSections":[{"refs":[{"id":"ref-for-concept-element"}],"title":"2. Model"},{"refs":[{"id":"ref-for-concept-element①"},{"id":"ref-for-concept-element②"}],"title":"2.1. Which elements match"},{"refs":[{"id":"ref-for-concept-element③"}],"title":"2.2. Checking for changes"},{"refs":[{"id":"ref-for-concept-element④"}],"title":"3.2. Observing"}],"url":"https://dom.spec.whatwg.org/#concept-element"},
 "296f3551": {"dfnID":"296f3551","dfnText":"Element","external":true,"refSections":[{"refs":[{"id":"ref-for-element"}],"title":"3.1. The SelectorObserver interface"},{"refs":[{"id":"ref-for-element①"}],"title":"3.4. Entries"}],"url":"https://dom.spec.whatwg.org/#element"},
 "2ef14d2e": {"dfnID":"2ef14d2e","dfnText":"nodes","external":true,"refSections":[{"refs":[{"id":"ref-for-concept-node"}],"title":"2. Model"}],"url":"https://dom.spec.whatwg.org/#concept-node"},
+"3349d69f": {"dfnID":"3349d69f","dfnText":"associated Document","external":true,"refSections":[{"refs":[{"id":"ref-for-concept-document-window"}],"title":"2.2. Checking for changes"}],"url":"https://html.spec.whatwg.org/multipage/nav-history-apis.html#concept-document-window"},
 "385fbb31": {"dfnID":"385fbb31","dfnText":"run the animation frame callbacks","external":true,"refSections":[{"refs":[{"id":"ref-for-run-the-animation-frame-callbacks"}],"title":"4. Changes to other standards"}],"url":"https://html.spec.whatwg.org/multipage/imagebitmap-and-animations.html#run-the-animation-frame-callbacks"},
 "3fcc582f": {"dfnID":"3fcc582f","dfnText":"shadow root","external":true,"refSections":[{"refs":[{"id":"ref-for-concept-shadow-root"}],"title":"3.2. Observing"}],"url":"https://dom.spec.whatwg.org/#concept-shadow-root"},
 "4013a022": {"dfnID":"4013a022","dfnText":"this","external":true,"refSections":[{"refs":[{"id":"ref-for-this"},{"id":"ref-for-this①"}],"title":"3.1. The SelectorObserver interface"},{"refs":[{"id":"ref-for-this②"},{"id":"ref-for-this③"}],"title":"3.2. Observing"},{"refs":[{"id":"ref-for-this④"},{"id":"ref-for-this⑤"}],"title":"3.3. Stopping"}],"url":"https://webidl.spec.whatwg.org/#this"},
-"5216e1a0": {"dfnID":"5216e1a0","dfnText":"node document","external":true,"refSections":[{"refs":[{"id":"ref-for-concept-node-document"}],"title":"2.2. Checking for changes"}],"url":"https://dom.spec.whatwg.org/#concept-node-document"},
+"5216e1a0": {"dfnID":"5216e1a0","dfnText":"node document","external":true,"refSections":[{"refs":[{"id":"ref-for-concept-node-document"}],"title":"2.1. Which elements match"},{"refs":[{"id":"ref-for-concept-node-document①"}],"title":"2.2. Checking for changes"}],"url":"https://dom.spec.whatwg.org/#concept-node-document"},
 "53275e46": {"dfnID":"53275e46","dfnText":"append (for list)","external":true,"refSections":[{"refs":[{"id":"ref-for-list-append"},{"id":"ref-for-list-append①"}],"title":"2.2. Checking for changes"},{"refs":[{"id":"ref-for-list-append②"}],"title":"3.1. The SelectorObserver interface"},{"refs":[{"id":"ref-for-list-append③"}],"title":"3.2. Observing"}],"url":"https://infra.spec.whatwg.org/#list-append"},
 "5372cca8": {"dfnID":"5372cca8","dfnText":"boolean","external":true,"refSections":[{"refs":[{"id":"ref-for-idl-boolean"},{"id":"ref-for-idl-boolean①"}],"title":"3.1. The SelectorObserver interface"},{"refs":[{"id":"ref-for-idl-boolean②"}],"title":"3.2. Observing"},{"refs":[{"id":"ref-for-idl-boolean③"}],"title":"3.4. Entries"}],"url":"https://webidl.spec.whatwg.org/#idl-boolean"},
 "56f81a8e": {"dfnID":"56f81a8e","dfnText":"new","external":true,"refSections":[{"refs":[{"id":"ref-for-new"}],"title":"2.2. Checking for changes"}],"url":"https://webidl.spec.whatwg.org/#new"},
@@ -3432,12 +3467,13 @@ let dfnPanelData = {
 "dom-selectorobserverentry-selector": {"dfnID":"dom-selectorobserverentry-selector","dfnText":"selector","external":false,"refSections":[{"refs":[{"id":"ref-for-dom-selectorobserverentry-selector"}],"title":"2.2. Checking for changes"},{"refs":[{"id":"ref-for-dom-selectorobserverentry-selector①"}],"title":"3.1. The SelectorObserver interface"}],"url":"#dom-selectorobserverentry-selector"},
 "dom-selectorobserverentry-target": {"dfnID":"dom-selectorobserverentry-target","dfnText":"target","external":false,"refSections":[{"refs":[{"id":"ref-for-dom-selectorobserverentry-target"}],"title":"2.2. Checking for changes"},{"refs":[{"id":"ref-for-dom-selectorobserverentry-target①"}],"title":"3.1. The SelectorObserver interface"}],"url":"#dom-selectorobserverentry-target"},
 "dom-selectorobserverinit-subtree": {"dfnID":"dom-selectorobserverinit-subtree","dfnText":"subtree","external":false,"refSections":[{"refs":[{"id":"ref-for-dom-selectorobserverinit-subtree"}],"title":"3.1. The SelectorObserver interface"},{"refs":[{"id":"ref-for-dom-selectorobserverinit-subtree①"}],"title":"3.2. Observing"}],"url":"#dom-selectorobserverinit-subtree"},
+"e99bd18e": {"dfnID":"e99bd18e","dfnText":"relevant global object","external":true,"refSections":[{"refs":[{"id":"ref-for-concept-relevant-global"}],"title":"2.2. Checking for changes"}],"url":"https://html.spec.whatwg.org/multipage/webappapis.html#concept-relevant-global"},
 "eec5e973": {"dfnID":"eec5e973","dfnText":"parse a selector","external":true,"refSections":[{"refs":[{"id":"ref-for-parse-a-selector"}],"title":"3.2. Observing"}],"url":"https://drafts.csswg.org/selectors-4/#parse-a-selector"},
 "new-selector-observer-entry": {"dfnID":"new-selector-observer-entry","dfnText":"new selector observer entry","external":false,"refSections":[{"refs":[{"id":"ref-for-new-selector-observer-entry"},{"id":"ref-for-new-selector-observer-entry①"}],"title":"2.2. Checking for changes"}],"url":"#new-selector-observer-entry"},
 "notify-selector-observers": {"dfnID":"notify-selector-observers","dfnText":"notify selector observers","external":false,"refSections":[{"refs":[{"id":"ref-for-notify-selector-observers"},{"id":"ref-for-notify-selector-observers①"}],"title":"4. Changes to other standards"}],"url":"#notify-selector-observers"},
 "selector-observers": {"dfnID":"selector-observers","dfnText":"selector observers","external":false,"refSections":[{"refs":[{"id":"ref-for-selector-observers"}],"title":"2.2. Checking for changes"},{"refs":[{"id":"ref-for-selector-observers①"}],"title":"3.1. The SelectorObserver interface"}],"url":"#selector-observers"},
-"selector-registration": {"dfnID":"selector-registration","dfnText":"selector registration","external":false,"refSections":[{"refs":[{"id":"ref-for-selector-registration"}],"title":"2. Model"},{"refs":[{"id":"ref-for-selector-registration①"}],"title":"2.1. Which elements match"},{"refs":[{"id":"ref-for-selector-registration②"}],"title":"2.2. Checking for changes"},{"refs":[{"id":"ref-for-selector-registration③"},{"id":"ref-for-selector-registration④"}],"title":"3.2. Observing"},{"refs":[{"id":"ref-for-selector-registration⑤"}],"title":"3.3. Stopping"},{"refs":[{"id":"ref-for-selector-registration⑥"},{"id":"ref-for-selector-registration⑦"}],"title":"3.5. Lifetime"}],"url":"#selector-registration"},
-"selector-registration-matched-elements": {"dfnID":"selector-registration-matched-elements","dfnText":"matched elements","external":false,"refSections":[{"refs":[{"id":"ref-for-selector-registration-matched-elements"},{"id":"ref-for-selector-registration-matched-elements①"}],"title":"2.2. Checking for changes"}],"url":"#selector-registration-matched-elements"},
+"selector-registration": {"dfnID":"selector-registration","dfnText":"selector registration","external":false,"refSections":[{"refs":[{"id":"ref-for-selector-registration"}],"title":"2. Model"},{"refs":[{"id":"ref-for-selector-registration①"}],"title":"2.1. Which elements match"},{"refs":[{"id":"ref-for-selector-registration②"}],"title":"2.2. Checking for changes"},{"refs":[{"id":"ref-for-selector-registration③"},{"id":"ref-for-selector-registration④"}],"title":"3.2. Observing"},{"refs":[{"id":"ref-for-selector-registration⑤"}],"title":"3.3. Stopping"},{"refs":[{"id":"ref-for-selector-registration⑥"},{"id":"ref-for-selector-registration⑦"}],"title":"3.5. Lifetime"},{"refs":[{"id":"ref-for-selector-registration⑧"}],"title":"4. Changes to other standards"}],"url":"#selector-registration"},
+"selector-registration-matched-elements": {"dfnID":"selector-registration-matched-elements","dfnText":"matched elements","external":false,"refSections":[{"refs":[{"id":"ref-for-selector-registration-matched-elements"},{"id":"ref-for-selector-registration-matched-elements①"}],"title":"2.2. Checking for changes"},{"refs":[{"id":"ref-for-selector-registration-matched-elements②"}],"title":"3.5. Lifetime"},{"refs":[{"id":"ref-for-selector-registration-matched-elements③"}],"title":"4. Changes to other standards"}],"url":"#selector-registration-matched-elements"},
 "selector-registration-selector": {"dfnID":"selector-registration-selector","dfnText":"selector","external":false,"refSections":[{"refs":[{"id":"ref-for-selector-registration-selector"}],"title":"2.1. Which elements match"},{"refs":[{"id":"ref-for-selector-registration-selector①"}],"title":"3.2. Observing"}],"url":"#selector-registration-selector"},
 "selector-registration-selector-text": {"dfnID":"selector-registration-selector-text","dfnText":"selector text","external":false,"refSections":[{"refs":[{"id":"ref-for-selector-registration-selector-text"}],"title":"2. Model"},{"refs":[{"id":"ref-for-selector-registration-selector-text①"}],"title":"2.2. Checking for changes"},{"refs":[{"id":"ref-for-selector-registration-selector-text②"},{"id":"ref-for-selector-registration-selector-text③"}],"title":"3.2. Observing"},{"refs":[{"id":"ref-for-selector-registration-selector-text④"}],"title":"3.3. Stopping"}],"url":"#selector-registration-selector-text"},
 "selector-registration-subtree": {"dfnID":"selector-registration-subtree","dfnText":"subtree","external":false,"refSections":[{"refs":[{"id":"ref-for-selector-registration-subtree"}],"title":"2.1. Which elements match"},{"refs":[{"id":"ref-for-selector-registration-subtree①"},{"id":"ref-for-selector-registration-subtree②"}],"title":"3.2. Observing"}],"url":"#selector-registration-subtree"},
@@ -4352,8 +4388,12 @@ let refsData = {
 "https://drafts.csswg.org/resize-observer-1/#resizeobserver": {"displayText":"ResizeObserver","export":true,"for_":[],"level":"1","normative":true,"shortname":"resize-observer","spec":"resize-observer-1","status":"current","text":"ResizeObserver","type":"interface","url":"https://drafts.csswg.org/resize-observer-1/#resizeobserver"},
 "https://drafts.csswg.org/selectors-4/#match-a-selector-against-an-element": {"displayText":"match a selector against an element","export":true,"for_":[],"level":"4","normative":true,"shortname":"selectors","spec":"selectors-4","status":"current","text":"match a selector against an element","type":"dfn","url":"https://drafts.csswg.org/selectors-4/#match-a-selector-against-an-element"},
 "https://drafts.csswg.org/selectors-4/#parse-a-selector": {"displayText":"parse a selector","export":true,"for_":[],"level":"4","normative":true,"shortname":"selectors","spec":"selectors-4","status":"current","text":"parse a selector","type":"dfn","url":"https://drafts.csswg.org/selectors-4/#parse-a-selector"},
+"https://html.spec.whatwg.org/multipage/document-sequences.html#fully-active": {"displayText":"fully active","export":true,"for_":["Document"],"level":"1","normative":true,"shortname":"html","spec":"html","status":"current","text":"fully active","type":"dfn","url":"https://html.spec.whatwg.org/multipage/document-sequences.html#fully-active"},
 "https://html.spec.whatwg.org/multipage/dynamic-markup-insertion.html#domparser": {"displayText":"DOMParser","export":true,"for_":[],"level":"1","normative":true,"shortname":"html","spec":"html","status":"current","text":"DOMParser","type":"interface","url":"https://html.spec.whatwg.org/multipage/dynamic-markup-insertion.html#domparser"},
 "https://html.spec.whatwg.org/multipage/imagebitmap-and-animations.html#run-the-animation-frame-callbacks": {"displayText":"run the animation frame callbacks","export":true,"for_":[],"level":"","normative":true,"shortname":"html","spec":"html","status":"anchor-block","text":"run the animation frame callbacks","type":"dfn","url":"https://html.spec.whatwg.org/multipage/imagebitmap-and-animations.html#run-the-animation-frame-callbacks"},
+"https://html.spec.whatwg.org/multipage/nav-history-apis.html#concept-document-window": {"displayText":"associated Document","export":true,"for_":[],"level":"1","normative":true,"shortname":"html","spec":"html","status":"current","text":"associated document","type":"dfn","url":"https://html.spec.whatwg.org/multipage/nav-history-apis.html#concept-document-window"},
+"https://html.spec.whatwg.org/multipage/scripting.html#the-template-element": {"displayText":"template","export":true,"for_":[],"level":"1","normative":true,"shortname":"html","spec":"html","status":"current","text":"template","type":"element","url":"https://html.spec.whatwg.org/multipage/scripting.html#the-template-element"},
+"https://html.spec.whatwg.org/multipage/webappapis.html#concept-relevant-global": {"displayText":"relevant global object","export":true,"for_":[],"level":"1","normative":true,"shortname":"html","spec":"html","status":"current","text":"relevant global object","type":"dfn","url":"https://html.spec.whatwg.org/multipage/webappapis.html#concept-relevant-global"},
 "https://html.spec.whatwg.org/multipage/webappapis.html#concept-relevant-realm": {"displayText":"relevant realm","export":true,"for_":[],"level":"1","normative":true,"shortname":"html","spec":"html","status":"current","text":"relevant realm","type":"dfn","url":"https://html.spec.whatwg.org/multipage/webappapis.html#concept-relevant-realm"},
 "https://html.spec.whatwg.org/multipage/webappapis.html#relevant-agent": {"displayText":"relevant agent","export":true,"for_":[],"level":"1","normative":true,"shortname":"html","spec":"html","status":"current","text":"relevant agent","type":"dfn","url":"https://html.spec.whatwg.org/multipage/webappapis.html#relevant-agent"},
 "https://html.spec.whatwg.org/multipage/webappapis.html#similar-origin-window-agent": {"displayText":"similar-origin window agent","export":true,"for_":[],"level":"1","normative":true,"shortname":"html","spec":"html","status":"current","text":"similar-origin window agent","type":"dfn","url":"https://html.spec.whatwg.org/multipage/webappapis.html#similar-origin-window-agent"},
