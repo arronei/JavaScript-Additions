@@ -118,13 +118,14 @@ An expiry time does not count toward the storage quota.
 
 <div algorithm>
     The <dfn>current time</dfn> for a {{Storage}} object |storage| is the number of milliseconds
-    from the [=Unix epoch=] to |storage|'s [=relevant settings object=]'s [=current wall time=].
+    from the [=Unix epoch=] to |storage|'s [=relevant settings object=]'s [=current wall time=],
+    rounded down to an integer. This is the value that <code>Date.now()</code> returns.
 </div>
 
 All the steps that run for one method call, or for one use of a named property, must use the same
 [=current time=], read once when they start. An item can't expire halfway through an operation.
 
-Note: This is the clock that <code>Date.now()</code> reads. It has to be, because a limit can outlast
+Note: It has to be the clock that <code>Date.now()</code> reads, because a limit can outlast
 the page, the process, and a restart of the device. If the user changes the clock, limits move with
 it.
 
@@ -448,7 +449,7 @@ example in an element with <code>role="status"</code>.
     in cookies with <code>HttpOnly</code>, and servers must check expiry themselves.
 * **Older user agents keep everything.** See [[#fallback]]. Pages must not rely on a limit for sensitive
     data without checking for support.
-* **Clocks.** The [=current time=] is the coarsened clock that pages can already read, so an expiry
+* **Clocks.** The [=current time=] is the value of <code>Date.now()</code>, which pages can already read, so an expiry
     time reveals nothing that <code>Date.now()</code> doesn't.
 * **Existing policies.** User agents that limit how long sites can keep data, or that partition or block
     storage, still do. A limit can't make an item last longer than those policies allow.
@@ -600,6 +601,20 @@ pages a timer. But it would make each limit a timer in the user agent, and pages
 check when they load.
 
 
+<h3 id=alt-clock>Guarding against a clock that goes back</h3>
+
+If the clock is wrong when an item is stored, and is then corrected, the item can last much longer than
+the page asked for. The user agent could also keep the time an item was stored, and treat an item stored
+in the future as expired. But a small correction, which clocks get all the time, could then delete items
+that were just stored.
+
+<h3 id=alt-longest>A longest limit</h3>
+
+Some user agents cap the life of cookies at 400 days, and could cap <code>maxAge</code> and
+<code>expires</code> the same way. But an item with no limit has no cap, so a cap would only push pages to
+leave the limit out.
+
+
 <h2 id=open-issues>Open issues</h2>
 
 Issue: <strong>Pages that already pass a third argument.</strong> It is ignored today. A page that
@@ -610,10 +625,3 @@ items. Use counters should measure both before this ships.
 Issue: <strong>Easier feature detection.</strong> The check in [[#fallback]] works, but few authors will
 write it, and the ones who don't will keep data forever in older user agents without knowing. Is there
 a better signal that doesn't add a name to {{Storage}}?
-
-Issue: <strong>A clock that goes back.</strong> If the clock is wrong when an item is stored, and is
-then corrected, the item can last much longer than the page asked for. Should the user agent also keep
-the time an item was stored, and treat an item stored in the future as expired?
-
-Issue: <strong>A longest limit.</strong> Some user agents cap the life of cookies at 400 days. An item
-with no limit has no cap, so a cap here would only push pages to leave the limit out.

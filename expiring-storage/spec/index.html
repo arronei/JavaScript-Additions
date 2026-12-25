@@ -1490,7 +1490,7 @@ Possible extra rowspan handling
 </style>
   <meta content="Bikeshed version b7db7e507, updated Mon Dec 21 19:47:47 2026 -0800" name="generator">
   <link href="https://arronei.github.io/JavaScript-Additions/expiring-storage/spec/" rel="canonical">
-  <meta content="1bd6577d8b1d7c37dbb40ba7d7f317c0e51efae8" name="revision">
+  <meta content="e72b2ae39f368e76a0811ef663b7399ae6b43e6b" name="revision">
   <meta content="dark light" name="color-scheme">
 <style>/* Boilerplate: style-autolinks */
 .css.css, .property.property, .descriptor.descriptor {
@@ -2266,6 +2266,8 @@ is gone, in every tab.</p>
       <li><a href="#alt-invalid"><span class="secno">8.4</span> <span class="content">Other ways to treat values that make no sense</span></a>
       <li><a href="#alt-keep-limit"><span class="secno">8.5</span> <span class="content">Keeping the limit when an item is stored again</span></a>
       <li><a href="#alt-event"><span class="secno">8.6</span> <span class="content">An event when an item expires</span></a>
+      <li><a href="#alt-clock"><span class="secno">8.7</span> <span class="content">Guarding against a clock that goes back</span></a>
+      <li><a href="#alt-longest"><span class="secno">8.8</span> <span class="content">A longest limit</span></a>
      </ol>
     <li><a href="#open-issues"><span class="secno">9</span> <span class="content">Open issues</span></a>
     <li><a href="#conformance"><span class="secno"></span> <span class="content">
@@ -2348,11 +2350,12 @@ its entry in the <a data-link-type="dfn" href="#expiry-times" id="ref-for-expiry
    <p>An expiry time does not count toward the storage quota.</p>
    <div class="algorithm" data-algorithm="current time">
     The <dfn class="dfn-paneled" data-dfn-type="dfn" data-noexport id="current-time">current time</dfn> for a <code class="idl"><a data-link-type="idl" href="https://html.spec.whatwg.org/multipage/webstorage.html#storage-2" id="ref-for-storage-2③">Storage</a></code> object <var>storage</var> is the number of milliseconds
-    from the <a data-link-type="dfn" href="https://w3c.github.io/hr-time/#dfn-unix-epoch" id="ref-for-dfn-unix-epoch②">Unix epoch</a> to <var>storage</var>’s <a data-link-type="dfn" href="https://html.spec.whatwg.org/multipage/webappapis.html#relevant-settings-object" id="ref-for-relevant-settings-object">relevant settings object</a>’s <a data-link-type="dfn" href="https://w3c.github.io/hr-time/#dfn-eso-current-wall-time" id="ref-for-dfn-eso-current-wall-time">current wall time</a>.
+    from the <a data-link-type="dfn" href="https://w3c.github.io/hr-time/#dfn-unix-epoch" id="ref-for-dfn-unix-epoch②">Unix epoch</a> to <var>storage</var>’s <a data-link-type="dfn" href="https://html.spec.whatwg.org/multipage/webappapis.html#relevant-settings-object" id="ref-for-relevant-settings-object">relevant settings object</a>’s <a data-link-type="dfn" href="https://w3c.github.io/hr-time/#dfn-eso-current-wall-time" id="ref-for-dfn-eso-current-wall-time">current wall time</a>,
+    rounded down to an integer. This is the value that <code>Date.now()</code> returns.
 </div>
    <p>All the steps that run for one method call, or for one use of a named property, must use the same
 <a data-link-type="dfn" href="#current-time" id="ref-for-current-time">current time</a>, read once when they start. An item can’t expire halfway through an operation.</p>
-   <p class="note" role="note"><span class="marker">Note:</span> This is the clock that <code>Date.now()</code> reads. It has to be, because a limit can outlast
+   <p class="note" role="note"><span class="marker">Note:</span> It has to be the clock that <code>Date.now()</code> reads, because a limit can outlast
 the page, the process, and a restart of the device. If the user changes the clock, limits move with
 it.</p>
    <h3 class="heading settled" data-level="2.2" id="removing-expired-items"><span class="secno">2.2. </span><span class="content">Removing expired items</span><a class="self-link" href="#removing-expired-items"></a></h3>
@@ -2693,7 +2696,7 @@ in cookies with <code>HttpOnly</code>, and servers must check expiry themselves.
      <p><strong>Older user agents keep everything.</strong> See <a href="#fallback">§ 1.1 In user agents without this specification</a>. Pages must not rely on a limit for sensitive
 data without checking for support.</p>
     <li data-md>
-     <p><strong>Clocks.</strong> The <a data-link-type="dfn" href="#current-time" id="ref-for-current-time④">current time</a> is the coarsened clock that pages can already read, so an expiry
+     <p><strong>Clocks.</strong> The <a data-link-type="dfn" href="#current-time" id="ref-for-current-time④">current time</a> is the value of <code>Date.now()</code>, which pages can already read, so an expiry
 time reveals nothing that <code>Date.now()</code> doesn’t.</p>
     <li data-md>
      <p><strong>Existing policies.</strong> User agents that limit how long sites can keep data, or that partition or block
@@ -2829,6 +2832,15 @@ way: in Chromium, <code>cookieStore</code> fires a <code>change</code> event onc
 cookie has expired. It would save
 pages a timer. But it would make each limit a timer in the user agent, and pages would still have to
 check when they load.</p>
+   <h3 class="heading settled" data-level="8.7" id="alt-clock"><span class="secno">8.7. </span><span class="content">Guarding against a clock that goes back</span><a class="self-link" href="#alt-clock"></a></h3>
+   <p>If the clock is wrong when an item is stored, and is then corrected, the item can last much longer than
+the page asked for. The user agent could also keep the time an item was stored, and treat an item stored
+in the future as expired. But a small correction, which clocks get all the time, could then delete items
+that were just stored.</p>
+   <h3 class="heading settled" data-level="8.8" id="alt-longest"><span class="secno">8.8. </span><span class="content">A longest limit</span><a class="self-link" href="#alt-longest"></a></h3>
+   <p>Some user agents cap the life of cookies at 400 days, and could cap <code>maxAge</code> and
+<code>expires</code> the same way. But an item with no limit has no cap, so a cap would only push pages to
+leave the limit out.</p>
    <h2 class="heading settled" data-level="9" id="open-issues"><span class="secno">9. </span><span class="content">Open issues</span><a class="self-link" href="#open-issues"></a></h2>
    <p class="issue" id="issue-16d57023"><a class="self-link" href="#issue-16d57023"></a> <strong>Pages that already pass a third argument.</strong> It is ignored today. A page that
 passes a number or a string would start to throw, and one that passes an object with
@@ -2837,11 +2849,6 @@ items. Use counters should measure both before this ships.</p>
    <p class="issue" id="issue-ed98229a"><a class="self-link" href="#issue-ed98229a"></a> <strong>Easier feature detection.</strong> The check in <a href="#fallback">§ 1.1 In user agents without this specification</a> works, but few authors will
 write it, and the ones who don’t will keep data forever in older user agents without knowing. Is there
 a better signal that doesn’t add a name to <code class="idl"><a data-link-type="idl" href="https://html.spec.whatwg.org/multipage/webstorage.html#storage-2" id="ref-for-storage-2①⑤">Storage</a></code>?</p>
-   <p class="issue" id="issue-e95fcef4"><a class="self-link" href="#issue-e95fcef4"></a> <strong>A clock that goes back.</strong> If the clock is wrong when an item is stored, and is
-then corrected, the item can last much longer than the page asked for. Should the user agent also keep
-the time an item was stored, and treat an item stored in the future as expired?</p>
-   <p class="issue" id="issue-cdb49795"><a class="self-link" href="#issue-cdb49795"></a> <strong>A longest limit.</strong> Some user agents cap the life of cookies at 400 days. An item
-with no limit has no cap, so a cap here would only push pages to leave the limit out.</p>
   </main>
   <div data-fill-with="conformance">
    <h2 class="heading no-num no-ref settled" id="conformance"><span class="content">
@@ -3123,11 +3130,6 @@ items. Use counters should measure both before this ships. <a class="issue-retur
    <div class="issue"> <strong>Easier feature detection.</strong> The check in <a href="#fallback">§ 1.1 In user agents without this specification</a> works, but few authors will
 write it, and the ones who don’t will keep data forever in older user agents without knowing. Is there
 a better signal that doesn’t add a name to <code class="idl"><a data-link-type="idl" href="https://html.spec.whatwg.org/multipage/webstorage.html#storage-2">Storage</a></code>? <a class="issue-return" href="#issue-ed98229a" title="Jump to section">↵</a></div>
-   <div class="issue"> <strong>A clock that goes back.</strong> If the clock is wrong when an item is stored, and is
-then corrected, the item can last much longer than the page asked for. Should the user agent also keep
-the time an item was stored, and treat an item stored in the future as expired? <a class="issue-return" href="#issue-e95fcef4" title="Jump to section">↵</a></div>
-   <div class="issue"> <strong>A longest limit.</strong> Some user agents cap the life of cookies at 400 days. An item
-with no limit has no cap, so a cap here would only push pages to leave the limit out. <a class="issue-return" href="#issue-cdb49795" title="Jump to section">↵</a></div>
   </div>
 <script>/* Boilerplate: script-dom-helper */
 "use strict";
