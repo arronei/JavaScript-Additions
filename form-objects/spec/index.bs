@@ -299,11 +299,12 @@ Radio Button state, or is in the Checkbox state and that has a <{input/value}> a
 
     1. Let |unchosen| be an empty [=list=].
 
-    1. [=map/For each=] |keys| → |controls| of |groups|:
+    1. [=list/For each=] |controls| of |groups|'s [=map/values=]:
 
         1. If any of |controls| [=has a choice=], then [=iteration/continue=].
 
-        1. Let |path| be a [=list=] with a [=path step=] for each of |keys|, whose [=path step/append=] flag is false.
+        1. Let |path| be the [=path of a name|path=] of the name of the first of |controls|, with the [=path step/append=]
+            flag of each [=path step=] set to false.
 
         1. Let |value| be an empty [=list=] if any of |controls| is a <{select}> element with a
             <{select/multiple}> attribute, or has a name whose [=path of a name|path=] ends in a [=path step=] whose [=path
@@ -322,15 +323,26 @@ Radio Button state, or is in the Checkbox state and that has a <{input/value}> a
 
     1. [=list/For each=] |step| of |path|:
 
-        1. If |item| is neither a [=map=] nor a [=list=], or is a [=list=] while |step|'s [=path step/key=] is a
-            [=string=], then return false.
+        1. Let |key| be |step|'s [=path step/key=].
 
-        1. Set |item| to the item of |item| at |step|'s [=path step/key=]. If that is [=missing=], then return false.
+        1. If |item| is a [=map=] and |key| is an index, then set |key| to |key| as a base-ten string.
+
+        1. Otherwise, if |item| is a [=list=] and |key| is a [=string=], then return false.
+
+        1. Otherwise, if |item| is neither a [=map=] nor a [=list=], then return false.
+
+        1. If the item of |item| at |key| is [=missing=], then return false.
+
+        1. Set |item| to the item of |item| at |key|.
 
     1. If |item| is a [=map=], then return whether |item|[""] [=map/exists=].
 
     1. Return true.
 </div>
+
+Note: As in [[JSON-ENCTYPE]], the [=path step/key=] of a [=path step=] is a [=string=] or an index, which is an integer. The path
+<code>a[1]</code> ends in an index, so it can find an item of an array or the key "1" of an object. An engine can
+store an index in another way, such as its digits with a flag, as long as it can tell it from a [=string=].
 
 <div class=example id=example-nothing-chosen>
     <xmp highlight=html>
