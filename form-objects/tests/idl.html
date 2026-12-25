@@ -1,0 +1,53 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Forms as objects: IDL</title>
+<link rel="help" href="https://arronei.github.io/JavaScript-Additions/form-objects/spec/#api">
+<script src="/resources/testharness.js"></script>
+<script src="/resources/testharnessreport.js"></script>
+<body>
+<script>
+  'use strict';
+
+  for (const [name, length] of [['toObject', 0], ['fillFrom', 1]]) {
+    test(() => {
+      const property = Object.getOwnPropertyDescriptor(HTMLFormElement.prototype, name);
+      assert_true(property !== undefined, 'the method is on the prototype');
+      assert_equals(typeof property.value, 'function', 'it is a method');
+      assert_true(property.enumerable && property.writable && property.configurable, 'enumerable, writable, and configurable');
+      assert_equals(property.value.length, length, 'length');
+      assert_equals(property.value.name, name, 'name');
+      assert_throws_js(TypeError, () => new property.value(), 'not a constructor');
+    }, `${name}() is a Web IDL method of HTMLFormElement`);
+
+    test(() => {
+      assert_equals(typeof HTMLFormElement.prototype[name], 'function', 'precondition: the method exists');
+      for (const receiver of [document.createElement('div'), {}, null]) {
+        assert_throws_js(TypeError, () => HTMLFormElement.prototype[name].call(receiver, {}), String(receiver));
+      }
+    }, `${name}() throws a TypeError when called on something that isn't a form`);
+  }
+
+  test(() => {
+    const form = document.createElement('form');
+    assert_equals(typeof form.fillFrom, 'function', 'precondition: the method exists');
+    assert_throws_js(TypeError, () => form.fillFrom(), 'no argument');
+    for (const value of [null, undefined, 'a=1', 1, true, Symbol('s')]) {
+      assert_throws_js(TypeError, () => form.fillFrom(value), String(value));
+    }
+  }, 'fillFrom() throws a TypeError when its argument isn\'t an object');
+
+  test(() => {
+    const form = document.createElement('form');
+    assert_equals(form.fillFrom({}), undefined);
+  }, 'fillFrom() returns undefined');
+
+  test(() => {
+    const form = document.createElement('form');
+    form.innerHTML = '<input name="toObject" value="a"><input name="fillFrom" value="b"><input name="elements" value="c">';
+    const { toObject, fillFrom } = HTMLFormElement.prototype;
+    assert_equals(form.toObject, form.firstChild, 'the control hides the method');
+    assert_object_equals(toObject.call(form), { toObject: 'a', fillFrom: 'b', elements: 'c' });
+    fillFrom.call(form, { elements: 'z' });
+    assert_equals(form.lastChild.value, 'z');
+  }, 'the methods work from the prototype when controls hide them');
+</script>

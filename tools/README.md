@@ -151,11 +151,10 @@ pip install bikeshed
 bikeshed spec <proposal>/spec/index.bs <proposal>/spec/index.html
 ```
 
-For a new spec, copy `copyright.include` from another proposal's `spec/` folder (for the first one here, from a proposal in
-[HTML Additions](https://github.com/arronei/HTML-Additions), with the license link changed to this repository's), change the title in it, and add
+For a new spec, copy `copyright.include` from another proposal's `spec/` folder, change the title in it, and add
 `Local Boilerplate: copyright yes` to the metadata in `index.bs`. Without them, Bikeshed marks the spec as CC0.
 
 ## Checks on every push
 
 `.github/workflows/checks.yml` runs both scripts, `run-tests.mjs` with `--polyfill`, and builds every spec with Bikeshed, on
-each push and pull request. While there are no proposals, each of them says so or does nothing, and passes.
+each push and pull request.

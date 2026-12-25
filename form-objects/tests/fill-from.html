@@ -1,0 +1,125 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Forms as objects: filling a form</title>
+<link rel="help" href="https://arronei.github.io/JavaScript-Additions/form-objects/spec/#filling">
+<script src="/resources/testharness.js"></script>
+<script src="/resources/testharnessreport.js"></script>
+<script src="resources/helpers.js"></script>
+<body>
+<script>
+  'use strict';
+
+  const TAGS = '<input type="checkbox" name="t[]" value="a" checked><input type="checkbox" name="t[]" value="b"><input type="checkbox" name="t[]" value="c">';
+  const RADIOS = '<input type="radio" name="r" value="1" checked><input type="radio" name="r" value="2">';
+  const SELECT = '<select name="s"><option value="">Choose<option selected>1<option>2</select>';
+  const MULTIPLE = '<select name="s" multiple><option selected>1<option>2<option>3</select>';
+  const TWO = '<input name="a" value="1"><input name="a" value="2">';
+
+  // Each case: the form's markup, the data, and the state of its controls after filling.
+  const CASES = [
+    ['fields that are in the object', '<input name="a" value="1"><input name="b" value="2">', { a: 'x' }, ['x', '2']],
+    ['the introduction example', INTRO, { name: 'Grace', news: false, address: { city: 'Rome' }, tags: ['js'] }, ['Grace', '36', false, 'Rome', false, true]],
+    ['keys with no control are ignored', '<input name="a" value="1">', { b: 'x', c: { d: 1 } }, ['1']],
+    ['undefined is the same as a missing key', '<input name="a" value="1">', { a: undefined }, ['1']],
+    ['strings, numbers, booleans, and BigInts become text', '<input name="a"><input name="b"><input name="c"><textarea name="d"></textarea>', { a: 'x', b: 1.5, c: true, d: 12n }, ['x', '1.5', 'true', '12']],
+    ['objects, functions, and symbols are ignored', '<input name="a" value="1"><input name="b" value="1"><input name="c" value="1">', { a: new Date(0), b() {}, c: Symbol('s') }, ['1', '1', '1']],
+    ['null clears text', '<input name="a" value="1"><input type="number" name="b" value="1"><textarea name="c">1</textarea><input type="date" name="d" value="2026-12-25">', { a: null, b: null, c: null, d: null }, ['', '', '', '']],
+    ['null clears a range to its default', '<input type="range" name="a" value="7">', { a: null }, ['50']],
+    ['null unchecks', '<input type="checkbox" name="n" checked>' + TAGS + RADIOS, { n: null, t: null, r: null }, [false, false, false, false, false, false]],
+    ['null clears a select', SELECT + MULTIPLE.replace('"s"', '"m"'), { s: null, m: null }, ['', []]],
+    ['a value that the type can\'t hold is skipped', '<input type="number" name="a" value="1"><input type="date" name="b" value="2026-12-25"><input type="color" name="c" value="#ff0000"><input type="range" name="d" value="7"><input type="time" name="e" value="10:00">',
+      { a: 'abc', b: '25/12/2026', c: 'not a color', d: 'abc', e: 'noon' }, ['1', '2026-12-25', '#ff0000', '7', '10:00']],
+    ['an empty string clears', '<input type="number" name="a" value="1"><input type="date" name="b" value="2026-12-25">', { a: '', b: '' }, ['', '']],
+    ['a range keeps a number within its limits', '<input type="range" name="a" value="7">', { a: 500 }, ['100']],
+    ['a checkbox with no value attribute takes only a boolean', '<input type="checkbox" name="a" checked><input type="checkbox" name="b"><input type="checkbox" name="c">', { a: false, b: true, c: 'on' }, [false, true, false]],
+    ['the items of an array are checked, and the others unchecked', TAGS, { t: ['b', 'c', 'z'] }, [false, true, true]],
+    ['a single value checks one of a group', TAGS, { t: 'b' }, [false, true, false]],
+    ['an empty array unchecks a group', TAGS, { t: [] }, [false, false, false]],
+    ['a boolean checks a checkbox that has a value', '<input type="checkbox" name="a" value="1"><input type="checkbox" name="b" value="1" checked>', { a: true, b: false }, [true, false]],
+    ['a boolean matches a value of "true" or "false" first', '<input type="checkbox" name="a" value="true"><input type="checkbox" name="b" value="false"><input type="radio" name="c" value="true"><input type="radio" name="c" value="false">', { a: true, b: false, c: false }, [true, true, false, true]],
+    ['numbers match values as strings', RADIOS + SELECT, { r: 2, s: 2 }, [false, true, '2']],
+    ['a radio group ignores a value that no button has', RADIOS, { r: '9' }, [true, false]],
+    ['a radio button with no value attribute matches "on"', '<input type="radio" name="r">', { r: 'on' }, [true]],
+    ['a select ignores a value that no option has', SELECT, { s: '9' }, ['1']],
+    ['a select with multiple selects the items of the array', MULTIPLE, { s: ['2', 3] }, [['2', '3']]],
+    ['a repeated name takes the items in order', TWO, { a: ['x', 'y', 'z'] }, ['x', 'y']],
+    ['controls past the end of the array are cleared', TWO, { a: ['x'] }, ['x', '']],
+    ['a single value fills the first of a repeated name', TWO, { a: 'x' }, ['x', '']],
+    ['an item that is undefined leaves its control alone', TWO, { a: [undefined, 'y'] }, ['1', 'y']],
+    ['choices take their items before text does', '<input name="r" value="0">' + RADIOS, { r: ['2', 'x'] }, ['x', false, true]],
+    ['nested paths and indexes', '<input name="p[0][n]"><input name="p[1][n]"><input name="q[r][s]"><input name="p[01][m]">', { p: [{ n: 1 }, { n: 2, m: 4 }], q: { r: { s: 3 } } }, ['1', '2', '3', '4']],
+    ['an object with index keys', '<input name="p[0]"><input name="p[k]">', { p: { 0: 'x', k: 'y' } }, ['x', 'y']],
+    ['a key of an array that isn\'t an index is ignored', '<input name="p[length]" value="1">', { p: ['x'] }, ['1']],
+    ['a value under the empty key', '<input name="a"><input name="a[b]">', { a: { '': 'x', b: 'y' } }, ['x', 'y']],
+    ['a path through a value that isn\'t an object is ignored', '<input name="a[b]" value="1"><input name="c[length]" value="1"><input name="d[e]" value="1">', { a: 1, c: 'text', d: null }, ['1', '1', '1']],
+    ['a name that isn\'t a path is one key', '<input name="a[b"><input name="[c]">', { 'a[b': 'x', '[c]': 'y' }, ['x', 'y']],
+    ['inherited properties are ignored', '<input name="toString" value="1"><input name="a" value="1">', Object.create({ a: 'x' }), ['1', '1']],
+    ['disabled and read-only controls are filled', '<input name="a" disabled><input name="b" readonly>', { a: 'x', b: 'y' }, ['x', 'y']],
+    ['hidden inputs are not filled', '<input type="hidden" name="a" value="1">', { a: 'x' }, ['1']],
+    ['null doesn\'t clear a hidden input', '<input type="hidden" name="a" value="1">', { a: null }, ['1']],
+    ['a hidden input takes its item, so the next control gets its own', '<input type="hidden" name="a" value="0"><input name="a">', { a: ['5', 'x'] }, ['0', 'x']],
+    ['a hidden input before a checkbox of the same name', '<input type="hidden" name="a" value="0"><input type="checkbox" name="a" value="1">', { a: ['0', '1'] }, ['0', true]],
+    ['buttons and output are not filled', '<button name="a" value="1"></button><input type="submit" name="a" value="1"><input type="button" name="a" value="1"><output name="a">1</output><input name="b">', { a: 'x', b: 'y' }, ['1', '1', '1', '1', 'y']],
+  ];
+  for (const [name, html, data, expected] of CASES) {
+    test((t) => {
+      const form = fixture(t, html);
+      form.fillFrom(data);
+      assert_equals(JSON.stringify(state(form)), JSON.stringify(expected));
+    }, `fillFrom(): ${name}`);
+  }
+
+  test((t) => {
+    const form = fixture(t, '<input type="file" name="a"><input name="b">');
+    setFiles(form.elements.a, new File(['x'], 'kept.txt'));
+    form.fillFrom({ a: new File(['y'], 'new.txt'), b: 'x' });
+    assert_equals(form.elements.a.files[0].name, 'kept.txt');
+    form.fillFrom({ a: null });
+    assert_equals(form.elements.a.files[0].name, 'kept.txt', 'null');
+    form.fillFrom({ a: 'C:\\fakepath\\new.txt' });
+    assert_equals(form.elements.a.files[0].name, 'kept.txt', 'a string');
+    assert_equals(form.elements.b.value, 'x', 'the other fields are filled');
+  }, 'fillFrom() never changes a file input');
+
+  promise_test(async (t) => {
+    const form = fixture(t, INTRO + SELECT + RADIOS);
+    const events = record(form, ['input', 'change', 'reset', 'submit', 'invalid', 'formdata', 'beforeinput', 'select', 'focusin']);
+    form.fillFrom({ name: 'x', age: 1, news: false, tags: ['js'], s: '2', r: '2' });
+    assert_equals(form.elements.name.value, 'x', 'the form is filled');
+    await new Promise((resolve) => t.step_timeout(resolve, 50));
+    assert_array_equals(events, []);
+  }, 'fillFrom() fires no events');
+
+  test((t) => {
+    const form = fixture(t, '<input name="a" value="1"><input name="b" value="2">');
+    assert_throws_exactly(RangeError.prototype, () => form.fillFrom({ a: 'x', get b() { throw RangeError.prototype; } }));
+    assert_array_equals(state(form), ['1', '2']);
+  }, 'fillFrom() changes nothing when reading the data throws');
+
+  test((t) => {
+    const form = fixture(t, '<input name="a" value="1"><input type="checkbox" name="b"><select name="c"><option>1<option>2</select>');
+    form.fillFrom({ a: 'x', b: true, c: '2' });
+    form.elements.a.setAttribute('value', 'later');
+    form.elements.b.removeAttribute('checked');
+    assert_array_equals(state(form), ['x', true, '2'], 'the values are dirty, as after the setters');
+    form.reset();
+    assert_array_equals(state(form), ['later', false, '1'], 'reset() goes back to the page\'s values');
+  }, 'fillFrom() sets values as the IDL setters do');
+
+  test((t) => {
+    const form = fixture(t, '<input name="a" required maxlength="3">');
+    form.fillFrom({ a: 'longer' });
+    assert_equals(form.elements.a.value, 'longer', 'maxlength limits only the user');
+    assert_true(form.checkValidity());
+    form.fillFrom({ a: null });
+    assert_false(form.checkValidity());
+    assert_false(form.elements.a.matches(':user-invalid'), 'the user hasn\'t touched it');
+  }, 'fillFrom() updates validity, but not user validity');
+
+  test(() => {
+    const form = document.createElement('form');
+    form.innerHTML = '<input name="a">';
+    form.fillFrom({ a: 'x' });
+    assert_equals(form.firstChild.value, 'x');
+  }, 'fillFrom() works on a form that isn\'t in a document');
+</script>

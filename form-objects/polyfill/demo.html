@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Forms as objects: polyfill demo</title>
+<script src="../../resources/demo-polyfill.js" data-polyfill="form-objects.js"
+        data-native="'toObject' in HTMLFormElement.prototype &amp;&amp; 'fillFrom' in HTMLFormElement.prototype"></script>
+<style>
+  :root { color-scheme: light dark; font-family: system-ui, sans-serif; line-height: 1.5; }
+  body { max-width: 52rem; margin: 0 auto; padding: 1rem 1rem 5rem; }
+  input, select, textarea, button { font: inherit; }
+  code, pre, #data { font-family: ui-monospace, monospace; }
+  .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 1.5rem; }
+  form { display: grid; gap: 0.5rem; align-content: start; justify-items: start; }
+  fieldset { display: flex; gap: 0.25rem 1rem; flex-wrap: wrap; margin: 0; }
+  textarea { width: 100%; box-sizing: border-box; min-height: 19rem; }
+  .buttons { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-block: 0.75rem; }
+  [role=status] { min-height: 1.5em; margin: 0; }
+  .mode { padding: 0.5rem 0.75rem; border: 1px solid #d4a72c; border-radius: 6px; background: light-dark(#fff8c5, #3b2e0a); }
+</style>
+
+<h1>Forms as objects: polyfill demo</h1>
+<p class="mode">
+  <strong>This page runs the polyfill</strong> (<code>form-objects.js</code>), so it works in any browser. It doesn't
+  check a browser's own implementation: for that, with no polyfill and a pass or fail for each behavior, open the
+  <a href="../demo/">native demo</a>.
+</p>
+<p>
+  <code>form.toObject()</code> reads a form into an object, and <code>form.fillFrom()</code> fills the form from one. See
+  the <a href="../spec/index.html">Forms as Objects spec</a>.
+</p>
+
+<h2>Read and fill</h2>
+<p>Change the form, and the object follows. Or edit the object and press <strong>Fill the form</strong>. Fields that you
+  remove from the object keep their values.</p>
+<div class="pair">
+  <form id="profile">
+    <label>Name <input name="name" value="Ada"></label>
+    <label>Age <input type="number" name="age" value="36"></label>
+    <label>City <input name="address[city]" value="Paris"></label>
+    <label>Start date <input type="date" name="start" value="2027-01-04"></label>
+    <label><input type="checkbox" name="news" checked> Send me news</label>
+    <fieldset>
+      <legend>Topics</legend>
+      <label><input type="checkbox" name="tags[]" value="css" checked> CSS</label>
+      <label><input type="checkbox" name="tags[]" value="html"> HTML</label>
+      <label><input type="checkbox" name="tags[]" value="js" checked> JavaScript</label>
+    </fieldset>
+    <fieldset>
+      <legend>Plan</legend>
+      <label><input type="radio" name="plan" value="free" checked> Free</label>
+      <label><input type="radio" name="plan" value="pro"> Pro</label>
+    </fieldset>
+  </form>
+  <div>
+    <label for="data">The object, as JSON</label>
+    <textarea id="data" spellcheck="false"></textarea>
+    <div class="buttons"><button type="button" id="fill">Fill the form</button></div>
+    <p role="status" id="fill-status"></p>
+  </div>
+</div>
+
+<h2>Save a draft</h2>
+<p>Write something, save it, and reload the page or clear the form. Then restore it. The draft is one line each way, and the
+  password is left out of it.</p>
+<form id="message">
+  <label>To <input name="to"></label>
+  <label>Message <textarea name="text" style="min-height: 5rem"></textarea></label>
+  <label>Password <input type="password" name="password" autocomplete="off"></label>
+  <label><input type="checkbox" name="urgent"> Urgent</label>
+  <div class="buttons">
+    <button type="button" id="save">Save draft</button>
+    <button type="button" id="restore">Restore draft</button>
+    <button type="reset">Clear</button>
+  </div>
+  <p role="status" id="draft-status"></p>
+</form>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+
+  const show = () => { $('data').value = JSON.stringify($('profile').toObject(), null, 2); };
+  $('profile').addEventListener('input', show);
+  show();
+  $('fill').addEventListener('click', () => {
+    try {
+      $('profile').fillFrom(JSON.parse($('data').value));
+      $('fill-status').textContent = 'Filled.';
+    } catch (error) {
+      $('fill-status').textContent = `Not filled: ${error.message}`;
+    }
+  });
+
+  const KEY = 'form-objects-demo-draft';
+  $('save').addEventListener('click', () => {
+    const { password, ...draft } = $('message').toObject();
+    localStorage.setItem(KEY, JSON.stringify(draft));
+    $('draft-status').textContent = `Saved ${JSON.stringify(draft)}`;
+  });
+  $('restore').addEventListener('click', () => {
+    const draft = localStorage.getItem(KEY);
+    if (draft) $('message').fillFrom(JSON.parse(draft));
+    $('draft-status').textContent = draft ? 'Draft restored.' : 'There is no draft yet.';
+  });
+  for (const form of [$('profile'), $('message')]) form.addEventListener('submit', (event) => event.preventDefault());
+</script>
+</html>

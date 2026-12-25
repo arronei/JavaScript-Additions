@@ -1,0 +1,59 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Forms as objects: reading, then filling</title>
+<link rel="help" href="https://arronei.github.io/JavaScript-Additions/form-objects/spec/#round-trips">
+<script src="/resources/testharness.js"></script>
+<script src="/resources/testharnessreport.js"></script>
+<link rel="help" href="https://arronei.github.io/JavaScript-Additions/form-objects/spec/#example-draft">
+<script src="/resources/testdriver.js"></script>
+<script src="/resources/testdriver-vendor.js"></script>
+<script src="resources/helpers.js"></script>
+<body>
+<script>
+  'use strict';
+
+  const FORM = `<input name="text"><input type="number" name="n"><input type="checkbox" name="yes">
+    <input type="checkbox" name="t[]" value="a"><input type="checkbox" name="t[]" value="b">
+    <input type="radio" name="r" value="1"><input type="radio" name="r" value="2">
+    <select name="s"><option>1<option>2</select><select name="m[]" multiple><option>1<option>2<option>3</select>
+    <input name="p[0][x]"><input name="p[1][x]"><input name="again"><input name="again"><textarea name="area"></textarea>
+    <input name="mix"><input name="mix[k]"><input type="date" name="d"><input type="color" name="c">
+    <input name="odd[name">`;
+  const DATA = { text: 'é "q"', n: -1.5, yes: true, t: ['b'], r: '2', s: '2', m: ['1', '3'], p: [{ x: 'x0' }, { x: 'x1' }],
+    again: ['', 'second'], area: 'two\nlines', mix: { '': 'plain', k: 'key' }, d: '2026-12-25', c: '#112233', 'odd[name': 'o' };
+
+  test((t) => {
+    const form = fixture(t, FORM);
+    form.fillFrom(DATA);
+    assert_equals(JSON.stringify(form.toObject()), JSON.stringify(DATA));
+  }, 'an object that fills a form is read back the same');
+
+  test((t) => {
+    const first = fixture(t, FORM);
+    const second = fixture(t, FORM);
+    first.fillFrom(DATA);
+    second.fillFrom(JSON.parse(JSON.stringify(first.toObject())));
+    assert_equals(JSON.stringify(state(second)), JSON.stringify(state(first)));
+  }, 'a draft goes through JSON');
+
+  test((t) => {
+    const form = fixture(t, '<input type="checkbox" name="t[]" value="a">');
+    const draft = form.toObject();
+    form.elements[0].checked = true;
+    form.fillFrom(draft);
+    assert_true(form.elements[0].checked, 'the draft has no "t", so the checkbox is left alone');
+    form.fillFrom({ t: [], ...draft });
+    assert_false(form.elements[0].checked, 'an empty array unchecks it');
+  }, 'a group with nothing checked is not in the draft, so filling leaves it alone');
+
+  promise_test(async (t) => {
+    const form = fixture(t, INTRO);
+    assert_equals(typeof form.toObject, 'function', 'precondition: the method exists');
+    form.elements.name.value = '';
+    await test_driver.send_keys(form.elements.name, 'Grace');
+    await test_driver.click(form.elements.news);
+    const { name, news } = form.toObject();
+    assert_equals(name, 'Grace');
+    assert_equals(news, false);
+  }, 'toObject() gives what the user typed and chose');
+</script>

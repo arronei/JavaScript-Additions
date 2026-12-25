@@ -8,14 +8,10 @@
 #
 # Each proposal needs a picture, home/pictures/<folder>.png, 760 by 420 pixels.
 
-# A group looks like this. Replace the [] below with the first one.
-#
-# - group: Name of the group
-#   id: short-id
-#   proposals:
-#     - name: Name of the proposal
-#       folder: proposal-folder
-#       text: >-
-#         One short sentence.
-
-[]
+- group: Forms
+  id: forms
+  proposals:
+    - name: Forms as objects
+      folder: form-objects
+      text: >-
+        Reads a form into a plain object, and fills it back in.

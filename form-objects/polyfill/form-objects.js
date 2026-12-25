@@ -1,0 +1,310 @@
+/**
+ * Polyfill for `form.toObject()` and `form.fillFrom()`, as defined in ../spec/index.bs ("Forms as Objects").
+ *
+ * Load it once, before the scripts that use it:  <script src="form-objects.js"></script>
+ *
+ * Function names follow the spec's algorithm names, so the two can be read side by side. README.md lists the
+ * differences from the spec.
+ *
+ * Copyright (c) 2026 Arron Eicholz. BSD 3-Clause License: https://github.com/arronei/JavaScript-Additions#license-and-credit
+ */
+(() => {
+  'use strict';
+  const proto = HTMLFormElement.prototype;
+  if (typeof proto.toObject === 'function' && typeof proto.fillFrom === 'function') return; // Native support.
+
+  // A control named "elements" hides form.elements, so read it with the prototype's getter. The getter also throws a
+  // TypeError when it is called on something that isn't a form, as a Web IDL method does.
+  const elementsGetter = Object.getOwnPropertyDescriptor(proto, 'elements').get;
+  const elementsOf = (form) => [...elementsGetter.call(form)];
+
+  // Parse a JSON path, from JSON Form Submission. Returns a list of {key, isIndex}, or null for failure. An index's
+  // key has no leading zeros, so a[7] and a[007] are one path. A trailing [] sets append on the last step.
+  function parseAJSONPath(name) {
+    const first = /^[^[]+/.exec(name)?.[0];
+    if (!first) return null;
+    const steps = [{ key: first, isIndex: false, append: false }];
+    let rest = name.slice(first.length);
+    while (rest) {
+      if (rest === '[]') {
+        steps.at(-1).append = true;
+        return steps;
+      }
+      const match = /^\[([^\]]+)\]/.exec(rest);
+      if (!match) return null;
+      const isIndex = /^[0-9]+$/.test(match[1]);
+      steps.push({ key: isIndex ? String(BigInt(match[1])) : match[1], isIndex, append: false });
+      rest = rest.slice(match[0].length);
+    }
+    return steps;
+  }
+  const pathOf = (name) => parseAJSONPath(name) ?? [{ key: name, isIndex: false, append: false }];
+
+  // Reading a form.
+
+  const isCheckboxWithoutValue = (control) => control.type === 'checkbox' && !control.hasAttribute('value');
+
+  // The entries a control makes, in order, as { name, value, json }, where json is the entry's JSON value. An unchecked
+  // checkbox with no value attribute makes no entry in a FormData, so it is { unchecked: true }. What a custom element
+  // makes can't be known, so it is { unknown: true }.
+  function expectedEntries(control) {
+    const { name, type, value } = control;
+    if (control.matches(':disabled')) return [];
+    if (control.constructor.formAssociated) return [{ unknown: true }];
+    if (!name) return [];
+    const entry = (json = value) => ({ name, value, json });
+    const direction = control.dirName ? [{ name: control.dirName, value: control.matches(':dir(rtl)') ? 'rtl' : 'ltr' }] : [];
+    if (control instanceof HTMLSelectElement) {
+      return [...control.selectedOptions].filter((option) => !option.matches(':disabled')).map((option) => ({ name, value: option.value }));
+    }
+    if (control instanceof HTMLTextAreaElement) return [entry(), ...direction];
+    if (!(control instanceof HTMLInputElement)) return [];
+    switch (type) {
+      case 'checkbox':
+        if (control.checked) return [entry(isCheckboxWithoutValue(control) ? true : value)];
+        return isCheckboxWithoutValue(control) && !control.closest('datalist') ? [{ name, unchecked: true }] : [];
+      case 'radio': return control.checked ? [entry()] : [];
+      case 'number': case 'range': return [entry(value === '' ? null : parseFloat(value))];
+      case 'file': return Array(Math.max(1, control.files.length)).fill({ name, file: true });
+      case 'submit': case 'image': case 'reset': case 'button': return [];
+      default: return [entry(), ...direction];
+    }
+  }
+
+  // Construct the entry list with JSON values. FormData gives the entries, after the page's formdata listeners have
+  // run; each control's own entries are then found in it, in order, to give them their JSON values. An entry that
+  // no control explains, such as one a listener added or changed, keeps its value.
+  function constructTheEntryList(form) {
+    const entries = [...new FormData(form)]; // Throws an InvalidStateError inside a formdata listener.
+    const expected = elementsOf(form).flatMap(expectedEntries);
+    const result = [];
+    let position = 0;
+    const find = ({ name, value, file }) => {
+      for (let i = position; i < entries.length; i++) {
+        if (entries[i][0] === name && (file ? entries[i][1] instanceof File : entries[i][1] === value)) return i;
+      }
+      return -1;
+    };
+    const passTo = (end) => {
+      result.push(...entries.slice(position, end));
+      position = end;
+    };
+    for (const [i, item] of expected.entries()) {
+      if (item.unchecked) {
+        result.push([item.name, false]);
+      } else if (item.unknown) {
+        // A custom element's entries are the ones up to the next entry that another control explains.
+        const next = expected.slice(i + 1).filter((later) => !later.unchecked && !later.unknown).map(find).find((index) => index !== -1);
+        passTo(next ?? entries.length);
+      } else {
+        const index = find(item);
+        if (index === -1) continue;
+        passTo(index);
+        result.push([item.name, item.json === undefined ? entries[index][1] : item.json]);
+        position++;
+      }
+    }
+    passTo(entries.length);
+    return result;
+  }
+
+  const isNoFile = (file) => file.name === '' && file.size === 0 && file.type === 'application/octet-stream';
+
+  // A list that can have gaps. Only the items that were set take room.
+  class List {
+    items = new Map(); // index (BigInt) -> value
+    size = 0n; // One more than the largest index.
+    constructor(...values) { for (const value of values) this.append(value); }
+    get(key) { return this.items.get(BigInt(key)); }
+    set(key, value) {
+      const index = BigInt(key);
+      this.items.set(index, value);
+      if (index >= this.size) this.size = index + 1n;
+    }
+    append(value) { this.set(this.size, value); }
+    toMap() {
+      return new Map([...this.items].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([index, item]) => [String(index), item]));
+    }
+  }
+
+  // Set a JSON value, from JSON Form Submission.
+  function setAJSONValue(result, path, value, isFile) {
+    let container = result;
+    for (let i = 0; i < path.length - 1; i++) {
+      const nextIsIndex = path[i + 1].isIndex;
+      let child = container.get(path[i].key);
+      if (child === undefined) child = nextIsIndex ? new List() : new Map();
+      else if (child instanceof List && !nextIsIndex) child = child.toMap();
+      else if (!(child instanceof List) && !(child instanceof Map)) child = new Map([['', child]]);
+      container.set(path[i].key, child);
+      container = child;
+    }
+    let { key, append } = path.at(-1);
+    let existing = container.get(key);
+    if (existing instanceof Map && !isFile) {
+      [container, key, append] = [existing, '', false];
+      existing = container.get(key);
+    }
+    if (existing === undefined) container.set(key, append ? new List(value) : value);
+    else if (existing instanceof List) existing.append(value);
+    else container.set(key, new List(existing, value));
+  }
+
+  // Convert a form value to JavaScript. The spec lets an implementation refuse an array that is too large for it;
+  // this one refuses to fill in more than a million gaps.
+  const MOST_GAPS = 1_000_000n;
+  function convertAFormValue(value, budget) {
+    if (value instanceof Map) {
+      const object = {};
+      for (const [key, item] of value) {
+        // Not an assignment, which would run the setter of a key such as "__proto__".
+        Object.defineProperty(object, key, { value: convertAFormValue(item, budget), writable: true, enumerable: true, configurable: true });
+      }
+      return object;
+    }
+    if (value instanceof List) {
+      budget.gaps -= value.size - BigInt(value.items.size);
+      if (budget.gaps < 0n) throw new RangeError('The form has an array index that is too large.');
+      const array = new Array(Number(value.size)).fill(null);
+      for (const [index, item] of value.items) array[Number(index)] = convertAFormValue(item, budget);
+      return array;
+    }
+    return value;
+  }
+
+  // Filling a form.
+
+  const hasOwn = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
+  const isObject = (value) => (typeof value === 'object' && value !== null) || typeof value === 'function';
+
+  // Look up a path. Returns undefined when the data has no value there.
+  function lookUpAPath(data, path) {
+    let value = data;
+    for (const { key, isIndex } of path) {
+      if (!isObject(value) || (Array.isArray(value) && !isIndex) || !hasOwn(value, key)) return undefined;
+      value = value[key];
+    }
+    // A name that is also the start of another name, such as "a" and "a[b]", has its value under the empty key.
+    if (isObject(value) && !Array.isArray(value)) value = hasOwn(value, '') ? value[''] : undefined;
+    return Array.isArray(value) || toControlValue(value) !== undefined ? value : undefined;
+  }
+
+  // Convert to a control value: a string, null to clear the control, or undefined to leave it alone.
+  function toControlValue(value) {
+    if (value === null) return null;
+    return ['string', 'number', 'boolean', 'bigint'].includes(typeof value) ? String(value) : undefined;
+  }
+
+  const FORMATTED = new Set(['date', 'month', 'week', 'time', 'datetime-local', 'number', 'range', 'color']);
+  const FLOAT = /^-?(?:\d+(?:\.\d+)?|\.\d+)(?:[eE][-+]?\d+)?$/;
+  function canHold(control, string) {
+    if (string === '' || !FORMATTED.has(control.type)) return true;
+    if (control.type === 'range') return FLOAT.test(string) && Number.isFinite(Number(string));
+    const probe = document.createElement('input');
+    probe.type = control.type;
+    probe.value = string;
+    if (control.type === 'color') return probe.value !== '#000000' || CSS.supports('color', string);
+    return probe.value !== '';
+  }
+
+  const kindOf = (control) => {
+    if (control instanceof HTMLSelectElement) return control.multiple ? 'select-multiple' : 'select-one';
+    if (control instanceof HTMLTextAreaElement) return 'text';
+    if (!(control instanceof HTMLInputElement)) return null; // Buttons, fieldsets, outputs, objects, custom elements.
+    switch (control.type) {
+      case 'submit': case 'image': case 'reset': case 'button': case 'file': return null;
+      case 'checkbox': return isCheckboxWithoutValue(control) ? 'boolean' : 'checkbox';
+      case 'radio': return 'radio';
+      case 'hidden': return 'hidden';
+      default: return 'text';
+    }
+  };
+
+  // Fill the controls of one path. |value| is a primitive, or an array that has already been copied.
+  function fillAGroup(group, value) {
+    const items = Array.isArray(value) ? [...value] : value === null ? [] : [value];
+    const clear = items.length === 0;
+    const take = (string) => {
+      const index = items.findIndex((item) => item !== null && toControlValue(item) === string);
+      if (index !== -1) items.splice(index, 1);
+      return index !== -1;
+    };
+
+    // First the controls that offer choices, which take the items that match them.
+    const radios = group.filter(({ kind }) => kind === 'radio').map(({ control }) => control);
+    const chosen = radios.find((radio) => take(radio.value));
+    if (chosen) chosen.checked = true;
+    else if (clear) for (const radio of radios) radio.checked = false;
+
+    const checkboxes = group.filter(({ kind }) => kind === 'checkbox').map(({ control }) => control);
+    if (typeof value === 'boolean' && checkboxes.length && !checkboxes.some((box) => box.value === String(value))) {
+      for (const box of checkboxes) box.checked = value;
+      items.length = 0;
+    } else {
+      for (const box of checkboxes) box.checked = take(box.value);
+    }
+
+    for (const { control, kind } of group) {
+      if (kind === 'select-multiple') {
+        for (const option of control.options) option.selected = take(option.value);
+      } else if (kind === 'select-one') {
+        if (items.length === 0) control.value = '';
+        else {
+          const option = [...control.options].find(({ value: string }) => take(string));
+          if (option) option.selected = true;
+        }
+      }
+    }
+
+    // Then the others, which take the items that are left, in order.
+    for (const { control, kind } of group) {
+      if (!['text', 'boolean', 'hidden'].includes(kind)) continue;
+      const item = items.length ? items.shift() : null;
+      if (kind === 'boolean') {
+        if (item === null) control.checked = false;
+        else if (typeof item === 'boolean') control.checked = item;
+      } else if (kind === 'text') {
+        const string = toControlValue(item);
+        if (string === null) control.value = '';
+        else if (string !== undefined && canHold(control, string)) control.value = string;
+      }
+    }
+  }
+
+  // The methods, written as methods so that they aren't constructors, and enumerable, as Web IDL's are.
+  const methods = {
+    toObject() {
+      const result = new Map();
+      for (const [name, value] of constructTheEntryList(this)) {
+        const isFile = value instanceof File;
+        setAJSONValue(result, pathOf(name), isFile && isNoFile(value) ? null : value, isFile);
+      }
+      return convertAFormValue(result, { gaps: MOST_GAPS });
+    },
+
+    fillFrom(data) {
+      const controls = elementsOf(this);
+      if (arguments.length === 0) throw new TypeError("Failed to execute 'fillFrom' on 'HTMLFormElement': 1 argument required, but only 0 present.");
+      if (!isObject(data)) throw new TypeError("Failed to execute 'fillFrom' on 'HTMLFormElement': parameter 1 is not of type 'object'.");
+      const groups = new Map(); // path, as a string -> { path, members }
+      for (const control of controls) {
+        const kind = control.name ? kindOf(control) : null;
+        if (!kind) continue;
+        const path = pathOf(control.name);
+        const id = JSON.stringify(path.map(({ key }) => key));
+        if (!groups.has(id)) groups.set(id, { path, members: [] });
+        groups.get(id).members.push({ control, kind });
+      }
+      // Read everything before changing anything, so data that throws leaves the form as it was.
+      const work = [];
+      for (const { path, members } of groups.values()) {
+        const value = lookUpAPath(data, path);
+        if (value !== undefined) work.push([members, Array.isArray(value) ? Array.from(value) : value]);
+      }
+      for (const [members, value] of work) fillAGroup(members, value);
+    },
+  };
+  for (const name of ['toObject', 'fillFrom']) {
+    Object.defineProperty(proto, name, { value: methods[name], writable: true, enumerable: true, configurable: true });
+  }
+})();

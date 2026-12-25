@@ -1,5 +1,5 @@
 # Runs on every push and pull request: the polyfills' own tests, the conformance tests against the polyfills, and a build
-# of every spec. With no proposals yet, each of them has nothing to do and passes.
+# of every spec.
 name: Checks
 
 on:

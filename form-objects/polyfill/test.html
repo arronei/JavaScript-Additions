@@ -1,0 +1,116 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Forms as objects polyfill: tests</title>
+<script src="form-objects.js"></script>
+<pre id="log"></pre>
+<script>
+  'use strict';
+  const log = document.getElementById('log');
+  let count = 0;
+  let passed = 0;
+
+  function test(name, body) {
+    count++;
+    try {
+      body();
+      passed++;
+      log.textContent += `PASS ${name}\n`;
+    } catch (error) {
+      log.textContent += `FAIL ${name}: ${error.message}\n`;
+    }
+  }
+
+  function assertEqual(actual, expected, label = 'value') {
+    const a = JSON.stringify(actual);
+    const e = JSON.stringify(expected);
+    if (a !== e) throw new Error(`${label}: expected ${e}, got ${a}`);
+  }
+
+  function formOf(html) {
+    const form = document.createElement('form');
+    form.innerHTML = html;
+    return form;
+  }
+
+  const PROFILE = `<input name="name" value="Ada"><input type="number" name="age" value="36">
+    <input type="checkbox" name="news" checked><input name="address[city]" value="Paris">
+    <input type="checkbox" name="tags[]" value="css" checked><input type="checkbox" name="tags[]" value="js">`;
+
+  test('toObject() reads the spec\'s example', () => {
+    assertEqual(formOf(PROFILE).toObject(), { name: 'Ada', age: 36, news: true, address: { city: 'Paris' }, tags: ['css'] });
+  });
+
+  test('fillFrom() changes only the fields in the object', () => {
+    const form = formOf(PROFILE);
+    form.fillFrom({ name: 'Grace', news: false, tags: ['css', 'js'] });
+    assertEqual(form.toObject(), { name: 'Grace', age: 36, news: false, address: { city: 'Paris' }, tags: ['css', 'js'] });
+  });
+
+  test('a repeated name is an array, both ways', () => {
+    const form = formOf('<input name="a" value="1"><input name="a" value="2">');
+    assertEqual(form.toObject(), { a: ['1', '2'] });
+    form.fillFrom({ a: ['x', 'y'] });
+    assertEqual(form.toObject(), { a: ['x', 'y'] });
+  });
+
+  test('gaps in an array are null', () => {
+    assertEqual(formOf('<input name="a[1]" value="x">').toObject(), { a: [null, 'x'] });
+  });
+
+  test('a file input gives a File, or null, and is never filled', () => {
+    const form = formOf('<input type="file" name="a"><input type="file" name="b">');
+    const transfer = new DataTransfer();
+    transfer.items.add(new File(['x'], 'x.txt'));
+    form.elements.a.files = transfer.files;
+    const object = form.toObject();
+    assertEqual([object.a instanceof File, object.a.name, object.b], [true, 'x.txt', null]);
+    form.fillFrom({ a: null, b: object.a });
+    assertEqual([form.elements.a.files.length, form.elements.b.files.length], [1, 0]);
+  });
+
+  test('hidden inputs are read but not filled', () => {
+    const form = formOf('<input type="hidden" name="token" value="new">');
+    form.fillFrom({ token: 'old' });
+    assertEqual(form.toObject(), { token: 'new' });
+  });
+
+  test('null clears, and a value the control can\'t hold is skipped', () => {
+    const form = formOf('<input type="number" name="a" value="1"><input type="number" name="b" value="2">');
+    form.fillFrom({ a: null, b: 'abc' });
+    assertEqual(form.toObject(), { a: null, b: 2 });
+  });
+
+  test('no input or change events fire', () => {
+    const form = formOf(PROFILE);
+    let events = 0;
+    for (const type of ['input', 'change']) form.addEventListener(type, () => events++);
+    form.fillFrom({ name: 'x', age: 1, news: false, tags: [] });
+    assertEqual([events, form.elements.name.value], [0, 'x']);
+  });
+
+  test('data that throws changes nothing', () => {
+    const form = formOf('<input name="a" value="1"><input name="b" value="2">');
+    let thrown = false;
+    try { form.fillFrom({ a: 'x', get b() { throw new Error('no'); } }); } catch { thrown = true; }
+    assertEqual([thrown, form.toObject()], [true, { a: '1', b: '2' }]);
+  });
+
+  test('controls named like the methods don\'t break the prototype\'s', () => {
+    const form = formOf('<input name="toObject" value="1"><input name="elements" value="2">');
+    assertEqual(HTMLFormElement.prototype.toObject.call(form), { toObject: '1', elements: '2' });
+  });
+
+  test('entries from a formdata listener are read', () => {
+    const form = formOf('<input type="number" name="a" value="1"><input type="checkbox" name="b">');
+    form.addEventListener('formdata', (event) => event.formData.append('c', '3'));
+    assertEqual(form.toObject(), { a: 1, b: false, c: '3' });
+  });
+
+  test('an index that asks for a very large array throws a RangeError', () => {
+    let error;
+    try { formOf('<input name="a[4000000000]" value="1">').toObject(); } catch (e) { error = e; }
+    assertEqual(error?.name, 'RangeError');
+  });
+
+  log.textContent += `\n${passed} of ${count} passed\n`;
+</script>

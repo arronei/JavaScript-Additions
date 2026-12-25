@@ -1,0 +1,139 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Forms as objects: reading a form</title>
+<link rel="help" href="https://arronei.github.io/JavaScript-Additions/form-objects/spec/#reading">
+<script src="/resources/testharness.js"></script>
+<script src="/resources/testharnessreport.js"></script>
+<script src="resources/helpers.js"></script>
+<body>
+<script>
+  'use strict';
+
+  // Each case: the form's markup, and its object as JSON, so that key order and types are compared too.
+  const CASES = {
+    'an empty form': ['', '{}'],
+    'the introduction example': [INTRO, '{"name":"Ada","age":36,"news":true,"address":{"city":"Paris"},"tags":["css"]}'],
+    'text controls give strings': ['<input name="a" value="02134"><textarea name="b">x\ny</textarea><input type="date" name="c" value="2026-12-25"><input type="hidden" name="d" value="1"><input type="password" name="e" value="p">',
+      '{"a":"02134","b":"x\\ny","c":"2026-12-25","d":"1","e":"p"}'],
+    'number and range give numbers': ['<input type="number" name="a" value="7"><input type="number" name="b" value="-1.5e2"><input type="range" name="c" value="3">', '{"a":7,"b":-150,"c":3}'],
+    'an empty number input gives null': ['<input type="number" name="a">', '{"a":null}'],
+    'a checkbox with no value attribute gives a boolean': ['<input type="checkbox" name="a" checked><input type="checkbox" name="b">', '{"a":true,"b":false}'],
+    'a checkbox with a value gives its value, or nothing': ['<input type="checkbox" name="a" value="x" checked><input type="checkbox" name="b" value="y"><input type="checkbox" name="c" value="on" checked>', '{"a":"x","c":"on"}'],
+    'a group with nothing checked is left out': ['<input type="checkbox" name="t[]" value="x"><input type="checkbox" name="t[]" value="y"><input type="radio" name="r" value="1"><select name="s" multiple><option>1</select>', '{}'],
+    'a radio group gives the checked value': ['<input type="radio" name="a" value="1"><input type="radio" name="a" value="2" checked>', '{"a":"2"}'],
+    'a radio button with no value attribute gives "on"': ['<input type="radio" name="a" checked>', '{"a":"on"}'],
+    'select gives its selected options': ['<select name="a"><option>1<option selected>2</select><select name="b[]" multiple><option selected>1<option selected>2</select>', '{"a":"2","b":["1","2"]}'],
+    'unchecked checkboxes keep their place': ['<input name="a" value="1"><input type="checkbox" name="b"><input name="c" value="1"><input type="checkbox" name="a">', '{"a":["1",false],"b":false,"c":"1"}'],
+    'dirname gives an entry of its own': ['<input name="a" value="1" dirname="a.dir"><input type="checkbox" name="b">', '{"a":"1","a.dir":"ltr","b":false}'],
+    'a file input keeps its place': ['<input type="file" name="a"><input type="checkbox" name="b"><input name="c">', '{"a":null,"b":false,"c":""}'],
+    'a repeated name gives an array': ['<input name="a" value="1"><input type="number" name="a" value="1"><input name="a" value="1">', '{"a":["1",1,"1"]}'],
+    'a name that ends in [] always gives an array': ['<input name="a[]" value="1">', '{"a":["1"]}'],
+    'names are paths': ['<input name="p[0][n]" value="1"><input name="p[1][n]" value="2"><input name="q[r][s]" value="3">', '{"p":[{"n":"1"},{"n":"2"}],"q":{"r":{"s":"3"}}}'],
+    'gaps in an array are null': ['<input name="a[2]" value="1">', '{"a":[null,null,"1"]}'],
+    'a name that isn\'t a path is one key': ['<input name="a[b" value="1"><input name="[c]" value="2"><input name="d[]e" value="3">', '{"a[b":"1","[c]":"2","d[]e":"3"}'],
+    'a value and an object at one key': ['<input name="a" value="1"><input name="a[b]" value="2">', '{"a":{"":"1","b":"2"}}'],
+    'an array and a key at one key': ['<input name="a[0]" value="1"><input name="a[b]" value="2">', '{"a":{"0":"1","b":"2"}}'],
+    'controls that aren\'t submitted are left out': ['<input value="1"><input name="b" value="1" disabled><fieldset disabled><input name="c" value="1"><input type="checkbox" name="d"></fieldset><button name="e" value="1"></button><input type="submit" name="f" value="1"><input type="image" name="g"><input type="reset" name="h" value="1"><output name="i">1</output><datalist><input type="checkbox" name="j"></datalist>', '{}'],
+  };
+  for (const [name, [html, expected]] of Object.entries(CASES)) {
+    test((t) => {
+      assert_equals(JSON.stringify(fixture(t, html).toObject()), expected);
+    }, `toObject(): ${name}`);
+  }
+
+  test((t) => {
+    const form = fixture(t, '<input name="a" value="1">');
+    const other = document.createElement('input');
+    Object.assign(other, { name: 'b', value: '2' });
+    other.setAttribute('form', form.id = 'reading-form');
+    document.body.append(other);
+    t.add_cleanup(() => other.remove());
+    assert_object_equals(form.toObject(), { a: '1', b: '2' });
+  }, 'toObject() includes controls that the form attribute associates');
+
+  test(() => {
+    const form = document.createElement('form');
+    form.innerHTML = '<input name="a" value="1">';
+    assert_object_equals(form.toObject(), { a: '1' });
+  }, 'toObject() works on a form that isn\'t in a document');
+
+  test((t) => {
+    const form = fixture(t, '<input name="a" value="1"><input name="b[]" value="2"><input name="c[d]" value="3">');
+    const first = form.toObject();
+    assert_equals(Object.getPrototypeOf(first), Object.prototype, 'a plain object');
+    assert_equals(Object.getPrototypeOf(first.c), Object.prototype, 'a plain nested object');
+    assert_true(Array.isArray(first.b), 'a plain array');
+    first.a = 'changed';
+    assert_not_equals(form.toObject(), first, 'a new object each time');
+    assert_equals(form.elements.a.value, '1', 'changing the object doesn\'t change the form');
+  }, 'toObject() returns a new plain object that isn\'t live');
+
+  test((t) => {
+    const object = fixture(t, '<input name="__proto__" value="1"><input name="a[__proto__][b]" value="2"><input name="constructor" value="3">').toObject();
+    assert_equals(Object.getPrototypeOf(object), Object.prototype, 'the prototype is not changed');
+    assert_equals(Object.getOwnPropertyDescriptor(object, '__proto__').value, '1');
+    assert_equals(Object.getOwnPropertyDescriptor(object.a, '__proto__').value.b, '2');
+    assert_equals(object.constructor, '3');
+    assert_equals({}.b, undefined, 'Object.prototype is not changed');
+  }, 'toObject() makes own properties for names such as __proto__');
+
+  test((t) => {
+    const form = fixture(t, '<input type="file" name="one"><input type="file" name="none"><input type="file" name="two" multiple>');
+    const files = ['a.txt', 'b.txt', 'c.txt'].map((name) => new File([name], name, { type: 'text/plain' }));
+    setFiles(form.elements.one, files[0]);
+    setFiles(form.elements.two, files[1], files[2]);
+    const object = form.toObject();
+    assert_true(object.one instanceof File, 'a File');
+    assert_equals(object.one.name, 'a.txt');
+    assert_equals(object.none, null, 'no file chosen');
+    assert_array_equals(object.two.map((file) => file.name), ['b.txt', 'c.txt']);
+  }, 'toObject() gives File objects, and null when no file is chosen');
+
+  test((t) => {
+    const form = fixture(t, '<input type="number" name="a" value="1"><input type="checkbox" name="b"><input type="number" name="c" value="3">');
+    let count = 0;
+    form.addEventListener('formdata', ({ formData }) => {
+      count++;
+      formData.append('d', '4');
+      formData.set('c', 'three');
+    });
+    assert_equals(JSON.stringify(form.toObject()), '{"a":1,"b":false,"c":"three","d":"4"}');
+    assert_equals(count, 1, 'formdata events');
+  }, 'toObject() fires formdata, and a listener\'s entries are in the object as strings');
+
+  test((t) => {
+    const form = fixture(t, '<input name="a" value="1">');
+    let error;
+    form.addEventListener('formdata', () => { try { form.toObject(); } catch (e) { error = e; } });
+    form.toObject();
+    assert_true(error instanceof DOMException, 'throws a DOMException');
+    assert_equals(error.name, 'InvalidStateError');
+  }, 'toObject() throws an InvalidStateError inside a formdata listener');
+
+  test((t) => {
+    customElements.define('x-rating', class extends HTMLElement {
+      static formAssociated = true;
+      #internals = this.attachInternals();
+      set rating(value) { this.#internals.setFormValue(value); }
+    });
+    const form = fixture(t, '<input type="number" name="a" value="1"><x-rating name="b"></x-rating><input type="checkbox" name="c">');
+    form.children[1].rating = '5';
+    assert_equals(JSON.stringify(form.toObject()), '{"a":1,"b":"5","c":false}');
+    form.fillFrom({ a: 2, b: '1' });
+    assert_equals(JSON.stringify(form.toObject()), '{"a":2,"b":"5","c":false}', 'fillFrom() leaves the element alone');
+  }, 'toObject() reads form-associated custom elements, and fillFrom() doesn\'t fill them');
+
+  test((t) => {
+    const form = fixture(t, '<input name="a[4294967295]" value="1">');
+    assert_throws_js(RangeError, () => form.toObject());
+  }, 'toObject() throws a RangeError for an index that no array can have');
+
+  test((t) => {
+    const form = fixture(t, '<input name="a" required><input type="checkbox" name="b">');
+    const before = form.innerHTML;
+    const events = record(form, ['submit', 'invalid', 'input', 'change']);
+    assert_object_equals(form.toObject(), { a: '', b: false });
+    assert_array_equals(events, []);
+    assert_equals(form.innerHTML, before);
+  }, 'toObject() doesn\'t validate, submit, or change the form');
+</script>

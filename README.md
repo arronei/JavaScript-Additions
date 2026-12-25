@@ -7,7 +7,13 @@ Ideas for new JavaScript features, each with a spec, tests, a polyfill, and a de
 **These are ideas, not finished designs.** Every proposal starts at [stage 0](process/), before any standards group is
 considering it.
 
-There are no proposals here yet. For proposals in the same style, see
+## Forms
+
+| Proposal | What it adds | Try it |
+| --- | --- | --- |
+| [Forms as objects](form-objects/) | Reads a form into a plain object, and fills it back in. | [Demo](form-objects/polyfill/demo.html) |
+
+For proposals in the same style, see
 [HTML Additions](https://github.com/arronei/HTML-Additions) and [CSS Additions](https://github.com/arronei/CSS-Additions).
 
 ## Patches are provided as is

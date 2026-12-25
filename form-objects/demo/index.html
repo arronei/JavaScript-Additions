@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Forms as objects: native implementation demo</title>
+<!-- This page tests the browser's own implementation. It must never load the polyfill. -->
+<link rel="stylesheet" href="../../resources/native-demo.css">
+<script src="../../resources/native-demo.js"
+        data-feature="form.toObject() and form.fillFrom()"
+        data-native="typeof HTMLFormElement.prototype.toObject === 'function' &amp;&amp; typeof HTMLFormElement.prototype.fillFrom === 'function'"
+        data-flag="Enable JavaScript Additions"
+        data-polyfill-demo="../polyfill/demo.html"></script>
+<style>
+  :root { color-scheme: light dark; font-family: system-ui, sans-serif; line-height: 1.5; }
+  body { max-width: 56rem; margin: 0 auto; padding: 1rem; }
+  code { font-family: ui-monospace, monospace; }
+  h2 { margin-top: 2.5rem; padding-top: 1rem; border-top: 1px solid light-dark(#d1d9e0, #3d444d); }
+  .spec { color: light-dark(#59636e, #9198a1); }
+</style>
+
+<div id="native-demo-banner"></div>
+
+<header>
+  <h1>Forms as objects: native implementation demo</h1>
+  <p>
+    This page checks the browser’s own <code>form.toObject()</code> and <code>form.fillFrom()</code> against the
+    <a href="../spec/index.html">Forms as Objects spec</a>. It loads <strong>no polyfill</strong>. In a browser without
+    the feature, every check of the feature reads <strong>NOT SUPPORTED</strong>, and the check of behavior the feature must
+    not change reads <strong>UNCHANGED</strong>. To see the behavior in any browser, use the
+    <a href="../polyfill/demo.html">polyfill demo</a>.
+  </p>
+</header>
+
+<main id="main">
+  <section aria-labelledby="reading-heading">
+    <h2 id="reading-heading">Reading a form</h2>
+    <p class="spec"><code>toObject()</code> gives a plain object with the names and types of JSON form submission.</p>
+    <div id="reading"></div>
+  </section>
+  <section aria-labelledby="filling-heading">
+    <h2 id="filling-heading">Filling a form</h2>
+    <p class="spec"><code>fillFrom()</code> changes the fields that are in the object, and no others. It fires no events.</p>
+    <div id="filling"></div>
+  </section>
+  <section aria-labelledby="same-heading">
+    <h2 id="same-heading">What stays the same</h2>
+    <div id="same"></div>
+  </section>
+</main>
+
+<script>
+  'use strict';
+  const D = NativeDemo;
+  const spec = (anchor) => `../spec/index.html#${anchor}`;
+
+  const formOf = (html) => {
+    const form = document.createElement('form');
+    form.innerHTML = html;
+    return form;
+  };
+  const same = (expected, actual) => D.same(JSON.stringify(expected), JSON.stringify(actual));
+  // Fills a form and gives the state of its controls.
+  const filled = (html, data) => {
+    const form = formOf(html);
+    form.fillFrom(data);
+    return [...form.elements].map((control) => (/^(checkbox|radio)$/.test(control.type) ? control.checked : control.value));
+  };
+  const PROFILE = `<input name="name" value="Ada"><input type="number" name="age" value="36">
+    <input type="checkbox" name="news" checked><input name="address[city]" value="Paris">
+    <input type="checkbox" name="tags[]" value="css" checked><input type="checkbox" name="tags[]" value="js">`;
+
+  const R = { in: '#reading' };
+  D.check('The spec’s example', spec('example-intro'), () =>
+    same({ name: 'Ada', age: 36, news: true, address: { city: 'Paris' }, tags: ['css'] }, formOf(PROFILE).toObject()), R);
+  D.check('An empty number is null, and an unchecked checkbox with no value is false', spec('values'), () =>
+    same({ n: null, c: false }, formOf('<input type="number" name="n"><input type="checkbox" name="c">').toObject()), R);
+  D.check('A group with nothing chosen is left out', spec('open-issues'), () =>
+    same({}, formOf('<input type="checkbox" name="t[]" value="a"><input type="radio" name="r" value="1">').toObject()), R);
+  D.check('A repeated name is an array, and gaps are null', spec('values'), () =>
+    same({ a: ['1', '2'], b: [null, 'x'] }, formOf('<input name="a" value="1"><input name="a" value="2"><input name="b[1]" value="x">').toObject()), R);
+  D.check('A chosen file is a File, and no file is null', spec('to-object'), () => {
+    const form = formOf('<input type="file" name="a"><input type="file" name="b">');
+    const transfer = new DataTransfer();
+    transfer.items.add(new File(['x'], 'x.txt'));
+    form.elements.a.files = transfer.files;
+    const { a, b } = form.toObject();
+    return D.same('File x.txt, null', `${a?.constructor.name} ${a?.name}, ${b}`);
+  }, R);
+  D.check('Entries that a formdata listener adds are read', spec('to-object'), () => {
+    const form = formOf('<input type="number" name="a" value="1">');
+    form.addEventListener('formdata', (event) => event.formData.append('b', '2'));
+    return same({ a: 1, b: '2' }, form.toObject());
+  }, R);
+  D.check('An index that no array can have throws a RangeError', spec('to-object'), () => {
+    let name = 'nothing thrown';
+    try { formOf('<input name="a[4294967295]" value="1">').toObject(); } catch (error) { name = error.name; }
+    return D.same('RangeError', name);
+  }, R);
+
+  const F = { in: '#filling' };
+  D.check('Only the fields in the object change', spec('example-intro'), () =>
+    same(['Grace', '36', false, 'Paris', false, true], filled(PROFILE, { name: 'Grace', news: false, tags: ['js'] })), F);
+  D.check('null clears a field', spec('filling-a-group'), () =>
+    same(['', false], filled('<input name="a" value="1"><input type="checkbox" name="b" checked>', { a: null, b: null })), F);
+  D.check('A value that the field can’t hold is skipped', spec('filling-a-group'), () =>
+    same(['1', '2026-12-25'], filled('<input type="number" name="a" value="1"><input type="date" name="b" value="2026-12-25">', { a: 'abc', b: 'soon' })), F);
+  D.check('Hidden inputs aren’t filled', spec('not-filled'), () =>
+    same(['new', 'x'], filled('<input type="hidden" name="token" value="new"><input name="a">', { token: 'old', a: 'x' })), F);
+  D.check('No input or change event fires', spec('not-filled'), () => {
+    const form = formOf(PROFILE);
+    const events = [];
+    for (const type of ['input', 'change']) form.addEventListener(type, () => events.push(type));
+    form.fillFrom({ name: 'x', age: 1, news: false, tags: [] });
+    return D.same('name is x; events: none', `name is ${form.elements.name.value}; events: ${events.join(' ') || 'none'}`);
+  }, F);
+  D.check('Data that throws leaves the form as it was', spec('fill-from'), () => {
+    const form = formOf('<input name="a" value="1"><input name="b" value="2">');
+    let error = 'nothing thrown';
+    try { form.fillFrom({ a: 'x', get b() { throw new Error('from the getter'); } }); } catch (e) { error = e.message; }
+    return D.same('from the getter; a is 1', `${error}; a is ${form.elements.a.value}`);
+  }, F);
+  D.check('An object that was read fills another form the same', spec('example-draft'), () => {
+    const draft = JSON.stringify(formOf(PROFILE).toObject());
+    const other = formOf(PROFILE.replace('Ada', '').replace('36', '').replaceAll(' checked', ''));
+    other.fillFrom(JSON.parse(draft));
+    return D.same(draft, JSON.stringify(other.toObject()));
+  }, F);
+
+  D.check('new FormData(form) still gives strings, and nothing for unchecked checkboxes', spec('other-features'), () =>
+    same([['a', '1']], [...new FormData(formOf('<input type="number" name="a" value="1"><input type="checkbox" name="b">'))]),
+  { in: '#same', unchanged: true });
+</script>
+</html>

@@ -57,12 +57,8 @@ node tools/run-polyfill-tests.mjs
 Each page lists the proposal's test files and what they check. The requirements list says which tests check each
 requirement in the spec, and which requirements have no test.
 
-There are no proposals yet. Each group gets a table like this one:
-
-```md
-### Name of the group
+### Forms
 
 | Proposal | Tests | Requirements |
 | --- | --- | --- |
-| [Name](../<proposal>/) | [Tests](../<proposal>/tests/) | [What the spec requires](../<proposal>/tests/REQUIREMENTS.md) |
-```
+| [Forms as objects](../form-objects/) | [Tests](../form-objects/tests/) | [What the spec requires](../form-objects/tests/REQUIREMENTS.md) |

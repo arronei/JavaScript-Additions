@@ -1,0 +1,644 @@
+<pre class=metadata>
+Title: Forms as Objects
+Shortname: form-objects
+Level: none
+Status: LD
+ED: https://arronei.github.io/JavaScript-Additions/form-objects/spec/
+Repository: arronei/JavaScript-Additions
+Editor: Arron Eicholz
+Local Boilerplate: copyright yes
+Abstract: This specification adds two methods to the <{form}> element. <code>toObject()</code> reads the
+    form's controls into a plain JavaScript object, with numbers, booleans, arrays, and nested
+    objects. <code>fillFrom()</code> puts the values of such an object back into the controls. The
+    names and types are those of JSON Form Submission.
+Markup Shorthands: markdown yes, css no
+Complain About: accidental-2119 no, missing-example-ids yes
+Assume Explicit For: yes
+</pre>
+
+<pre class=link-defaults>
+spec:html; type:element; text:form
+spec:html; type:element; text:input
+spec:html; type:element; text:select
+spec:html; type:element; text:option
+spec:html; type:element; text:textarea
+spec:html; type:element-attr; for:input; text:type
+spec:html; type:element-attr; for:input; text:name
+spec:html; type:element-attr; for:input; text:value
+spec:html; type:element-attr; for:select; text:multiple
+spec:infra; type:dfn; text:list
+spec:infra; type:dfn; text:string
+spec:infra; type:dfn; text:append; for:list
+spec:infra; type:dfn; text:remove; for:list
+spec:infra; type:dfn; text:is empty; for:list
+spec:infra; type:dfn; text:exists; for:map
+spec:infra; type:dfn; text:set; for:map
+spec:dom; type:dfn; text:tree order; for:/
+spec:webidl; type:dfn; text:throw; for:exception
+</pre>
+
+<pre class=anchors>
+spec: html; urlPrefix: https://html.spec.whatwg.org/multipage/
+    urlPrefix: form-control-infrastructure.html
+        type: dfn
+            text: entry; url: #form-entry
+            text: name; for: entry; url: #form-entry-name
+            text: value; for: entry; url: #form-entry-value
+            text: constructing the entry list; url: #constructing-the-form-data-set
+            text: checkedness; url: #concept-fe-checked
+            text: value; for: form control; url: #concept-fe-value
+            text: user validity; url: #user-validity
+    urlPrefix: forms.html
+        type: dfn
+            text: submittable element; url: #category-submit
+            text: form owner; url: #form-owner
+    urlPrefix: input.html
+        type: dfn
+            text: radio button group; url: #radio-button-group
+            text: value sanitization algorithm; url: #value-sanitization-algorithm
+    urlPrefix: form-elements.html
+        type: dfn
+            text: list of options; url: #concept-select-option-list
+            text: value; for: option; url: #concept-option-value
+    urlPrefix: common-microsyntaxes.html
+        type: dfn
+            text: valid floating-point number; url: #valid-floating-point-number
+spec: json-enctype; urlPrefix: https://arronei.github.io/HTML-Additions/json-enctype/spec/
+    type: dfn
+        text: JSON value; for: entry; url: #entry-json-value
+        text: path step; url: #path-step
+        text: key; for: path step; url: #path-step-key
+        text: parse a JSON path; url: #parse-a-json-path
+        text: set a JSON value; url: #set-a-json-value
+        text: empty; url: #empty
+        text: json; for: constructing the entry list; url: #patch-construct-the-entry-list
+spec: ecmascript; urlPrefix: https://tc39.es/ecma262/
+    type: dfn
+        text: IsArray; url: #sec-isarray
+        text: Get; url: #sec-get-o-p
+        text: HasOwnProperty; url: #sec-hasownproperty
+        text: LengthOfArrayLike; url: #sec-lengthofarraylike
+        text: CreateDataPropertyOrThrow; url: #sec-createdatapropertyorthrow
+        text: OrdinaryObjectCreate; url: #sec-ordinaryobjectcreate
+        text: ArrayCreate; url: #sec-arraycreate
+        text: ToString; url: #sec-tostring
+        text: %Object.prototype%; url: #sec-properties-of-the-object-prototype-object
+</pre>
+
+
+<h2 id=intro>Introduction</h2>
+
+*This section is non-normative.*
+
+Scripts often need a form's values as an object: to save a draft, to send with <code>fetch()</code>, or
+to compare with a record. Then they need the reverse, to put a saved draft or a record from the
+server into the form. The platform helps with neither.
+
+<code>Object.fromEntries(new FormData(form))</code> looks like it reads a form, but it keeps only the last
+of several values with one name, gives every number as a string, and leaves out unchecked checkboxes.
+Nothing fills in a form. A script has to know that a checkbox has <code>checked</code>, that a group of
+radio buttons is several elements, and that a <{select}> can have several values.
+
+This specification adds a method for each direction.
+
+<div class=example id=example-intro>
+    <xmp highlight=html>
+    <form id="profile">
+      <input name="name" value="Ada">
+      <input type="number" name="age" value="36">
+      <input type="checkbox" name="news" checked>
+      <input name="address[city]" value="Paris">
+      <input type="checkbox" name="tags[]" value="css" checked>
+      <input type="checkbox" name="tags[]" value="js">
+    </form>
+    </xmp>
+
+    <xmp highlight=js>
+    profile.toObject();
+    // { name: "Ada", age: 36, news: true, address: { city: "Paris" }, tags: ["css"] }
+
+    // Change only the fields that are in the object.
+    profile.fillFrom({ name: "Grace", news: false, tags: ["css", "js"] });
+    </xmp>
+</div>
+
+<div class=example id=example-draft>
+    Saving a draft and restoring it:
+
+    <xmp highlight=js>
+    const { password, ...draft } = form.toObject(); // Don't store passwords.
+    localStorage.setItem("draft", JSON.stringify(draft));
+
+    // Later:
+    const saved = localStorage.getItem("draft");
+    if (saved) form.fillFrom(JSON.parse(saved));
+    </xmp>
+</div>
+
+<div class=example id=example-record>
+    Editing a record from a server:
+
+    <xmp highlight=js>
+    const response = await fetch("/people/42");
+    form.fillFrom(await response.json());
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      await fetch("/people/42", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(form.toObject()),
+      });
+    });
+    </xmp>
+</div>
+
+The object has the same names and types that the form sends with
+<code>enctype="application/json"</code> [[JSON-ENCTYPE]], apart from files. This specification uses that one's definitions, but
+works on any form, whatever its <code>enctype</code>.
+
+
+<h2 id=api>The methods</h2>
+
+<xmp class=idl>
+partial interface HTMLFormElement {
+  object toObject();
+  undefined fillFrom(object data);
+};
+</xmp>
+
+<div class=note id=shadowing>
+    A control whose name or ID is <code>toObject</code> or <code>fillFrom</code> hides the method with that name, as
+    a control named <code>submit</code> hides {{HTMLFormElement/submit()}} today. A script that works with
+    forms it doesn't control can call the method from the prototype:
+
+    <xmp highlight=js>
+    HTMLFormElement.prototype.toObject.call(form);
+    </xmp>
+</div>
+
+
+<h2 id=reading>Reading a form</h2>
+
+<h3 id=to-object>The <code>toObject()</code> method</h3>
+
+<div algorithm>
+    The <dfn method for=HTMLFormElement>toObject()</dfn> method steps are:
+
+    1. Let |entries| be the result of [=constructing the entry list=] with [=this=], null, and
+        [=UTF-8=], and with [=constructing the entry list/json=] set to true, as [[!JSON-ENCTYPE]] defines.
+
+    1. If |entries| is null, then [=exception/throw=] an "{{InvalidStateError}}" {{DOMException}}.
+
+    1. Let |result| be a new [=ordered map=].
+
+    1. [=list/For each=] |entry| of |entries|:
+
+        1. Let |isFile| be true if |entry|'s [=entry/value=] is a {{File}} object, and false
+            otherwise.
+
+        1. Let |value| be |entry|'s [=entry/JSON value=] if it has one, and its [=entry/value=]
+            otherwise.
+
+        1. If |isFile| is true, and |value| is a file with an empty name, a size of 0, and the type
+            "<code>application/octet-stream</code>", then set |value| to null.
+
+        1. [=Set a JSON value=] given |result|, the [=path of a name|path=] of |entry|'s
+            [=entry/name=], |value|, and |isFile|.
+
+    1. Replace every [=empty=] item of every [=list=] in |result|, at any depth, with null.
+
+    1. Return the result of [=converting a form value to JavaScript=] given |result|.
+</div>
+
+<div algorithm>
+    The <dfn>path of a name</dfn>, given a [=string=] |name|, is the result of
+    [=parse a JSON path|parsing a JSON path=] given |name|. If that is failure, it is « a
+    [=path step=] whose [=path step/key=] is |name| ».
+</div>
+
+<div algorithm>
+    To <dfn lt="convert a form value to JavaScript|converting a form value to JavaScript">convert a form value to JavaScript</dfn>
+    given |value|:
+
+    1. If |value| is an [=ordered map=], then:
+
+        1. Let |object| be [=OrdinaryObjectCreate=]([=%Object.prototype%=]).
+
+        1. [=map/For each=] |key| → |item| of |value|, perform ! [=CreateDataPropertyOrThrow=](|object|,
+            |key|, the result of [=converting a form value to JavaScript=] given |item|).
+
+        1. Return |object|.
+
+    1. If |value| is a [=list=], then:
+
+        1. Let |array| be ? [=ArrayCreate=](|value|'s [=list/size=]). The user agent may instead
+            [=exception/throw=] a {{RangeError}} if the array is larger than it is able or willing to make.
+
+        1. For each index |i| of |value|, perform ! [=CreateDataPropertyOrThrow=](|array|, |i| as a string,
+            the result of [=converting a form value to JavaScript=] given |value|[|i|]).
+
+        1. Return |array|.
+
+    1. Return |value|, as a JavaScript string, number, boolean, null, or {{File}} object.
+</div>
+
+The object is a copy. Changing it doesn't change the form, and it doesn't follow later changes to the
+form. Reading doesn't validate the form.
+
+Note: As with <code>new FormData(form)</code>, a {{HTMLElement/formdata}} event fires at the form, so
+entries that a listener adds are in the object. Calling <code>toObject()</code> inside such a listener
+throws.
+
+<h3 id=values>What each control gives</h3>
+
+*This section is non-normative.*
+
+<table class=data>
+    <thead>
+        <tr><th>Control<th>Value in the object
+    <tbody>
+        <tr><td>Number and Range inputs<td>A number, or <code>null</code> when empty
+        <tr><td>A checkbox with no <{input/value}> attribute<td><code>true</code> or <code>false</code>
+        <tr><td>A checkbox with a <{input/value}> attribute<td>Its value when checked. Nothing when not.
+        <tr><td>A group of radio buttons<td>The value of the checked one. Nothing when none is.
+        <tr><td><{select}><td>The value of each selected option. Nothing when none is.
+        <tr><td>File inputs<td>A {{File}} for each file, or <code>null</code> when none is chosen
+        <tr><td>Other inputs, and <{textarea}><td>A string, also for dates and hidden inputs
+        <tr><td>Form-associated custom elements<td>What they submit: strings and {{File}} objects
+        <tr><td>Buttons, disabled controls, and controls with no name<td>Nothing
+</table>
+
+Two values with one name become an array. A name that ends in <code>[]</code> always gives an array when it
+gives anything. Names such as <code>address[city]</code> and <code>items[0][sku]</code> make nested objects and
+arrays.
+
+<div class=example id=example-files>
+    A {{File}} object stays as it is, so that its contents can be read later. JSON has no files, so
+    <code>JSON.stringify()</code> turns it into <code>{}</code>. A script that needs the contents as text reads them:
+
+    <xmp highlight=js>
+    const { avatar } = form.toObject();
+    if (avatar) preview.src = URL.createObjectURL(avatar);
+    </xmp>
+</div>
+
+
+<h2 id=filling>Filling a form</h2>
+
+<h3 id=fill-from>The <code>fillFrom()</code> method</h3>
+
+<div algorithm>
+    The <dfn method for=HTMLFormElement>fillFrom(|data|)</dfn> method steps are:
+
+    1. Let |groups| be a new [=ordered map=].
+
+    1. [=list/For each=] [=submittable element=] |control| whose [=form owner=] is [=this=], in [=tree order=]:
+
+        1. If |control| has no <{input/name}> attribute, or its value is the empty string, or
+            |control| is not [=fillable=], then [=iteration/continue=].
+
+        1. Let |path| be the [=path step/keys=] of the [=path of a name|path=] of |control|'s name.
+
+        1. If |groups|[|path|] does not [=map/exist=], then [=map/set=] it to an empty [=list=].
+
+        1. [=list/Append=] |control| to |groups|[|path|].
+
+    1. Let |work| be an empty [=list=].
+
+    1. [=map/For each=] |path| → |controls| of |groups|:
+
+        1. Let |value| be ? [=look up a path=] given |data| and |path|.
+
+        1. If |value| is not nothing, then [=list/append=] (|controls|, |value|) to |work|.
+
+    1. [=list/For each=] (|controls|, |value|) of |work|, [=fill a group=] given |controls| and |value|.
+</div>
+
+An element is <dfn>fillable</dfn> if it is a <{textarea}> element, a <{select}> element, or an
+<{input}> element whose <{input/type}> attribute is not in the File Upload, Submit Button, Image Button,
+Reset Button, or Button state.
+
+Note: All of the data is read before any control changes. If a getter in the data throws, the form
+is left as it was.
+
+Note: Only controls whose name is in the data change. An empty object changes nothing, and
+properties that match no control are ignored. Disabled and read-only controls are filled, as they are
+when a script sets their value, so a form can be disabled while its data loads.
+
+<div algorithm>
+    To <dfn>look up a path</dfn> given a JavaScript object |data| and a [=list=] of [=path step/keys=]
+    |path|. It returns a JavaScript value, a [=list=] of them, or nothing.
+
+    1. Let |value| be |data|.
+
+    1. [=list/For each=] |key| of |path|:
+
+        1. If |value| is not an Object, then return nothing.
+
+        1. If ? [=IsArray=](|value|) is true and |key| is not an index, then return nothing.
+
+        1. Let |property| be |key|, turned into a base-ten string if it is an index.
+
+        1. If ? [=HasOwnProperty=](|value|, |property|) is false, then return nothing.
+
+        1. Set |value| to ? [=Get=](|value|, |property|).
+
+    1. If |value| is an Object and ? [=IsArray=](|value|) is false, then:
+
+        1. If ? [=HasOwnProperty=](|value|, "") is false, then return nothing.
+
+        1. Set |value| to ? [=Get=](|value|, "").
+
+    1. If |value| is an Object and ? [=IsArray=](|value|) is true, then:
+
+        1. Let |items| be an empty [=list=].
+
+        1. For each integer |i| from 0 to ? [=LengthOfArrayLike=](|value|), exclusive,
+            [=list/append=] ? [=Get=](|value|, |i| as a string) to |items|.
+
+        1. Return |items|.
+
+    1. If |value| is null, a String, a Number, a Boolean, or a BigInt, then return |value|.
+
+    1. Return nothing.
+</div>
+
+Note: The empty key is where a value goes when its name is also the start of another name, such as
+<code>mix</code> beside <code>mix[a]</code>. Only own properties count, so a control named
+<code>constructor</code> isn't filled from every object.
+
+<h3 id=filling-a-group>Filling the controls that share a name</h3>
+
+The value for a name is the whole of what the controls with that name hold. In a group of checkboxes, the
+ones that the value doesn't list are unchecked.
+
+A JavaScript value's <dfn>control string</dfn> is ! [=ToString=] of it if it is a String, a Number,
+a Boolean, or a BigInt. Other values have none.
+
+To <dfn lt="take|taken">take</dfn> a [=string=] from a [=list=] of JavaScript values is to [=list/remove=] the first
+item whose [=control string=] is that string. It succeeds if there is such an item.
+
+<div algorithm>
+    To <dfn>fill a group</dfn> given a [=list=] of elements |controls| and |value|:
+
+    1. Let |items| be a copy of |value| if it is a [=list=], an empty [=list=] if |value| is null,
+        and « |value| » otherwise.
+
+    1. Let |clear| be true if |items| [=list/is empty=], and false otherwise.
+
+    1. Let |radios| be the <{input}> elements in |controls| whose <{input/type}> attribute is in the Radio
+        Button state.
+
+    1. For the first of |radios| whose value can be [=taken=] from |items|, if any, set its
+        [=checkedness=] to true. If there is none and |clear| is true, then set the [=checkedness=] of each of
+        |radios| to false.
+
+    1. Let |boxes| be the <{input}> elements in |controls| whose <{input/type}> attribute is in the
+        Checkbox state and that have a <{input/value}> attribute.
+
+    1. If |value| is a Boolean, |boxes| is not [=list/is empty|empty=], and none of |boxes| has |value|'s [=control
+        string=] as its value, then set the [=checkedness=] of each of |boxes| to |value|, and empty
+        |items|.
+
+    1. Otherwise, [=list/for each=] |box| of |boxes|, set |box|'s [=checkedness=] to true if its
+        value can be [=taken=] from |items|, and false otherwise.
+
+    1. [=list/For each=] <{select}> element |select| of |controls|:
+
+        1. If |select| has a <{select/multiple}> attribute, then for each <{option}> in its [=list of
+            options=], set the option's selectedness to true if its [=option/value=] can be [=taken=] from
+            |items|, and false otherwise.
+
+        1. Otherwise, if |items| [=list/is empty=], then act as if |select|'s {{HTMLSelectElement/value}} were
+            set to the empty string.
+
+        1. Otherwise, select the first <{option}> in its [=list of options=] whose [=option/value=]
+            can be [=taken=] from |items|. If there is none, leave |select| as it is.
+
+    1. [=list/For each=] |control| of |controls| that the steps above didn't cover:
+
+        1. Let |item| be the first item of |items|, [=list/removed=] from it, or null if |items|
+            [=list/is empty=].
+
+        1. If |control| is an <{input}> element whose <{input/type}> attribute is in the Hidden
+            state, then [=iteration/continue=].
+
+        1. If |control| is an <{input}> element whose <{input/type}> attribute is in the Checkbox
+            state, then set its [=checkedness=] to |item| if |item| is a Boolean, and to false if
+            |item| is null. [=iteration/Continue=].
+
+        1. If |item| is null, then [=set the value of a control=] given |control| and the empty string.
+
+        1. Otherwise, if |item| has a [=control string=] that |control| [=can hold=], then
+            [=set the value of a control=] given |control| and that string.
+</div>
+
+To <dfn>set the value of a control</dfn>, set its [=form control/value=] as its <code>value</code> IDL
+attribute's setter does. Setting [=checkedness=] and selectedness in the steps above works as setting
+the {{HTMLInputElement/checked}} and {{HTMLOptionElement/selected}} IDL attributes does. So the controls
+become dirty, values are sanitized, and checking a radio button unchecks the others in its [=radio button group=].
+
+A control <dfn>can hold</dfn> a [=string=] unless the string is not empty, and the control is an
+<{input}> element whose <{input/type}> attribute is in one of these states:
+
+* Number or Range, and the string is not a [=valid floating-point number=] that the state's
+    [=value sanitization algorithm=] accepts;
+* Date, Month, Week, Time, or Local Date and Time, and the [=value sanitization algorithm=] turns the string
+    into the empty string;
+* Color, and the string can't be parsed as a CSS color.
+
+Note: Setting such a value from script would blank the control, or set it to a default. A mistake in the
+data doesn't erase what is in the form. A Range input still moves a number that is out of range to its
+nearest end.
+
+<div class=example id=example-filling>
+    <table class=data>
+        <thead>
+            <tr><th>Controls<th>Data<th>Result
+        <tbody>
+            <tr><td>A text input<td><code>"x"</code>, <code>5</code>, <code>null</code><td>"x", "5", empty
+            <tr><td>A Number input<td><code>"abc"</code><td>No change
+            <tr><td>A checkbox with no <code>value</code><td><code>true</code>, <code>false</code>, <code>null</code><td>Checked, unchecked, unchecked
+            <tr><td>Checkboxes "a", "b", and "c"<td><code>["a", "c"]</code><td>"a" and "c" are checked, and "b" is not
+            <tr><td>Checkboxes "a", "b", and "c"<td><code>[]</code> or <code>null</code><td>None is checked
+            <tr><td>One checkbox with <code>value="1"</code><td><code>true</code><td>Checked
+            <tr><td>Radio buttons "a" and "b"<td><code>"b"</code><td>"b" is checked
+            <tr><td>Radio buttons "a" and "b"<td><code>"z"</code><td>No change
+            <tr><td>Three text inputs with one name<td><code>["x", "y"]</code><td>"x", "y", and empty
+    </table>
+</div>
+
+<h3 id=not-filled>What filling leaves alone</h3>
+
+*This section is non-normative.*
+
+* **Events.** No <code>input</code> or {{HTMLElement/change}} event fires, as when a script sets
+    <code>value</code>. The page's own code asked for the change, so it knows about it.
+* **File inputs.** A script can't put a file on a user's computer into a form by name, and
+    <code>fillFrom()</code> doesn't change that. It ignores {{File}} objects too.
+* **Hidden inputs.** They often hold a security token or a version number that the page needs as
+    it is. An old draft would put an old one back. A script can still set one itself.
+* **Buttons and custom elements.** See [[#later-custom-elements]].
+* **[=User validity=].** The user hasn't edited the controls, so <code>:user-invalid</code> doesn't
+    start to match. Other validity is updated.
+
+
+<h2 id=other-features>Interaction with other features</h2>
+
+*This section is non-normative.*
+
+: JSON form submission [[JSON-ENCTYPE]]
+:: The names and types are the same. The object differs in two ways: files are {{File}} objects, where JSON
+    has an object with the file's contents in base64, and a file input with no file gives <code>null</code>.
+: The <code>autosave</code> attribute [[AUTOSAVE-ATTRIBUTE]]
+:: It keeps a draft with no script. Values that <code>fillFrom()</code> sets count as changed by a script,
+    so autosave saves them, and doesn't restore over them. It fires <code>input</code> and {{HTMLElement/change}}
+    when it restores, because there the browser makes the change and the page has to be told.
+: The <code>formatter</code> attribute [[FORMATTER-ATTRIBUTE]]
+:: It changes what a control submits, so <code>toObject()</code> gives the formatted string. A control
+    filled from that would show it. Don't combine it with drafts.
+: {{HTMLFormElement/reset()}}
+:: A reset goes back to the values in the markup, not to the ones that were filled in.
+
+
+<h2 id=a11y>Accessibility considerations</h2>
+
+*This section is non-normative.*
+
+Filling a form changes what a screen reader finds in it, without an announcement. When a page fills a form after it has
+loaded, for example with a draft, it should say so, such as in an element with
+<code>role="status"</code>. Filling doesn't move focus.
+
+
+<h2 id=security-privacy>Security and privacy considerations</h2>
+
+*This section is non-normative.*
+
+* **No new access.** Everything the methods read and write is available to the page's scripts
+    today, through the controls.
+* **Passwords.** <code>toObject()</code> includes password and payment fields, as {{FormData}} does,
+    because pages need them to sign in with <code>fetch()</code>. A draft in
+    {{WindowLocalStorage/localStorage}} should leave them out, as the <a href="#example-draft">draft example</a> does. Storage isn't encrypted, and any
+    script on the site can read it.
+* **Untrusted data.** Filling only sets values. It can't add markup, script, or controls. But a page that
+    fills a form from its URL lets a link choose what the form says. Leave out fields that matter, such as the recipient of a payment.
+* **Object keys from names.** A control named <code>__proto__</code> makes an own property and doesn't
+    change the object's prototype.
+* **Large arrays.** A name such as <code>a[4000000000]</code> asks for a very large array. The user agent may
+    throw instead of making it.
+
+
+<h2 id=later class=no-num>For later</h2>
+
+*This section is non-normative.*
+
+<h3 id=later-custom-elements class=no-num>Custom elements</h3>
+
+<code>toObject()</code> reads form-associated custom elements, since they submit entries, but
+<code>fillFrom()</code> doesn't fill them. The user agent doesn't know which property holds their value. A new callback,
+such as <code>formFillCallback(value)</code>, could hand them their part of the data.
+
+<h3 id=later-fieldset class=no-num>Part of a form</h3>
+
+The same methods on <{fieldset}> could read and fill one section of a form. That needs a rule for names
+such as <code>address[city]</code>: whether the object starts at <code>address</code> or at <code>city</code>.
+
+<h3 id=later-url class=no-num>Filling from a URL</h3>
+
+<code>fillFrom()</code> could take a {{URLSearchParams}} or {{FormData}} object, for a search page that fills its form
+from its address. Today either one is an object with no properties of its own, so nothing is filled.
+
+
+<h2 id=alternate class=no-num>Alternate proposals</h2>
+
+*This section is non-normative.*
+
+<h3 id=alt-names class=no-num>Other names</h3>
+
+: <code>fill()</code>
+:: Shorter, but a control named <code>fill</code>, as in a drawing tool, would hide it.
+: <code>toJSON()</code>
+:: <code>JSON.stringify(form)</code> would then work, but the name says that the result is JSON, and it can hold {{File}} objects.
+
+<h3 id=alt-where class=no-num>Other places for the methods</h3>
+
+: On {{FormData}}
+:: No control could hide them. But a {{FormData}} object holds only strings and files, so types and
+    unchecked checkboxes are already lost, and it has no form to fill.
+: Static methods, such as <code>HTMLFormElement.toObject(form)</code>
+:: No control could hide them, but they read less well, and no other form method works that way.
+
+<h3 id=alt-events class=no-num>Firing events when filling</h3>
+
+<code>input</code> and {{HTMLElement/change}} could fire at each control that changes, so that code which
+listens for them, such as a running total, stays in step. But a listener that saves a draft on each
+<code>input</code> would save it again while restoring it, and setting <code>value</code> fires
+nothing.
+
+<h3 id=alt-disabled class=no-num>Skipping disabled controls</h3>
+
+<code>toObject()</code> leaves out disabled controls, so <code>fillFrom()</code> could too. But pages
+often disable a form while its data loads. The cost is that a disabled checkbox in a group is
+unchecked when the data, which came from <code>toObject()</code>, doesn't list it.
+
+
+<h2 id=earlier-work class=no-num>Earlier work</h2>
+
+*This section is non-normative.*
+
+* In 2007, a <a href="https://lists.whatwg.org/pipermail/whatwg-whatwg.org/2007-August/054587.html">message to
+    the WHATWG list</a> proposed a method that returns a form's values as JSON.
+* Web Forms 2.0 could fill a form from an XML file. It was
+    <a href="https://lists.whatwg.org/pipermail/whatwg-whatwg.org/2008-October/016849.html">left out of HTML in 2008</a>, partly because script could do the same.
+* The WHATWG wiki's <a href="https://wiki.whatwg.org/wiki/FormData">notes on FormData</a> mention
+    a <code>populate()</code> method that fills a form from a {{FormData}} object.
+* In 2016, <a href="https://github.com/whatwg/xhr/issues/84">whatwg/xhr#84</a> asked for
+    <code>toJSON()</code> on {{FormData}}. It was closed.
+* In 2025, <a href="https://github.com/whatwg/html/issues/11643">whatwg/html#11643</a> asked for a method
+    that fills a form from a URL-encoded string. It is open.
+
+
+<h2 id=open-issues>Open issues</h2>
+
+Issue: <strong>Groups with nothing chosen.</strong> When no checkbox in a group is checked, no radio button is
+chosen, or no option is selected, the object has no property for that name. This is what
+[[JSON-ENCTYPE]] sends. But <code>fillFrom()</code> leaves a name alone when it isn't in the
+data, so restoring a draft can't uncheck a box that is checked in the page.
+The other choice is for <code>toObject()</code> to include the name, as <code>[]</code> for checkboxes whose name ends in
+<code>[]</code> and for <{select/multiple}> selects, and <code>null</code> for the rest. A draft
+would then restore exactly, but the object would no longer match what the form submits as JSON.
+Until this is settled, a script can add the empty groups itself, as <a href="#example-nothing-chosen">this example</a> shows.
+
+<div class=example id=example-nothing-chosen>
+    <xmp highlight=js>
+    // "tags" has no property in the draft when none was checked.
+    form.fillFrom({ tags: [], ...draft });
+    </xmp>
+</div>
+
+Issue: <strong>Arrays built in two ways.</strong> With both <code>a[0]</code> and <code>a</code> as names, the
+object has one array for the two, and filling gives its first item to both controls. Is it worth a rule?
+
+<pre class=biblio>
+{
+  "JSON-ENCTYPE": {
+    "title": "JSON Form Submission",
+    "href": "https://arronei.github.io/HTML-Additions/json-enctype/spec/",
+    "authors": ["Arron Eicholz"],
+    "status": "LD"
+  },
+  "AUTOSAVE-ATTRIBUTE": {
+    "title": "The Autosave Attribute",
+    "href": "https://arronei.github.io/HTML-Additions/autosave-attribute/spec/",
+    "authors": ["Arron Eicholz"],
+    "status": "LD"
+  },
+  "FORMATTER-ATTRIBUTE": {
+    "title": "The Formatter Attribute",
+    "href": "https://arronei.github.io/HTML-Additions/formatter-attribute/spec/",
+    "authors": ["Arron Eicholz"],
+    "status": "LD"
+  }
+}
+</pre>
