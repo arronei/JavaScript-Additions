@@ -1,0 +1,1813 @@
+From b79fb645c72e7a9015fc1f64e562b2f5670c85e6 Mon Sep 17 00:00:00 2001
+From: Arron Eicholz <arronei@me.com>
+Date: Fri, 25 Dec 2026 02:04:06 -0800
+Subject: [PATCH] [Project Incubator] Expiring storage: maxAge and expires for
+ setItem()
+
+Adds a StorageItemOptions dictionary and a setItem(key, value, options)
+overload to Storage, so localStorage and sessionStorage items expire. The
+expiry time is kept in front of the stored value, in the renderer, and
+expired items are left out of every read. Gated on ExpiringStorage (implied
+by the Enable JavaScript Additions switch); with it off the third argument
+is ignored, as before. Tests are in web_tests/wpt_internal/expiring-storage.
+
+Not upstreamed: an experiment published by Project Incubator.
+---
+ chrome/browser/about_flags.cc                 |   3 +
+ chrome/browser/flag-metadata.json             |   7 +
+ chrome/browser/flag_descriptions.h            |   5 +
+ .../bindings/generated_in_modules.gni         |   2 +
+ .../renderer/modules/storage/storage.idl      |  17 ++
+ .../renderer/modules/storage/storage_area.cc  | 257 ++++++++++++++++++
+ .../renderer/modules/storage/storage_area.h   |  23 ++
+ .../platform/runtime_enabled_features.json5   |  14 +
+ third_party/blink/web_tests/SlowTests         |   7 +
+ .../wpt_internal/expiring-storage/README.md   |  45 +++
+ .../expiring-storage/REQUIREMENTS.md          | 124 +++++++++
+ .../expiring-storage/baseline-passes.json     |   7 +
+ .../expiring-storage/documents.html           |  63 +++++
+ .../expiring-storage/edge-cases.html          | 143 ++++++++++
+ .../wpt_internal/expiring-storage/events.html | 150 ++++++++++
+ .../wpt_internal/expiring-storage/idl.html    |  47 ++++
+ .../wpt_internal/expiring-storage/limits.html |  72 +++++
+ .../manual/restart-manual.html                |  61 +++++
+ .../expiring-storage/options.html             | 100 +++++++
+ .../expiring-storage/other-methods.html       |  89 ++++++
+ .../expiring-storage/resources/frame.html     |  14 +
+ .../expiring-storage/resources/storage.js     |  64 +++++
+ .../expiring-storage/storing-again.html       | 121 +++++++++
+ tools/metrics/histograms/enums.xml            |   2 +
+ 24 files changed, 1437 insertions(+)
+ create mode 100644 third_party/blink/web_tests/wpt_internal/expiring-storage/README.md
+ create mode 100644 third_party/blink/web_tests/wpt_internal/expiring-storage/REQUIREMENTS.md
+ create mode 100644 third_party/blink/web_tests/wpt_internal/expiring-storage/baseline-passes.json
+ create mode 100644 third_party/blink/web_tests/wpt_internal/expiring-storage/documents.html
+ create mode 100644 third_party/blink/web_tests/wpt_internal/expiring-storage/edge-cases.html
+ create mode 100644 third_party/blink/web_tests/wpt_internal/expiring-storage/events.html
+ create mode 100644 third_party/blink/web_tests/wpt_internal/expiring-storage/idl.html
+ create mode 100644 third_party/blink/web_tests/wpt_internal/expiring-storage/limits.html
+ create mode 100644 third_party/blink/web_tests/wpt_internal/expiring-storage/manual/restart-manual.html
+ create mode 100644 third_party/blink/web_tests/wpt_internal/expiring-storage/options.html
+ create mode 100644 third_party/blink/web_tests/wpt_internal/expiring-storage/other-methods.html
+ create mode 100644 third_party/blink/web_tests/wpt_internal/expiring-storage/resources/frame.html
+ create mode 100644 third_party/blink/web_tests/wpt_internal/expiring-storage/resources/storage.js
+ create mode 100644 third_party/blink/web_tests/wpt_internal/expiring-storage/storing-again.html
+
+diff --git a/chrome/browser/about_flags.cc b/chrome/browser/about_flags.cc
+index a306559577d2c..08591e5025a54 100644
+--- a/chrome/browser/about_flags.cc
++++ b/chrome/browser/about_flags.cc
+@@ -5335,6 +5335,9 @@ const FeatureEntry kFeatureEntries[] = {
+      flag_descriptions::kJavascriptHarmonyShippingName,
+      flag_descriptions::kJavascriptHarmonyShippingDescription, kOsAll,
+      SINGLE_DISABLE_VALUE_TYPE(switches::kDisableJavaScriptHarmonyShipping)},
++    {"enable-javascript-additions", flag_descriptions::kJavaScriptAdditionsName,
++     flag_descriptions::kJavaScriptAdditionsDescription, kOsAll,
++     FEATURE_VALUE_TYPE(blink::features::kJavaScriptAdditions)},
+     {"enable-javascript-harmony", flag_descriptions::kJavascriptHarmonyName,
+      flag_descriptions::kJavascriptHarmonyDescription, kOsAll,
+      SINGLE_VALUE_TYPE(switches::kJavaScriptHarmony)},
+diff --git a/chrome/browser/flag-metadata.json b/chrome/browser/flag-metadata.json
+index 0fdfe4ba40fcf..aaa5652f7e4ae 100644
+--- a/chrome/browser/flag-metadata.json
++++ b/chrome/browser/flag-metadata.json
+@@ -4215,6 +4215,13 @@
+     "owners": ["greengrape@google.com", "rferens@google.com", "iwa-team@google.com" ],
+     "expiry_milestone": 164
+   },
++  {
++    "name": "enable-javascript-additions",
++    "owners": [ "//third_party/blink/renderer/OWNERS" ],
++    // Project Incubator: turns on the JavaScript Additions proposals patched into
++    // this build. Never upstreamed, so it doesn't expire.
++    "expiry_milestone": -1
++  },
+   {
+     "name": "enable-javascript-harmony",
+     "owners": [ "adamk@chromium.org", "syg@chromium.org" ],
+diff --git a/chrome/browser/flag_descriptions.h b/chrome/browser/flag_descriptions.h
+index 47919e80f5d33..af0714998c972 100644
+--- a/chrome/browser/flag_descriptions.h
++++ b/chrome/browser/flag_descriptions.h
+@@ -3269,6 +3269,11 @@ inline constexpr char kIsolatedWebAppInlineUpdateName[] =
+ inline constexpr char kIsolatedWebAppInlineUpdateDescription[] =
+     "Enables the inline manual update flow for Isolated Web Apps in Settings.";
+ 
++inline constexpr char kJavaScriptAdditionsName[] = "Enable JavaScript Additions";
++inline constexpr char kJavaScriptAdditionsDescription[] =
++    "Turns on the JavaScript Additions proposals patched into this build: new "
++    "JavaScript APIs being explored by Project Incubator. See https://arronei.github.io/JavaScript-Additions/";
++
+ inline constexpr char kJavascriptHarmonyName[] = "Experimental JavaScript";
+ inline constexpr char kJavascriptHarmonyDescription[] =
+     "Enable web pages to use experimental JavaScript features.";
+diff --git a/third_party/blink/renderer/bindings/generated_in_modules.gni b/third_party/blink/renderer/bindings/generated_in_modules.gni
+index b9de8a7b456d4..d38274577dc0e 100644
+--- a/third_party/blink/renderer/bindings/generated_in_modules.gni
++++ b/third_party/blink/renderer/bindings/generated_in_modules.gni
+@@ -1270,6 +1270,8 @@ generated_dictionary_sources_in_modules = [
+   "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_storage_estimate.h",
+   "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_storage_event_init.cc",
+   "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_storage_event_init.h",
++  "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_storage_item_options.cc",
++  "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_storage_item_options.h",
+   "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_storage_usage_details.cc",
+   "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_storage_usage_details.h",
+   "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8/v8_sub_apps_add_response.cc",
+diff --git a/third_party/blink/renderer/modules/storage/storage.idl b/third_party/blink/renderer/modules/storage/storage.idl
+index cfaf7dc8628df..a41c13713464e 100644
+--- a/third_party/blink/renderer/modules/storage/storage.idl
++++ b/third_party/blink/renderer/modules/storage/storage.idl
+@@ -33,6 +33,23 @@
+     [Affects=Nothing, RaisesException, MeasureAs=DOMStorageRead] DOMString? key(unsigned long index);
+     [Affects=Nothing, LogActivity, RaisesException, MeasureAs=DOMStorageRead] getter DOMString? getItem(DOMString key);
+     [LogActivity, RaisesException, MeasureAs=DOMStorageWrite] setter void setItem(DOMString key, DOMString value);
++    // Project Incubator: https://arronei.github.io/JavaScript-Additions/expiring-storage/spec/#idl
++    // Not [RuntimeEnabled]: overload resolution counts disabled overloads, so a
++    // gated three-argument overload would make setItem(k, v, x) throw with the
++    // feature off. The options are taken as `any` and converted to
++    // StorageItemOptions in C++ only when ExpiringStorage is enabled; with it
++    // off they are ignored, as an extra argument is today. A required third
++    // argument keeps setItem.length at 2 and leaves the two-argument setter
++    // above as the named property setter.
++    [LogActivity, RaisesException, MeasureAs=DOMStorageWrite] void setItem(DOMString key, DOMString value, any options);
+     [LogActivity, RaisesException, MeasureAs=DOMStorageWrite] deleter void removeItem(DOMString key);
+     [LogActivity, RaisesException, MeasureAs=DOMStorageWrite] void clear();
+ };
++
++// Project Incubator: https://arronei.github.io/JavaScript-Additions/expiring-storage/spec/#idl
++// maxAge is in seconds from now, and expires is a moment in milliseconds since
++// the Unix epoch. Giving both is a TypeError.
++dictionary StorageItemOptions {
++    [RuntimeEnabled=ExpiringStorage, EnforceRange] long long? maxAge = null;
++    [RuntimeEnabled=ExpiringStorage] DOMHighResTimeStamp? expires = null;
++};
+diff --git a/third_party/blink/renderer/modules/storage/storage_area.cc b/third_party/blink/renderer/modules/storage/storage_area.cc
+index 131a62a60d767..f865444d9a0d3 100644
+--- a/third_party/blink/renderer/modules/storage/storage_area.cc
++++ b/third_party/blink/renderer/modules/storage/storage_area.cc
+@@ -25,11 +25,17 @@
+ 
+ #include "third_party/blink/renderer/modules/storage/storage_area.h"
+ 
++#include <cmath>
++
+ #include "base/feature_list.h"
+ #include "base/memory/scoped_refptr.h"
++#include "base/time/time.h"
+ #include "base/trace_event/trace_event.h"
+ #include "third_party/blink/public/common/features.h"
+ #include "third_party/blink/public/platform/task_type.h"
++#include "third_party/blink/renderer/bindings/core/v8/native_value_traits_impl.h"
++#include "third_party/blink/renderer/bindings/core/v8/script_value.h"
++#include "third_party/blink/renderer/bindings/modules/v8/v8_storage_item_options.h"
+ #include "third_party/blink/renderer/core/dom/document.h"
+ #include "third_party/blink/renderer/core/dom/quota_exceeded_error.h"
+ #include "third_party/blink/renderer/core/frame/local_dom_window.h"
+@@ -40,13 +46,93 @@
+ #include "third_party/blink/renderer/modules/storage/storage_event.h"
+ #include "third_party/blink/renderer/modules/storage/storage_namespace.h"
+ #include "third_party/blink/renderer/platform/bindings/exception_state.h"
++#include "third_party/blink/renderer/platform/runtime_enabled_features.h"
+ #include "third_party/blink/renderer/platform/storage/blink_storage_key.h"
+ #include "third_party/blink/renderer/platform/weborigin/security_origin.h"
+ #include "third_party/blink/renderer/platform/wtf/functional.h"
++#include "third_party/blink/renderer/platform/wtf/text/string_builder.h"
++#include "third_party/blink/renderer/platform/wtf/text/string_to_number.h"
+ #include "third_party/blink/renderer/platform/wtf/text/wtf_string.h"
+ 
+ namespace blink {
+ 
++namespace {
++
++// Project Incubator: expiring storage.
++// https://arronei.github.io/JavaScript-Additions/expiring-storage/spec/#limits
++//
++// The browser process stores each value as the renderer gives it, so the
++// expiry time of an item is kept in front of its value: U+0001, the time in
++// milliseconds since the Unix epoch, U+0001, then the value. A value and its
++// limit are then always written together, and every document, process and
++// session that reads the item sees the same limit. A value with no limit is
++// always stored exactly as given.
++// TODO: arronei: keep expiry times beside the values in the browser process
++// (components/services/storage/dom_storage), so that they don't count toward
++// the quota, the browser can remove expired items without a visit, and
++// DevTools' live updates show plain values.
++constexpr UChar kExpiryMarker = 0x0001;
++
++struct ExpiringStorageValue {
++  String value;
++  std::optional<double> expiry_time;
++};
++
++ExpiringStorageValue DecodeExpiringStorageValue(const String& stored) {
++  if (!stored.starts_with(kExpiryMarker)) {
++    return {stored, std::nullopt};
++  }
++  const wtf_size_t end = stored.find(kExpiryMarker, 1);
++  if (end == kNotFound || end == 1) {
++    // Not written by this feature: a value that happens to start with U+0001.
++    return {stored, std::nullopt};
++  }
++  const std::optional<double> expiry_time =
++      StringToDouble(stored.subview(1, end - 1));
++  if (!expiry_time || !std::isfinite(*expiry_time)) {
++    return {stored, std::nullopt};
++  }
++  String value = stored.substr(end + 1);
++  if (value.IsNull()) {
++    value = g_empty_string;
++  }
++  return {value, expiry_time};
++}
++
++String EncodeExpiringStorageValue(const String& value,
++                                  std::optional<double> expiry_time) {
++  if (!expiry_time) {
++    return value;
++  }
++  StringBuilder builder;
++  builder.Append(kExpiryMarker);
++  builder.Append(String::NumberToStringEcmaScript(*expiry_time));
++  builder.Append(kExpiryMarker);
++  builder.Append(value);
++  return builder.ToString();
++}
++
++bool IsExpiredItem(const ExpiringStorageValue& item, double now) {
++  return item.expiry_time && *item.expiry_time <= now;
++}
++
++// The value of a stored item, or a null string if it has expired.
++String LiveValue(const String& stored, double now) {
++  if (stored.IsNull()) {
++    return String();
++  }
++  ExpiringStorageValue item = DecodeExpiringStorageValue(stored);
++  return IsExpiredItem(item, now) ? String() : item.value;
++}
++
++// The current time of #limits: the wall clock that Date.now() reads. Each
++// method reads it once, so an item can't expire halfway through a call.
++double ExpiringStorageCurrentTime() {
++  return base::Time::Now().InMillisecondsFSinceUnixEpoch();
++}
++
++}  // namespace
++
+ // static
+ const char StorageArea::kAccessDataMessage[] =
+     "Storage is disabled inside 'data:' URLs.";
+@@ -99,6 +185,9 @@ unsigned StorageArea::length(ExceptionState& exception_state) const {
+     exception_state.ThrowSecurityError(StorageArea::kAccessDeniedMessage);
+     return 0;
+   }
++  if (RuntimeEnabledFeatures::ExpiringStorageEnabled()) {
++    return LiveKeys(ExpiringStorageCurrentTime()).size();
++  }
+   return cached_area_->GetLength();
+ }
+ 
+@@ -107,6 +196,13 @@ String StorageArea::key(unsigned index, ExceptionState& exception_state) const {
+     exception_state.ThrowSecurityError(StorageArea::kAccessDeniedMessage);
+     return String();
+   }
++  if (RuntimeEnabledFeatures::ExpiringStorageEnabled()) {
++    // The index counts only the items that are left (#other-methods).
++    // TODO: arronei: this is linear in the number of items, so a loop over
++    // key() is quadratic. Cache the live keys until the map changes.
++    Vector<String> keys = LiveKeys(ExpiringStorageCurrentTime());
++    return index < keys.size() ? keys[index] : String();
++  }
+   return cached_area_->GetKey(index);
+ }
+ 
+@@ -116,6 +212,9 @@ String StorageArea::getItem(const String& key,
+     exception_state.ThrowSecurityError(StorageArea::kAccessDeniedMessage);
+     return String();
+   }
++  if (RuntimeEnabledFeatures::ExpiringStorageEnabled()) {
++    return LiveValue(cached_area_->GetItem(key), ExpiringStorageCurrentTime());
++  }
+   return cached_area_->GetItem(key);
+ }
+ 
+@@ -127,6 +226,13 @@ NamedPropertySetterResult StorageArea::setItem(
+     exception_state.ThrowSecurityError(StorageArea::kAccessDeniedMessage);
+     return NamedPropertySetterResult::kIntercepted;
+   }
++  if (RuntimeEnabledFeatures::ExpiringStorageEnabled()) {
++    // setItem(key, value) and the named property setter store the item with
++    // no limit, which removes any limit it had (#setting).
++    StoreItem(key, value, std::nullopt, ExpiringStorageCurrentTime(),
++              exception_state);
++    return NamedPropertySetterResult::kIntercepted;
++  }
+   if (!cached_area_->SetItem(key, value, this)) {
+     QuotaExceededError::Throw(
+         exception_state,
+@@ -136,6 +242,47 @@ NamedPropertySetterResult StorageArea::setItem(
+   return NamedPropertySetterResult::kIntercepted;
+ }
+ 
++void StorageArea::setItem(const String& key,
++                          const String& value,
++                          const ScriptValue& options_value,
++                          ExceptionState& exception_state) {
++  // Project Incubator: setItem(key, value, options).
++  // https://arronei.github.io/JavaScript-Additions/expiring-storage/spec/#setting
++  if (!RuntimeEnabledFeatures::ExpiringStorageEnabled() ||
++      options_value.IsEmpty()) {
++    // Without the feature a third argument is ignored, as it always was.
++    setItem(key, value, exception_state);
++    return;
++  }
++  // Web IDL converts the options before the method steps run: undefined and
++  // null become {}, and other primitives throw a TypeError.
++  StorageItemOptions* options =
++      NativeValueTraits<StorageItemOptions>::NativeValue(
++          options_value.GetIsolate(), options_value.V8Value(),
++          exception_state);
++  if (exception_state.HadException()) {
++    return;
++  }
++  if (!CanAccessStorage()) {
++    exception_state.ThrowSecurityError(StorageArea::kAccessDeniedMessage);
++    return;
++  }
++  const std::optional<int64_t> max_age = options->maxAge();
++  const std::optional<double> expires = options->expires();
++  if (max_age.has_value() && expires.has_value()) {
++    exception_state.ThrowTypeError(
++        "Failed to read the options: maxAge and expires can't both be given.");
++    return;
++  }
++  const double now = ExpiringStorageCurrentTime();
++  std::optional<double> expiry_time = expires;
++  if (max_age.has_value()) {
++    // [EnforceRange] keeps maxAge within 2^53 - 1, so this is a finite double.
++    expiry_time = now + static_cast<double>(*max_age) * 1000.0;
++  }
++  StoreItem(key, value, expiry_time, now, exception_state);
++}
++
+ NamedPropertyDeleterResult StorageArea::removeItem(
+     const String& key,
+     ExceptionState& exception_state) {
+@@ -152,6 +299,15 @@ void StorageArea::clear(ExceptionState& exception_state) {
+     exception_state.ThrowSecurityError(StorageArea::kAccessDeniedMessage);
+     return;
+   }
++  if (RuntimeEnabledFeatures::ExpiringStorageEnabled()) {
++    const double now = ExpiringStorageCurrentTime();
++    if (cached_area_->GetLength() && LiveKeys(now).empty()) {
++      // Every item has expired, so for script the storage is already empty:
++      // remove them with no storage event (#other-methods).
++      RemoveExpiredItems(now);
++      return;
++    }
++  }
+   cached_area_->Clear(this);
+ }
+ 
+@@ -161,11 +317,25 @@ bool StorageArea::Contains(const String& key,
+     exception_state.ThrowSecurityError(StorageArea::kAccessDeniedMessage);
+     return false;
+   }
++  if (RuntimeEnabledFeatures::ExpiringStorageEnabled()) {
++    return !LiveValue(cached_area_->GetItem(key), ExpiringStorageCurrentTime())
++                .IsNull();
++  }
+   return !cached_area_->GetItem(key).IsNull();
+ }
+ 
+ void StorageArea::NamedPropertyEnumerator(Vector<String>& names,
+                                           ExceptionState& exception_state) {
++  if (RuntimeEnabledFeatures::ExpiringStorageEnabled()) {
++    // Project Incubator: the supported property names leave out expired items,
++    // all found with one current time (#other-methods).
++    if (!CanAccessStorage()) {
++      exception_state.ThrowSecurityError(StorageArea::kAccessDeniedMessage);
++      return;
++    }
++    names = LiveKeys(ExpiringStorageCurrentTime());
++    return;
++  }
+   unsigned length = this->length(exception_state);
+   if (exception_state.HadException())
+     return;
+@@ -190,6 +360,72 @@ bool StorageArea::NamedPropertyQuery(const AtomicString& name,
+   return found && !exception_state.HadException();
+ }
+ 
++Vector<String> StorageArea::LiveKeys(double now) const {
++  // Expired items stay in |cached_area_| until a write removes them, and are
++  // left out here. Removing them on a read would send a write to the browser
++  // process from getters that the bindings mark [Affects=Nothing].
++  Vector<String> keys;
++  const unsigned length = cached_area_->GetLength();
++  keys.reserve(length);
++  for (unsigned i = 0; i < length; ++i) {
++    String key = cached_area_->GetKey(i);
++    if (!LiveValue(cached_area_->GetItem(key), now).IsNull()) {
++      keys.push_back(std::move(key));
++    }
++  }
++  return keys;
++}
++
++void StorageArea::StoreItem(const String& key,
++                            const String& value,
++                            std::optional<double> expiry_time,
++                            double now,
++                            ExceptionState& exception_state) {
++  // Project Incubator: "store an item".
++  // https://arronei.github.io/JavaScript-Additions/expiring-storage/spec/#setting
++  if (expiry_time && *expiry_time <= now) {
++    // A limit that has passed removes the item. EnqueueStorageEvent() in the
++    // other documents drops the event if the item had already expired.
++    cached_area_->RemoveItem(key, this);
++    return;
++  }
++  // Storing the value that is there with a new limit changes the stored
++  // string, so the other documents get a change whose values differ only in
++  // the limit, and EnqueueStorageEvent() drops it there.
++  const String stored = EncodeExpiringStorageValue(value, expiry_time);
++  if (cached_area_->SetItem(key, stored, this)) {
++    return;
++  }
++  // Expired items are removed before the value is stored, so they don't count
++  // toward the quota. Removing them is a linear search, so it's only done when
++  // the value doesn't fit. The old item and its limit stay if it still doesn't.
++  RemoveExpiredItems(now);
++  if (!cached_area_->SetItem(key, stored, this)) {
++    QuotaExceededError::Throw(
++        exception_state,
++        StrCat({"Setting the value of '", key, "' exceeded the quota."}));
++  }
++}
++
++void StorageArea::RemoveExpiredItems(double now) {
++  // Project Incubator: "remove expired items", without a storage event: the
++  // other documents drop the events for these (see EnqueueStorageEvent()).
++  // https://arronei.github.io/JavaScript-Additions/expiring-storage/spec/#removing-expired-items
++  Vector<String> expired_keys;
++  const unsigned length = cached_area_->GetLength();
++  for (unsigned i = 0; i < length; ++i) {
++    String key = cached_area_->GetKey(i);
++    const String stored = cached_area_->GetItem(key);
++    if (!stored.IsNull() &&
++        IsExpiredItem(DecodeExpiringStorageValue(stored), now)) {
++      expired_keys.push_back(std::move(key));
++    }
++  }
++  for (const String& key : expired_keys) {
++    cached_area_->RemoveItem(key, this);
++  }
++}
++
+ void StorageArea::Trace(Visitor* visitor) const {
+   ScriptWrappable::Trace(visitor);
+   ExecutionContextClient::Trace(visitor);
+@@ -219,6 +455,27 @@ bool StorageArea::EnqueueStorageEvent(const String& key,
+     return true;
+   if (!DomWindow())
+     return false;
++  if (RuntimeEnabledFeatures::ExpiringStorageEnabled() && !key.IsNull()) {
++    // Project Incubator: events carry the values without their limits. An
++    // item that had expired is null as the old value, and a change that only
++    // moves a limit, or removes an expired item, fires no event (#no-event,
++    // #setting).
++    // TODO: arronei: this reads the clock when the change arrives, not when it
++    // was made, so an old value whose limit passed in between reads as null.
++    const double now = ExpiringStorageCurrentTime();
++    const String event_old_value = LiveValue(old_value, now);
++    // The new value can already have expired, for example when a rejected
++    // local change restores an old value.
++    const String event_new_value = LiveValue(new_value, now);
++    if (event_old_value == event_new_value) {
++      return true;
++    }
++    DomWindow()->EnqueueWindowEvent(
++        *StorageEvent::Create(event_type_names::kStorage, key, event_old_value,
++                              event_new_value, url, this),
++        TaskType::kDOMManipulation);
++    return true;
++  }
+   DomWindow()->EnqueueWindowEvent(
+       *StorageEvent::Create(event_type_names::kStorage, key, old_value,
+                             new_value, url, this),
+diff --git a/third_party/blink/renderer/modules/storage/storage_area.h b/third_party/blink/renderer/modules/storage/storage_area.h
+index 1c1a64270557e..fc9d9f99ecd76 100644
+--- a/third_party/blink/renderer/modules/storage/storage_area.h
++++ b/third_party/blink/renderer/modules/storage/storage_area.h
+@@ -26,6 +26,8 @@
+ #ifndef THIRD_PARTY_BLINK_RENDERER_MODULES_STORAGE_STORAGE_AREA_H_
+ #define THIRD_PARTY_BLINK_RENDERER_MODULES_STORAGE_STORAGE_AREA_H_
+ 
++#include <optional>
++
+ #include "base/memory/scoped_refptr.h"
+ #include "third_party/blink/renderer/bindings/core/v8/v8_binding_for_core.h"
+ #include "third_party/blink/renderer/core/execution_context/execution_context_lifecycle_observer.h"
+@@ -33,11 +35,13 @@
+ #include "third_party/blink/renderer/platform/bindings/script_wrappable.h"
+ #include "third_party/blink/renderer/platform/heap/garbage_collected.h"
+ #include "third_party/blink/renderer/platform/wtf/forward.h"
++#include "third_party/blink/renderer/platform/wtf/vector.h"
+ 
+ namespace blink {
+ 
+ class ExceptionState;
+ class LocalDOMWindow;
++class ScriptValue;
+ 
+ class StorageArea final : public ScriptWrappable,
+                           public ExecutionContextClient,
+@@ -71,6 +75,13 @@ class StorageArea final : public ScriptWrappable,
+   NamedPropertySetterResult setItem(const String& key,
+                                     const String& value,
+                                     ExceptionState&);
++  // Project Incubator: setItem() with maxAge or expires. |options| is ignored
++  // unless ExpiringStorage is enabled.
++  // https://arronei.github.io/JavaScript-Additions/expiring-storage/spec/#setting
++  void setItem(const String& key,
++               const String& value,
++               const ScriptValue& options,
++               ExceptionState&);
+   NamedPropertyDeleterResult removeItem(const String& key, ExceptionState&);
+   void clear(ExceptionState&);
+   bool Contains(const String& key, ExceptionState& ec) const;
+@@ -98,6 +109,18 @@ class StorageArea final : public ScriptWrappable,
+  private:
+   void RecordModificationInMetrics();
+ 
++  // Project Incubator: expiring storage. The expiry time of an item is kept
++  // in its stored value (see storage_area.cc), and these leave out items
++  // whose time has passed.
++  // https://arronei.github.io/JavaScript-Additions/expiring-storage/spec/#removing-expired-items
++  Vector<String> LiveKeys(double now) const;
++  void StoreItem(const String& key,
++                 const String& value,
++                 std::optional<double> expiry_time,
++                 double now,
++                 ExceptionState&);
++  void RemoveExpiredItems(double now);
++
+   void OnDocumentActivatedForPrerendering();
+ 
+   scoped_refptr<CachedStorageArea> cached_area_;
+diff --git a/third_party/blink/renderer/platform/runtime_enabled_features.json5 b/third_party/blink/renderer/platform/runtime_enabled_features.json5
+index 90770fa9e1fa2..4d44071a71bd0 100644
+--- a/third_party/blink/renderer/platform/runtime_enabled_features.json5
++++ b/third_party/blink/renderer/platform/runtime_enabled_features.json5
+@@ -3273,6 +3273,13 @@
+       name: "ExperimentalPolicies",
+       status: "experimental",
+     },
++    // Project Incubator: maxAge and expires options for Storage setItem(), so items in localStorage and sessionStorage expire.
++    // https://arronei.github.io/JavaScript-Additions/expiring-storage/
++    {
++      name: "ExpiringStorage",
++      status: "experimental",
++      implied_by: ["JavaScriptAdditions"],
++    },
+     {
+       name: "ExposeRenderTimeNonTaoDelayedImage",
+     },
+@@ -4590,6 +4597,13 @@
+       name: "IsolatedWorldCrossContextAccessCheck",
+       status: "stable",
+     },
++    // Project Incubator: the Enable JavaScript Additions switch in chrome://flags.
++    // Turns on every JavaScript Additions proposal patched into this build.
++    // https://arronei.github.io/JavaScript-Additions/
++    {
++      name: "JavaScriptAdditions",
++      status: "experimental",
++    },
+     {
+       name: "JavaScriptCompileHintsPerFunctionMagicRuntime",
+       status: "experimental",
+diff --git a/third_party/blink/web_tests/SlowTests b/third_party/blink/web_tests/SlowTests
+index 3d6e4780821e5..a7015870ab12d 100644
+--- a/third_party/blink/web_tests/SlowTests
++++ b/third_party/blink/web_tests/SlowTests
+@@ -1087,3 +1087,10 @@ crbug.com/565447575 external/wpt/webdriver/tests/classic/perform_actions/wheel_e
+ crbug.com/565447575 external/wpt/webdriver/tests/classic/send_alert_text/send.py [ Slow ]
+ crbug.com/565447575 external/wpt/webdriver/tests/classic/take_element_screenshot/screenshot.py [ Slow ]
+ crbug.com/565447575 external/wpt/webdriver/tests/classic/take_screenshot/screenshot.py [ Slow ]
++
++# Project Incubator: expiring storage. These wait for real time limits to pass (up to 2.5 seconds each, several per
++# file), which adds up to about the 6-second default timeout.
++wpt_internal/expiring-storage/documents.html [ Slow ]
++wpt_internal/expiring-storage/events.html [ Slow ]
++wpt_internal/expiring-storage/limits.html [ Slow ]
++wpt_internal/expiring-storage/storing-again.html [ Slow ]
+diff --git a/third_party/blink/web_tests/wpt_internal/expiring-storage/README.md b/third_party/blink/web_tests/wpt_internal/expiring-storage/README.md
+new file mode 100644
+index 0000000000000..ac5c7086233b6
+--- /dev/null
++++ b/third_party/blink/web_tests/wpt_internal/expiring-storage/README.md
+@@ -0,0 +1,45 @@
++# Expiring storage: tests
++
++Conformance tests for the [Expiring Web Storage spec](../spec/), for browsers that implement it. They test the spec,
++not the polyfill, and load no polyfill unless the URL has `?polyfill`. The polyfill has its own self-checking tests:
++see [the polyfill](../polyfill/).
++
++- [REQUIREMENTS.md](REQUIREMENTS.md) lists the testable requirements in the spec, the subtests that check them, and what
++  can't be tested. It also records the independent review, and the broken implementations that the tests catch.
++- [baseline-passes.json](baseline-passes.json) lists the three subtests that pass in a browser without the feature on
++  purpose: they guard behavior that the feature mustn't change. `node tools/run-tests.mjs --baseline expiring-storage`
++  checks that every other subtest fails there.
++
++| Demo | What it is |
++| --- | --- |
++| [Native demo (no polyfill)](../demo/) | The browser's own implementation only, with a PASS, FAIL, or NOT SUPPORTED check for each behavior. |
++| [Polyfill demo](../polyfill/demo.html) | Items with a limit, on the polyfill, in any browser. It doesn't check a native implementation. |
++
++## Automated tests
++
++These use [testharness.js](https://web-platform-tests.org/writing-tests/testharness.html), so they run from this
++repository's test runner or a web-platform-tests server, not from this site. [Tests](../../tests/) says how. Select a
++test to read it.
++
++`resources/storage.js` has the helpers. The tests use real limits, most of them 0.4 seconds long. A test that checks
++that an item is still there also waits for a control item with a limit to expire, so it can't pass in a browser without
++the feature. `resources/frame.html` is a second document of the origin that records its `storage` events.
++
++| Test | What it checks |
++| --- | --- |
++| [limits.html](https://github.com/arronei/JavaScript-Additions/blob/main/expiring-storage/tests/limits.html) | `maxAge` in seconds and `expires` as a number or a `Date`, in both storages. Each item has its own limit, and the two storages are apart. |
++| [options.html](https://github.com/arronei/JavaScript-Additions/blob/main/expiring-storage/tests/options.html) | Limits that have already passed remove the item. Both options, numbers that aren't finite or are out of range, and arguments that aren't objects throw, and leave the item alone. Null and missing options set no limit. Conversions, and their order. |
++| [storing-again.html](https://github.com/arronei/JavaScript-Additions/blob/main/expiring-storage/tests/storing-again.html) | Storing an item replaces or removes its limit, also with the same value and as a property. Removing and clearing drop limits. A value that doesn't fit leaves the old limit. |
++| [other-methods.html](https://github.com/arronei/JavaScript-Additions/blob/main/expiring-storage/tests/other-methods.html) | `length`, `key()`, `Object.keys()`, `for`-`in`, properties, `in`, property descriptors, and `delete`. |
++| [events.html](https://github.com/arronei/JavaScript-Additions/blob/main/expiring-storage/tests/events.html) | No event when an item expires, when only its limit changes, or when an expired item is removed or cleared. The old value is null after expiry. |
++| [documents.html](https://github.com/arronei/JavaScript-Additions/blob/main/expiring-storage/tests/documents.html) | Limits apply in every document, outlive the one that set them, and are copied with `sessionStorage` to a new window. Uses `testdriver.js`. |
++| [idl.html](https://github.com/arronei/JavaScript-Additions/blob/main/expiring-storage/tests/idl.html) | Feature detection, `setItem()`'s length and required arguments, and items as properties. |
++
++## Manual tests
++
++[manual/restart-manual.html](manual/restart-manual.html): limits survive quitting the browser, and time passes while it
++is closed.
++
++## With the polyfill
++
++`node tools/run-tests.mjs --polyfill expiring-storage` runs these tests against the polyfill. All 76 subtests pass.
+diff --git a/third_party/blink/web_tests/wpt_internal/expiring-storage/REQUIREMENTS.md b/third_party/blink/web_tests/wpt_internal/expiring-storage/REQUIREMENTS.md
+new file mode 100644
+index 0000000000000..ec6fa9f4cdb0f
+--- /dev/null
++++ b/third_party/blink/web_tests/wpt_internal/expiring-storage/REQUIREMENTS.md
+@@ -0,0 +1,124 @@
++# Expiring storage: requirements and tests
++
++The testable requirements in the [Expiring Web Storage spec](https://arronei.github.io/JavaScript-Additions/expiring-storage/spec/),
++section by section, with the subtests that check them. Where a file's subtests all check a requirement, only the file is
++named.
++
++How it's checked: **automated** (testharness.js), **manual** (a person), or **untestable** (nothing a page can see).
++
++| ID | Section | Requirement | Test and subtest | How | Status |
++| --- | --- | --- | --- | --- | --- |
++| ES-1 | #limits | An item with no expiry time has no limit | storing-again.html "storing an item with no limit removes its limit"; options.html "with no options, or null ones, an item has no limit" | automated | covered |
++| ES-2 | #limits | Every `Storage` object with the same backing map shares the limits | documents.html "…: an item expires in every document of the origin", "…: a limit outlives the document that set it", "…: another document can remove a limit" | automated | covered |
++| ES-3 | #limits | Limits on `localStorage` items survive the user agent exiting, and time passes while it isn't running | manual/restart-manual.html | manual | covered |
++| ES-4 | #limits | Anything that removes an item removes its limit | storing-again.html "removing an item removes its limit", "clear() removes the limits"; other-methods.html "the delete operator removes an item and its limit" | automated | partly: these check that an item stored again has no old limit. A limit left with no item can't be seen, because storing the item replaces it. Clearing the site's data isn't tested |
++| ES-5 | #limits | An expiry time doesn't count toward the quota | none: quotas differ between browsers | none | gap |
++| ES-6 | #limits | The current time is the clock that `Date.now()` reads | limits.html "…: an item with expires is gone at that moment" | automated | partly: a page can't change the clock |
++| ES-7 | #removing-expired-items | An item whose time is at or before now is removed | limits.html, for example "an item is gone at its moment, not after it"; other-methods.html "several items that expired at once are all left out"; options.html "expires now stores nothing, and removes the item that was there" | automated | covered |
++| ES-8 | #removing-expired-items | Items with a later limit, or none, stay | limits.html "…: each item has its own limit" | automated | covered |
++| ES-9 | #removing-expired-items | Expiry doesn't broadcast | events.html "no event fires when an item expires" | automated | covered |
++| ES-10 | #removing-expired-items | Expired items should be removed from the underlying storage soon, without a visit | none | untestable | should |
++| ES-11 | #removing-expired-items | A user agent may remove an item sooner | none | untestable | may |
++| ES-12 | #idl | `setItem()` takes an optional third argument, and reads `maxAge` and `expires` from it | idl.html "the feature can be detected with a getter, as the spec's example does"; options.html "the arguments are converted in order, …" | automated | covered |
++| ES-13 | #idl | `setItem()` keeps its name, length, and required arguments | idl.html "setItem() has two required arguments", "setItem() still needs a key, a value, and a Storage object" (guards) | automated | covered |
++| ES-14 | #idl | The named property setter still works | idl.html "items still work as properties" (guard) | automated | covered |
++| ES-15 | #idl | Values that aren't finite, or are out of range, throw a `TypeError` | options.html "maxAge: NaN throws…", and the seven like it for `maxAge` and `expires` | automated | covered |
++| ES-16 | #idl | A third argument that isn't an object, null, or undefined throws | options.html "a number in place of the options throws…", and the same for a string and a boolean | automated | covered |
++| ES-17 | #idl | A `Date` works as `expires` | limits.html "…: expires can be a Date" | automated | covered |
++| ES-18 | #setting | Both options together throw | options.html "both maxAge and expires throws…", "both, when both are zero throws…" | automated | covered |
++| ES-19 | #setting | `maxAge` is in seconds | limits.html "…: an item with maxAge: 1 is gone after one second" | automated | covered |
++| ES-20 | #setting | A limit that has passed removes the item, and fires the event for removing it | options.html "… stores nothing, and removes the item that was there" (six); events.html "a limit that has already passed fires the event for removing the item" | automated | covered |
++| ES-21 | #setting | Storing the same value replaces the limit, and fires no event | storing-again.html "storing an item with a later limit…", "storing an item with a sooner limit…", "setting a property to the value it already has removes the limit"; events.html "changing only an item's limit fires no event" | automated | covered |
++| ES-22 | #setting | When the call throws, the item and its limit are unchanged | storing-again.html "a value that doesn't fit leaves the item and its limit", "a call that throws leaves the limit as it was" | automated | covered |
++| ES-23 | #setting | Storing over an expired item broadcasts null as the old value, and over one whose limit hasn't passed, its value | events.html "an item whose limit has not passed is the old value in events", "storing over an expired item gives null as the old value", "storing an expired item's value again fires an event" | automated | covered |
++| ES-24 | #setting | Setting a property stores the item with no limit | storing-again.html "storing an item with no limit removes its limit" | automated | covered |
++| ES-25 | #setting | The value and its limit are stored together | none: needs the browser to end between two writes | untestable | must |
++| ES-26 | #other-methods | `length`, `key()`, `getItem()`, and the property names leave out expired items | other-methods.html; limits.html | automated | covered |
++| ES-27 | #other-methods | Removing an expired item fires no event | events.html "removing an expired item fires no event", "events after expiry: a passed limit, delete, and setting a property" | automated | covered |
++| ES-28 | #other-methods | Clearing fires no event when every item has expired, and one event otherwise | events.html "clearing a storage whose items have all expired fires no event", "clearing a storage with an expired item and another fires one event" | automated | covered |
++| ES-29 | #changes | A new window's copy of `sessionStorage` has the limits, and they are its own | documents.html "a new window's copy of sessionStorage has the limits too, and they are its own" | automated | covered |
++| ES-30 | #limits | All the steps of one operation use the same current time | none: needs a limit to pass between two steps | untestable | must |
++
++Summary: 30 requirements. 22 are covered by automated tests, 1 by the manual test, 2 partly, 1 is a gap, and 4 are
++untestable.
++
++## Independent review
++
++On 2026-12-25, a reviewer who hadn't written any of this, and wasn't told how it was designed, checked the spec, the
++polyfill, both demos, the tests, and the READMEs. The review made 19 findings:
++
++- **Polyfill:** two bugs. An expiry that was cut short left the item there for good, and `new StorageEvent()` threw when
++  it was given `localStorage`. Both are fixed, and `polyfill/test.html` checks them. Two more differences from the spec
++  are listed in the [polyfill's README](../polyfill/README.md).
++- **Spec:** an example did the opposite of its text, and the rule for removing items from the disk was a "should" and a
++  "must not" at once. Both are fixed. The feature detection now allows for storage that is blocked or full, and each
++  operation reads the time once (ES-30).
++- **Tests:** eleven broken implementations weren't caught, and one subtest could pass when the item was lost. Seven
++  subtests were added and that one was rewritten.
++- **Demos and wording:** the native demo's button stored items with no limit in browsers without the feature, and is now
++  disabled there. The rest was wording and accessibility.
++
++One point was left as it is: on wide screens, the polyfill demo's badge, which every demo shares, can cover part of the
++page until it's scrolled.
++
++Not checked: the manual test, several real processes, and any browser other than Chromium.
++
++### Mutation check
++
++The reviewer broke copies of the polyfill in 50 ways that a browser engineer might plausibly get wrong, and ran the tests
++on each. The tests caught 36 as they stood. With the new subtests they catch 48, and no page can tell the other two, 11
++and 43, from a correct implementation. After the fixes, the 14 that had survived and number 20, whose subtest was
++rewritten, were run again. The other 35 were not, because their subtests didn't change.
++
++| # | Broken implementation | Caught by |
++| --- | --- | --- |
++| 1 | `maxAge` taken as milliseconds | limits.html "…: an item with maxAge: 1 is gone after one second" |
++| 2 | `setItem()` compares with `<`, so a limit of exactly now stores the item | events.html "a limit that has already passed fires the event for removing the item" |
++| 3 | An item is kept at exactly its moment | nothing at first; now limits.html "an item is gone at its moment, not after it" |
++| 4 | A limit that has passed stores nothing, and leaves the old item | 9 subtests, for example options.html "a negative maxAge stores nothing, and removes the item that was there" |
++| 5 | `maxAge: 0` treated as no limit | 8 subtests, for example options.html "maxAge is converted to a number" |
++| 6 | `expires: 0` treated as no limit | options.html "expires: 0 stores nothing, and removes the item that was there" |
++| 7 | Storing the same value returns before the limit changes | 8 subtests, for example events.html "changing only an item's limit fires no event" |
++| 8 | Storing with no limit keeps the old one | documents.html "…: another document can remove a limit", and others |
++| 9 | Setting a property keeps the old limit | storing-again.html "storing an item with no limit removes its limit" |
++| 10 | Setting a property to the same value keeps the old limit | nothing at first; now storing-again.html "setting a property to the value it already has removes the limit" |
++| 11 | `removeItem()` leaves the limit behind | nothing: no page can tell, because storing the item again replaces or removes the limit |
++| 12 | `clear()` removes the items one by one, and leaves the limits | nothing at first; now events.html "clearing a storage with an expired item and another fires one event" |
++| 13 | Expiry fires a `storage` event | 4 subtests, for example events.html "no event fires when an item expires" |
++| 14 | `length` counts expired items | other-methods.html "length leaves out expired items" |
++| 15 | `key()` counts expired items | other-methods.html "key() leaves out expired items" |
++| 16 | The property names include expired items | 3 subtests, for example other-methods.html "Object.keys() leaves out expired items" |
++| 17 | `in` finds expired items | other-methods.html "the in operator doesn't find an expired item" |
++| 18 | An expired item has a property descriptor | other-methods.html "an expired item has no property descriptor" |
++| 19 | Reading a property returns an expired item | other-methods.html "an expired item is undefined as a property" |
++| 20 | A value that doesn't fit leaves the new limit on the old item | storing-again.html "a value that doesn't fit leaves the item and its limit" |
++| 21 | A value that doesn't fit removes the old item | nothing at first; now the same subtest, which was rewritten |
++| 22 | With both options, `maxAge` wins | options.html "both maxAge and expires throws a TypeError, and stores nothing", and the one for zeros |
++| 23 | The check for both options takes zero for missing | options.html "both, when both are zero throws a TypeError, and stores nothing" |
++| 24 | `maxAge` without `[EnforceRange]`, so `NaN` and `Infinity` become 0 | 4 subtests, for example options.html "maxAge: NaN throws a TypeError, and stores nothing" |
++| 25 | `expires` as an unrestricted double | 3 subtests, for example options.html "expires: NaN throws a TypeError, and stores nothing" |
++| 26 | `maxAge` is rounded, not truncated | options.html "a maxAge that truncates to 0 stores nothing, and removes the item that was there" |
++| 27 | The range of `maxAge` isn't checked | options.html "a maxAge over 2^53 - 1 throws a TypeError, and stores nothing" |
++| 28 | `maxAge` is read before `expires` | options.html "the arguments are converted in order, and the options in alphabetical order" |
++| 29 | A number, string, or boolean in place of the options is ignored | options.html, the three subtests for them |
++| 30 | `setItem()` doesn't remove expired items first | events.html "storing over an expired item gives null as the old value", and one more |
++| 31 | A limit that has passed fires an event for an item that had already expired | nothing at first; now events.html "events after expiry: a passed limit, delete, and setting a property" |
++| 32 | `removeItem()` fires an event for an expired item | events.html "removing an expired item fires no event" |
++| 33 | `clear()` fires an event when every item has expired | events.html "clearing a storage whose items have all expired fires no event" |
++| 34 | `delete` fires an event for an expired item | nothing at first; now the same subtest as 31 |
++| 35 | Setting a property over an expired item reports the old value | nothing at first; now the same subtest as 31 |
++| 36 | A limit is known only to the document that set it | documents.html "…: an item expires in every document of the origin", and others |
++| 37 | `sessionStorage` ignores limits | 17 subtests |
++| 38 | A new window's copy of `sessionStorage` has no limits | documents.html "a new window's copy of sessionStorage has the limits too, and they are its own" |
++| 39 | Removing expired items skips the item after each one removed | nothing at first; now other-methods.html "several items that expired at once are all left out" |
++| 40 | Only one expired item is removed at a time | nothing at first; now the same subtest as 39 |
++| 41 | The old limit is dropped before the options are read | 3 subtests, for example events.html "storing over an expired item gives null as the old value" |
++| 42 | `maxAge` in milliseconds overflows 32 bits | options.html "very long limits work" |
++| 43 | `maxAge` is capped at 400 days | nothing: the spec lets a user agent remove an item sooner, and no test can wait that long |
++| 44 | The options are read before the key and the value | options.html "the arguments are converted in order, and the options in alphabetical order" |
++| 45 | `setItem.length` is 3 | idl.html "setItem() has two required arguments" |
++| 46 | Replacing an item whose limit hasn't passed reports null as the old value | nothing at first; now events.html "an item whose limit has not passed is the old value in events" |
++| 47 | A sooner limit is ignored | 3 subtests, for example storing-again.html "storing an item with a sooner limit drops it sooner, also with the same value" |
++| 48 | `clear()` fires no event of its own when some items have expired | nothing at first; now the same subtest as 12 |
++| 49 | `expires` is cut to whole seconds | 32 subtests |
++| 50 | A call that throws drops the old limit | nothing at first; now storing-again.html "a call that throws leaves the limit as it was" |
+diff --git a/third_party/blink/web_tests/wpt_internal/expiring-storage/baseline-passes.json b/third_party/blink/web_tests/wpt_internal/expiring-storage/baseline-passes.json
+new file mode 100644
+index 0000000000000..77fad2a74a9f1
+--- /dev/null
++++ b/third_party/blink/web_tests/wpt_internal/expiring-storage/baseline-passes.json
+@@ -0,0 +1,7 @@
++{
++  "idl.html": {
++    "setItem() has two required arguments": "No-regression guard: the options are optional, so the method's length stays 2, as it is without the feature (#idl).",
++    "setItem() still needs a key, a value, and a Storage object": "No-regression guard: the new argument doesn't change what setItem() requires (#idl).",
++    "items still work as properties": "No-regression guard: the named property setter is declared apart from setItem(), and must work as before (#idl)."
++  }
++}
+diff --git a/third_party/blink/web_tests/wpt_internal/expiring-storage/documents.html b/third_party/blink/web_tests/wpt_internal/expiring-storage/documents.html
+new file mode 100644
+index 0000000000000..e13305611cf1d
+--- /dev/null
++++ b/third_party/blink/web_tests/wpt_internal/expiring-storage/documents.html
+@@ -0,0 +1,63 @@
++<!doctype html>
++<meta charset="utf-8">
++<title>Expiring storage: limits in other documents</title>
++<link rel="help" href="https://arronei.github.io/JavaScript-Additions/expiring-storage/spec/#limits">
++<link rel="help" href="https://arronei.github.io/JavaScript-Additions/expiring-storage/spec/#changes">
++<script src="/resources/testharness.js"></script>
++<script src="/resources/testharnessreport.js"></script>
++<script src="/resources/testdriver.js"></script>
++<script src="/resources/testdriver-vendor.js"></script>
++<script src="resources/storage.js"></script>
++<body>
++<script>
++  'use strict';
++  for (const name of ['localStorage', 'sessionStorage']) {
++    promise_test(async (t) => {
++      const win = await openFrame(t);
++      const key = uniqueKey(t);
++      const expires = storeShort(window[name], key);
++      assert_equals(win[name].getItem(key), 'value', 'the other document has the item');
++      await waitUntil(expires);
++      assert_equals(win[name].getItem(key), null, 'it is gone there, before this document looks');
++      assert_equals(window[name].getItem(key), null, 'and here');
++    }, `${name}: an item expires in every document of the origin`);
++
++    promise_test(async (t) => {
++      const win = await openFrame(t);
++      const key = uniqueKey(t);
++      const expires = Date.now() + SHORT;
++      win[name].setItem(key, 'value', { expires });
++      win.frameElement.remove();
++      assert_equals(window[name].getItem(key), 'value', 'the item outlives the document that stored it');
++      await waitForExpiry(window[name], key, expires);
++    }, `${name}: a limit outlives the document that set it`);
++
++    promise_test(async (t) => {
++      const win = await openFrame(t);
++      const control = uniqueKey(t, 'control');
++      const key = uniqueKey(t);
++      window[name].setItem(key, 'value', { expires: Date.now() + SHORT });
++      win[name].setItem(key, 'value');
++      await waitForExpiry(window[name], control, storeShort(window[name], control));
++      assert_equals(window[name].getItem(key), 'value');
++    }, `${name}: another document can remove a limit`);
++  }
++
++  promise_test(async (t) => {
++    const key = uniqueKey(t);
++    const kept = uniqueKey(t);
++    await test_driver.bless('open a window'); // Popup blockers let a click open one.
++    const expires = Date.now() + 2500;
++    sessionStorage.setItem(key, 'value', { expires });
++    sessionStorage.setItem(kept, 'value', { expires });
++    const popup = window.open(`resources/frame.html${location.search.includes('polyfill') ? '?polyfill' : ''}`);
++    t.add_cleanup(() => popup?.close());
++    await t.step_wait(() => popup?.events, 'the new window to load', 3000, 10);
++    assert_equals(popup.sessionStorage.getItem(key), 'value', 'the new window gets a copy of the item');
++    popup.sessionStorage.setItem(kept, 'value');
++    await waitUntil(expires);
++    assert_equals(popup.sessionStorage.getItem(key), null, 'the copy expires at the same moment');
++    assert_equals(popup.sessionStorage.getItem(kept), 'value', 'a limit that the new window removed is gone there');
++    assert_equals(sessionStorage.getItem(kept), null, 'but not here');
++  }, 'a new window\'s copy of sessionStorage has the limits too, and they are its own');
++</script>
+diff --git a/third_party/blink/web_tests/wpt_internal/expiring-storage/edge-cases.html b/third_party/blink/web_tests/wpt_internal/expiring-storage/edge-cases.html
+new file mode 100644
+index 0000000000000..07dbc408f9fd5
+--- /dev/null
++++ b/third_party/blink/web_tests/wpt_internal/expiring-storage/edge-cases.html
+@@ -0,0 +1,143 @@
++<!doctype html>
++<meta charset="utf-8">
++<meta name="timeout" content="long">
++<title>Expiring storage: edge cases</title>
++<link rel="help" href="https://arronei.github.io/JavaScript-Additions/expiring-storage/spec/#idl">
++<link rel="help" href="https://arronei.github.io/JavaScript-Additions/expiring-storage/spec/#setting">
++<link rel="help" href="https://arronei.github.io/JavaScript-Additions/expiring-storage/spec/#other-methods">
++<script src="/resources/testharness.js"></script>
++<script src="/resources/testharnessreport.js"></script>
++<script src="resources/storage.js"></script>
++<body>
++<script>
++  'use strict';
++  // Values that start with U+0001, as the way Chromium keeps a limit in front of a value does, must read back
++  // unchanged, with or without a limit, in both storages, through every way of reading them. (A value with no limit
++  // that is shaped exactly like U+0001, a number, U+0001 is a known gap of the patch, so it isn't used with no limit.)
++  const awkwardValues = ['\u0001', '\u0001\u0001', '\u0001NaN\u0001v', 'a\u0001b', '\u0001\u2603\u0001', ''];
++  const numberShapedValues = ['\u00011\u0001x', '\u0001999999999999999\u0001'];
++
++  for (const [name, storage] of STORAGES) {
++    test((t) => {
++      for (const value of awkwardValues) {
++        const key = uniqueKey(t);
++        storage.setItem(key, value);
++        assert_equals(storage.getItem(key), value, `getItem() with no limit: ${JSON.stringify(value)}`);
++        assert_equals(storage[key], value, `property with no limit: ${JSON.stringify(value)}`);
++        storage.setItem(key, value, { maxAge: 3600 });
++        assert_equals(storage.getItem(key), value, `getItem() with a limit: ${JSON.stringify(value)}`);
++        storage[key] = value;
++        assert_equals(storage.getItem(key), value, `after the limit is removed: ${JSON.stringify(value)}`);
++      }
++    }, `${name}: values that start with U+0001 read back unchanged`);
++
++    promise_test(async (t) => {
++      const values = [...awkwardValues, ...numberShapedValues];
++      const keys = values.map(() => uniqueKey(t));
++      const expires = Date.now() + SHORT;
++      keys.forEach((key, i) => storage.setItem(key, values[i], { expires }));
++      keys.forEach((key, i) => assert_equals(storage.getItem(key), values[i], 'before the limit'));
++      await waitUntil(expires);
++      keys.forEach((key) => assert_equals(storage.getItem(key), null, 'after the limit'));
++    }, `${name}: values that start with U+0001 expire like any other`);
++  }
++
++  test((t) => {
++    const key = uniqueKey(t);
++    localStorage.setItem(key, 'value', { maxAge: -(2 ** 53 - 1) });
++    assert_equals(localStorage.getItem(key), null, 'the most negative maxAge stores nothing');
++    localStorage.setItem(key, 'old');
++    assert_throws_js(TypeError, () => localStorage.setItem(key, 'new', { maxAge: -(2 ** 53) }), 'below the range');
++    assert_equals(localStorage.getItem(key), 'old', 'the item is as it was');
++    localStorage.setItem(key, 'value', { expires: -Number.MAX_VALUE });
++    assert_equals(localStorage.getItem(key), null, 'the earliest expires removes it');
++  }, 'limits at the edges of their ranges');
++
++  promise_test(async (t) => {
++    const key = uniqueKey(t);
++    const expires = Date.now() + SHORT + 0.5;
++    localStorage.setItem(key, 'value', { expires });
++    assert_equals(localStorage.getItem(key), 'value', 'before the limit');
++    await waitForExpiry(localStorage, key, expires);
++  }, 'expires can have a fraction of a millisecond');
++
++  test((t) => {
++    const key = uniqueKey(t);
++    localStorage.setItem(key, 'old');
++    const error = new Error('from the getter');
++    assert_throws_exactly(error, () => localStorage.setItem(key, 'new', { get expires() { throw error; } }));
++    assert_equals(localStorage.getItem(key), 'old', 'the item is as it was');
++  }, 'an exception from reading the options propagates, and stores nothing');
++
++  promise_test(async (t) => {
++    const key = uniqueKey(t);
++    const expires = storeShort(localStorage, key);
++    await waitUntil(expires);
++    localStorage.removeItem(key);
++    delete localStorage[key];
++    assert_equals(localStorage.getItem(key), null);
++    assert_false(key in localStorage);
++  }, 'removing an expired item again does nothing');
++
++  promise_test(async (t) => {
++    sessionStorage.clear();
++    t.add_cleanup(() => sessionStorage.clear());
++    const keys = [uniqueKey(t), uniqueKey(t)];
++    const expires = Date.now() + SHORT;
++    keys.forEach((key) => sessionStorage.setItem(key, 'value', { expires }));
++    await waitUntil(expires);
++    sessionStorage.clear();
++    assert_equals(sessionStorage.length, 0, 'empty after clear()');
++    sessionStorage.setItem(keys[0], 'again');
++    assert_equals(sessionStorage.length, 1, 'an item stored after clear()');
++    assert_equals(sessionStorage.key(0), keys[0]);
++    assert_equals(sessionStorage.getItem(keys[1]), null, 'the other expired item is still gone');
++  }, 'clearing a storage whose items have all expired leaves it empty and usable');
++
++  promise_test(async (t) => {
++    sessionStorage.clear();
++    t.add_cleanup(() => sessionStorage.clear());
++    const key = uniqueKey(t);
++    const expires = Date.now() + SHORT;
++    sessionStorage.setItem(key, 'value', { expires });
++    assert_equals(sessionStorage.length, 1);
++    assert_equals(sessionStorage.key(0), key);
++    assert_array_equals(Object.keys(sessionStorage), [key]);
++    await waitUntil(expires);
++    // Read in an order that doesn't call getItem() first.
++    assert_equals(sessionStorage.key(0), null, 'key()');
++    assert_equals(sessionStorage.length, 0, 'length');
++    assert_array_equals(Object.keys(sessionStorage), [], 'Object.keys()');
++    assert_equals(Object.getOwnPropertyDescriptor(sessionStorage, key), undefined, 'descriptor');
++  }, 'an expired item is gone from every way of listing the items, whichever is read first');
++
++  promise_test(async (t) => {
++    const win = await openFrame(t);
++    const key = uniqueKey(t);
++    localStorage.setItem(key, '\u00011\u0001x', { maxAge: 3600 });
++    localStorage.setItem(key, '\u0001', { maxAge: 3600 });
++    localStorage.removeItem(key);
++    const events = (await settle(t, win, localStorage)).filter((event) => event.key === key)
++      .map(({ oldValue, newValue }) => [oldValue, newValue]);
++    assert_equals(JSON.stringify(events), JSON.stringify([[null, '\u00011\u0001x'], ['\u00011\u0001x', '\u0001'], ['\u0001', null]]));
++  }, 'storage events carry the values without their limits');
++
++  promise_test(async (t) => {
++    const win = await openFrame(t);
++    const key = uniqueKey(t);
++    localStorage.setItem(key, 'value', { maxAge: 3600 });
++    assert_equals(win.localStorage.getItem(key), 'value', 'the other document reads the value without its limit');
++    win.localStorage.setItem(key, 'value', { maxAge: 0 });
++    assert_equals(localStorage.getItem(key), null, 'a limit set in the other document removes it here');
++  }, 'a document reads and changes the limits that another set');
++
++  test((t) => {
++    const key = uniqueKey(t);
++    for (const options of [{ maxAge: undefined, expires: undefined }, function () {}, new Date()]) {
++      localStorage.setItem(key, 'value', options);
++      assert_equals(localStorage.getItem(key), 'value', `options: ${String(options)}`);
++    }
++    localStorage.setItem(key, 'value', Object.assign(() => {}, { maxAge: 0 }));
++    assert_equals(localStorage.getItem(key), null, 'a function is an object, so its maxAge is read');
++  }, 'objects of other kinds are read as options');
++</script>
+diff --git a/third_party/blink/web_tests/wpt_internal/expiring-storage/events.html b/third_party/blink/web_tests/wpt_internal/expiring-storage/events.html
+new file mode 100644
+index 0000000000000..0ab09048a709a
+--- /dev/null
++++ b/third_party/blink/web_tests/wpt_internal/expiring-storage/events.html
+@@ -0,0 +1,150 @@
++<!doctype html>
++<meta charset="utf-8">
++<title>Expiring storage: storage events</title>
++<link rel="help" href="https://arronei.github.io/JavaScript-Additions/expiring-storage/spec/#no-event">
++<link rel="help" href="https://arronei.github.io/JavaScript-Additions/expiring-storage/spec/#setting">
++<link rel="help" href="https://arronei.github.io/JavaScript-Additions/expiring-storage/spec/#other-methods">
++<script src="/resources/testharness.js"></script>
++<script src="/resources/testharnessreport.js"></script>
++<script src="resources/storage.js"></script>
++<body>
++<script>
++  'use strict';
++  // The old and new values of a key's events in a frame.
++  const eventsFor = async (t, win, key) => (await settle(t, win, localStorage)).filter((event) => event.key === key)
++    .map((event) => [event.oldValue, event.newValue]);
++  const same = (actual, expected) => assert_equals(JSON.stringify(actual), JSON.stringify(expected));
++
++  promise_test(async (t) => {
++    const win = await openFrame(t);
++    const key = uniqueKey(t);
++    await waitForExpiry(localStorage, key, storeShort(localStorage, key));
++    const events = (await settle(t, win, localStorage)).filter((event) => event.key === key);
++    assert_equals(events.length, 1, 'only the event for storing it');
++    assert_equals(events[0].newValue, 'value');
++    assert_equals(win.localStorage.getItem(key), null, 'it is gone there too');
++  }, 'no event fires when an item expires');
++
++  promise_test(async (t) => {
++    const win = await openFrame(t);
++    const key = uniqueKey(t);
++    localStorage.setItem(key, 'value', { maxAge: 3600 });
++    const events = await settle(t, win, localStorage);
++    assert_equals(events.length, 1, 'one event, for the item alone');
++    assert_equals(events[0].key, key);
++    assert_equals(events[0].oldValue, null, 'oldValue');
++    assert_equals(events[0].newValue, 'value', 'newValue');
++    assert_true(events[0].sameArea, 'storageArea is the document\'s own object');
++    localStorage.setItem(key, 'value', { maxAge: 0 });
++    assert_equals(localStorage.getItem(key), null, 'precondition: the options are supported');
++  }, 'storing an item with a limit fires one event, as without one');
++
++  promise_test(async (t) => {
++    const win = await openFrame(t);
++    const key = uniqueKey(t);
++    const expires = Date.now() + SHORT;
++    localStorage.setItem(key, 'value');
++    localStorage.setItem(key, 'value', { maxAge: 60 });
++    localStorage.setItem(key, 'value', { expires });
++    const events = await settle(t, win, localStorage);
++    assert_equals(events.length, 1, 'the value didn\'t change after the first time');
++    await waitForExpiry(localStorage, key, expires);
++  }, 'changing only an item\'s limit fires no event');
++
++  promise_test(async (t) => {
++    const win = await openFrame(t);
++    const key = uniqueKey(t);
++    localStorage.setItem(key, 'value');
++    localStorage.setItem(key, 'new', { maxAge: 0 });
++    localStorage.setItem(key, 'new', { maxAge: 0 });
++    const events = (await settle(t, win, localStorage)).map(({ oldValue, newValue }) => [oldValue, newValue]);
++    assert_equals(JSON.stringify(events), JSON.stringify([[null, 'value'], ['value', null]]),
++      'one event for the item that was removed, and none when there was nothing to remove');
++  }, 'a limit that has already passed fires the event for removing the item');
++
++  promise_test(async (t) => {
++    const win = await openFrame(t);
++    const key = uniqueKey(t);
++    const expires = storeShort(localStorage, key, 'old');
++    await waitUntil(expires);
++    localStorage.setItem(key, 'new');
++    const events = (await settle(t, win, localStorage)).filter((event) => event.key === key);
++    assert_equals(events.length, 2);
++    assert_equals(events[1].oldValue, null, 'oldValue is null: the old item was gone');
++    assert_equals(events[1].newValue, 'new');
++  }, 'storing over an expired item gives null as the old value');
++
++  promise_test(async (t) => {
++    const win = await openFrame(t);
++    const key = uniqueKey(t);
++    const expires = storeShort(localStorage, key, 'same');
++    await waitUntil(expires);
++    localStorage.setItem(key, 'same');
++    const events = (await settle(t, win, localStorage)).filter((event) => event.key === key);
++    assert_equals(events.length, 2, 'the item is new again, so there is an event');
++    assert_equals(events[1].oldValue, null);
++    assert_equals(events[1].newValue, 'same');
++  }, 'storing an expired item\'s value again fires an event');
++
++  promise_test(async (t) => {
++    const win = await openFrame(t);
++    const key = uniqueKey(t);
++    const expires = storeShort(localStorage, key);
++    await waitUntil(expires);
++    localStorage.removeItem(key);
++    const events = (await settle(t, win, localStorage)).filter((event) => event.key === key);
++    assert_equals(events.length, 1, 'only the event for storing it');
++  }, 'removing an expired item fires no event');
++
++  promise_test(async (t) => {
++    const win = await openFrame(t);
++    sessionStorage.clear();
++    const key = uniqueKey(t);
++    const expires = storeShort(sessionStorage, key);
++    await waitUntil(expires);
++    sessionStorage.clear();
++    const events = await settle(t, win, sessionStorage);
++    assert_equals(events.filter((event) => event.key === null && event.oldValue === null).length, 0,
++      'no event for clear(): nothing was left to clear');
++  }, 'clearing a storage whose items have all expired fires no event');
++
++  promise_test(async (t) => {
++    const win = await openFrame(t);
++    const [a, b, c] = [uniqueKey(t), uniqueKey(t), uniqueKey(t)];
++    const expires = Date.now() + SHORT;
++    for (const key of [a, b, c]) localStorage.setItem(key, 'old', { expires });
++    await waitUntil(expires);
++    localStorage.setItem(a, 'new', { maxAge: 0 });
++    delete localStorage[b];
++    localStorage[c] = 'new';
++    same(await eventsFor(t, win, a), [[null, 'old']]);
++    same(await eventsFor(t, win, b), [[null, 'old']]);
++    same(await eventsFor(t, win, c), [[null, 'old'], [null, 'new']]);
++  }, 'events after expiry: a passed limit, delete, and setting a property');
++
++  promise_test(async (t) => {
++    const win = await openFrame(t);
++    const key = uniqueKey(t);
++    localStorage.setItem(key, 'one', { maxAge: 60 });
++    localStorage.setItem(key, 'two', { maxAge: 60 });
++    localStorage.setItem(key, 'three');
++    localStorage.removeItem(key);
++    localStorage.setItem(key, 'x', { maxAge: 0 });
++    assert_equals(localStorage.getItem(key), null, 'precondition: the options are supported');
++    same(await eventsFor(t, win, key), [[null, 'one'], ['one', 'two'], ['two', 'three'], ['three', null]]);
++  }, 'an item whose limit has not passed is the old value in events');
++
++  promise_test(async (t) => {
++    const win = await openFrame(t);
++    sessionStorage.clear();
++    const key = uniqueKey(t), live = uniqueKey(t);
++    const expires = storeShort(sessionStorage, key);
++    sessionStorage.setItem(live, 'value', { maxAge: 60 });
++    await waitUntil(expires);
++    sessionStorage.clear();
++    const events = await settle(t, win, sessionStorage);
++    same(events.map((e) => [e.key, e.oldValue, e.newValue]), [[key, null, 'value'], [live, null, 'value'], [null, null, null]]);
++    sessionStorage.setItem(key, 'value', { maxAge: 0 });
++    assert_equals(sessionStorage.getItem(key), null, 'the options are supported');
++  }, 'clearing a storage with an expired item and another fires one event');
++</script>
+diff --git a/third_party/blink/web_tests/wpt_internal/expiring-storage/idl.html b/third_party/blink/web_tests/wpt_internal/expiring-storage/idl.html
+new file mode 100644
+index 0000000000000..dc5fb4a013231
+--- /dev/null
++++ b/third_party/blink/web_tests/wpt_internal/expiring-storage/idl.html
+@@ -0,0 +1,47 @@
++<!doctype html>
++<meta charset="utf-8">
++<title>Expiring storage: IDL</title>
++<link rel="help" href="https://arronei.github.io/JavaScript-Additions/expiring-storage/spec/#idl">
++<link rel="help" href="https://arronei.github.io/JavaScript-Additions/expiring-storage/spec/#example-detection">
++<script src="/resources/testharness.js"></script>
++<script src="/resources/testharnessreport.js"></script>
++<script src="resources/storage.js"></script>
++<body>
++<script>
++  'use strict';
++  test((t) => {
++    const key = uniqueKey(t);
++    let reads = 0;
++    sessionStorage.setItem(key, '', { get maxAge() { reads++; return 0; } });
++    assert_equals(reads, 1, 'maxAge is read once');
++    assert_equals(sessionStorage.getItem(key), null, 'and nothing is stored');
++  }, 'the feature can be detected with a getter, as the spec\'s example does');
++
++  test(() => {
++    const descriptor = Object.getOwnPropertyDescriptor(Storage.prototype, 'setItem');
++    assert_equals(descriptor.value.name, 'setItem', 'name');
++    assert_equals(descriptor.value.length, 2, 'length counts only the required arguments');
++    assert_true(descriptor.writable && descriptor.enumerable && descriptor.configurable, 'writable, enumerable, and configurable');
++  }, 'setItem() has two required arguments');
++
++  test((t) => {
++    const key = uniqueKey(t);
++    assert_throws_js(TypeError, () => localStorage.setItem(), 'no arguments');
++    assert_throws_js(TypeError, () => localStorage.setItem(key), 'one argument');
++    assert_equals(localStorage.setItem(key, 'value', { maxAge: 60 }), undefined, 'returns undefined');
++    assert_throws_js(TypeError, () => Storage.prototype.setItem.call({}, key, 'value', { maxAge: 60 }), 'not a Storage object');
++  }, 'setItem() still needs a key, a value, and a Storage object');
++
++  test((t) => {
++    const key = uniqueKey(t);
++    localStorage[key] = 'a property';
++    assert_equals(localStorage.getItem(key), 'a property', 'set');
++    assert_equals(localStorage[key], 'a property', 'get');
++    assert_true(Object.keys(localStorage).includes(key), 'listed');
++    delete localStorage[key];
++    assert_equals(localStorage.getItem(key), null, 'deleted');
++    assert_true(localStorage instanceof Storage, 'instanceof');
++    assert_equals(Object.prototype.toString.call(localStorage), '[object Storage]', 'class string');
++    assert_equals(window.localStorage, window.localStorage, 'the same object each time');
++  }, 'items still work as properties');
++</script>
+diff --git a/third_party/blink/web_tests/wpt_internal/expiring-storage/limits.html b/third_party/blink/web_tests/wpt_internal/expiring-storage/limits.html
+new file mode 100644
+index 0000000000000..67306dc362b00
+--- /dev/null
++++ b/third_party/blink/web_tests/wpt_internal/expiring-storage/limits.html
+@@ -0,0 +1,72 @@
++<!doctype html>
++<meta charset="utf-8">
++<title>Expiring storage: limits on items</title>
++<link rel="help" href="https://arronei.github.io/JavaScript-Additions/expiring-storage/spec/#limits">
++<link rel="help" href="https://arronei.github.io/JavaScript-Additions/expiring-storage/spec/#setting">
++<link rel="help" href="https://arronei.github.io/JavaScript-Additions/expiring-storage/spec/#removing-expired-items">
++<script src="/resources/testharness.js"></script>
++<script src="/resources/testharnessreport.js"></script>
++<script src="resources/storage.js"></script>
++<body>
++<script>
++  'use strict';
++  for (const [name, storage] of STORAGES) {
++    promise_test(async (t) => {
++      const key = uniqueKey(t);
++      const before = Date.now();
++      storage.setItem(key, 'value', { maxAge: 1 });
++      const after = Date.now();
++      assert_equals(storage.getItem(key), 'value', 'the item is there before its limit');
++      await waitUntil(before + 700);
++      const value = storage.getItem(key);
++      if (Date.now() < before + 1000) assert_equals(value, 'value', 'maxAge is in seconds, so the item is still there after 0.7 seconds');
++      await waitForExpiry(storage, key, after + 1000);
++    }, `${name}: an item with maxAge: 1 is gone after one second`);
++
++    promise_test(async (t) => {
++      const key = uniqueKey(t);
++      await waitForExpiry(storage, key, storeShort(storage, key));
++    }, `${name}: an item with expires is gone at that moment`);
++
++    promise_test(async (t) => {
++      const key = uniqueKey(t);
++      const expires = Date.now() + SHORT;
++      storage.setItem(key, 'value', { expires: new Date(expires) });
++      assert_equals(storage.getItem(key), 'value', 'the item is there before its limit');
++      await waitForExpiry(storage, key, expires);
++    }, `${name}: expires can be a Date`);
++
++    promise_test(async (t) => {
++      const short = uniqueKey(t, 'short');
++      const long = uniqueKey(t, 'long');
++      const none = uniqueKey(t, 'none');
++      storage.setItem(long, 'long', { maxAge: 3600 });
++      storage.setItem(none, 'none');
++      await waitForExpiry(storage, short, storeShort(storage, short));
++      assert_equals(storage.getItem(long), 'long', 'an item with a longer limit stays');
++      assert_equals(storage.getItem(none), 'none', 'an item with no limit stays');
++    }, `${name}: each item has its own limit`);
++  }
++
++  promise_test(async (t) => {
++    const key = uniqueKey(t);
++    const expires = storeShort(localStorage, key, 'local');
++    sessionStorage.setItem(key, 'session');
++    await waitForExpiry(localStorage, key, expires);
++    assert_equals(sessionStorage.getItem(key), 'session', 'the session item with the same key has no limit');
++  }, 'limits in localStorage and sessionStorage are apart');
++
++  promise_test(async (t) => {
++    const key = uniqueKey(t);
++    const expires = storeShort(localStorage, key, '');
++    await waitForExpiry(localStorage, key, expires);
++  }, 'an item whose value is the empty string expires');
++
++  test((t) => {
++    const key = uniqueKey(t);
++    const expires = Date.now() + 50;
++    localStorage.setItem(key, 'value', { expires });
++    while (Date.now() < expires);
++    assert_equals(localStorage.getItem(key), null);
++  }, 'an item is gone at its moment, not after it');
++</script>
+diff --git a/third_party/blink/web_tests/wpt_internal/expiring-storage/manual/restart-manual.html b/third_party/blink/web_tests/wpt_internal/expiring-storage/manual/restart-manual.html
+new file mode 100644
+index 0000000000000..bb142c7e73e8e
+--- /dev/null
++++ b/third_party/blink/web_tests/wpt_internal/expiring-storage/manual/restart-manual.html
+@@ -0,0 +1,61 @@
++<!doctype html>
++<meta charset="utf-8">
++<title>Expiring storage: limits survive a restart (manual)</title>
++<link rel="help" href="https://arronei.github.io/JavaScript-Additions/expiring-storage/spec/#limits">
++<script src="/resources/testharness.js"></script>
++<script>setup({ explicit_timeout: true });</script>
++<script src="/resources/testharnessreport.js"></script>
++<style>
++  button { font: inherit; margin-inline-end: 0.5em; }
++  .precondition { font-weight: bold; color: #a40e26; }
++</style>
++<body>
++<h1>Limits survive a restart</h1>
++<p>
++  No web-exposed API can quit the browser, so a person runs this test. "The limits on localStorage items must survive
++  the user agent exiting, and time passes while it isn't running" (#limits).
++</p>
++<ol>
++  <li>Press "Store two items". Both should be there.
++  <li>Quit the browser completely (every window), and wait for more than a minute.
++  <li>Start the browser, and open this page again.
++  <li>Pass if the one-minute item is gone and the one-day item is there.
++</ol>
++<p><button id="store">Store two items</button></p>
++<p role="status" id="status"></p>
++<p><button id="pass">Pass</button><button id="fail">Fail</button></p>
++
++<script>
++  'use strict';
++  // Without the feature, both items stay forever, so the buttons are disabled and the test fails at once.
++  let supported = false;
++  sessionStorage.setItem('wpt-manual', '', { get maxAge() { supported = true; return 0; } });
++  sessionStorage.removeItem('wpt-manual');
++
++  const [store, status, pass, fail] = ['store', 'status', 'pass', 'fail'].map((id) => document.getElementById(id));
++  const have = (key) => (localStorage.getItem(key) === null ? 'gone' : 'there');
++  const show = () => {
++    status.textContent = `The one-minute item is ${have('wpt-manual-minute')}. The one-day item is ${have('wpt-manual-day')}.`;
++  };
++  store.onclick = () => {
++    localStorage.setItem('wpt-manual-minute', 'x', { maxAge: 60 });
++    localStorage.setItem('wpt-manual-day', 'x', { maxAge: 24 * 60 * 60 });
++    show();
++  };
++  show();
++  if (!supported) {
++    pass.disabled = fail.disabled = store.disabled = true;
++    const note = document.createElement('p');
++    note.className = 'precondition';
++    note.textContent = 'Failed before you could check it: this browser doesn\'t read the maxAge option of setItem().';
++    document.body.append(note);
++  }
++
++  promise_test(() => {
++    assert_true(supported, 'precondition: the browser supports the options (#idl)');
++    return new Promise((resolve, reject) => {
++      pass.onclick = () => resolve();
++      fail.onclick = () => reject(new Error('the tester saw a different result than the page describes'));
++    });
++  }, 'limits on localStorage items survive a restart, and time passes while the browser is closed');
++</script>
+diff --git a/third_party/blink/web_tests/wpt_internal/expiring-storage/options.html b/third_party/blink/web_tests/wpt_internal/expiring-storage/options.html
+new file mode 100644
+index 0000000000000..7c083c9f5695b
+--- /dev/null
++++ b/third_party/blink/web_tests/wpt_internal/expiring-storage/options.html
+@@ -0,0 +1,100 @@
++<!doctype html>
++<meta charset="utf-8">
++<title>Expiring storage: the options argument</title>
++<link rel="help" href="https://arronei.github.io/JavaScript-Additions/expiring-storage/spec/#idl">
++<link rel="help" href="https://arronei.github.io/JavaScript-Additions/expiring-storage/spec/#setting">
++<script src="/resources/testharness.js"></script>
++<script src="/resources/testharnessreport.js"></script>
++<script src="resources/storage.js"></script>
++<body>
++<script>
++  'use strict';
++  for (const [what, options] of [
++    ['maxAge: 0', () => ({ maxAge: 0 })],
++    ['a negative maxAge', () => ({ maxAge: -5 })],
++    ['a maxAge that truncates to 0', () => ({ maxAge: 0.9 })],
++    ['expires in the past', () => ({ expires: Date.now() - 1000 })],
++    ['expires: 0', () => ({ expires: 0 })],
++    ['expires now', () => ({ expires: Date.now() })],
++  ]) {
++    test((t) => {
++      const key = uniqueKey(t);
++      localStorage.setItem(key, 'new', options());
++      assert_equals(localStorage.getItem(key), null, 'a new item isn\'t stored');
++      localStorage.setItem(key, 'old');
++      localStorage.setItem(key, 'new', options());
++      assert_equals(localStorage.getItem(key), null, 'the item that was there is removed');
++    }, `${what} stores nothing, and removes the item that was there`);
++  }
++
++  for (const [what, options] of [
++    ['both maxAge and expires', { maxAge: 60, expires: 4102444800000 }],
++    ['both, when both are zero', { maxAge: 0, expires: 0 }],
++    ['maxAge: NaN', { maxAge: NaN }],
++    ['maxAge: Infinity', { maxAge: Infinity }],
++    ['a maxAge that isn\'t a number', { maxAge: '1 hour' }],
++    ['a maxAge over 2^53 - 1', { maxAge: 2 ** 53 }],
++    ['a BigInt maxAge', { maxAge: 60n }],
++    ['expires: NaN', { expires: NaN }],
++    ['expires: Infinity', { expires: Infinity }],
++    ['an invalid Date', { expires: new Date('not a date') }],
++    ['a number in place of the options', 60],
++    ['a string in place of the options', '60'],
++    ['a boolean in place of the options', true],
++  ]) {
++    test((t) => {
++      const key = uniqueKey(t);
++      localStorage.setItem(key, 'old');
++      assert_throws_js(TypeError, () => localStorage.setItem(key, 'new', options));
++      assert_equals(localStorage.getItem(key), 'old', 'the item is as it was');
++    }, `${what} throws a TypeError, and stores nothing`);
++  }
++
++  promise_test(async (t) => {
++    const control = uniqueKey(t, 'control');
++    const cases = [undefined, null, {}, { maxAge: undefined }, { maxAge: null, expires: null }, { other: 1 }, []];
++    const keys = cases.map(() => uniqueKey(t));
++    const expires = storeShort(localStorage, control);
++    cases.forEach((options, i) => localStorage.setItem(keys[i], 'value', options));
++    await waitForExpiry(localStorage, control, expires);
++    cases.forEach((options, i) => assert_equals(localStorage.getItem(keys[i]), 'value', `case ${i}`));
++  }, 'with no options, or null ones, an item has no limit');
++
++  promise_test(async (t) => {
++    const nullMaxAge = uniqueKey(t);
++    const nullExpires = uniqueKey(t);
++    const expires = Date.now() + SHORT;
++    localStorage.setItem(nullMaxAge, 'value', { maxAge: null, expires });
++    localStorage.setItem(nullExpires, 'value', { maxAge: 0, expires: null });
++    assert_equals(localStorage.getItem(nullExpires), null, 'maxAge applies when expires is null');
++    await waitForExpiry(localStorage, nullMaxAge, expires);
++  }, 'one option applies when the other is null');
++
++  test((t) => {
++    const key = uniqueKey(t);
++    localStorage.setItem(key, 'value', { maxAge: '3600' });
++    assert_equals(localStorage.getItem(key), 'value', 'a string of digits converts to a number');
++    localStorage.setItem(key, 'value', { maxAge: '0' });
++    assert_equals(localStorage.getItem(key), null, 'and so does "0"');
++  }, 'maxAge is converted to a number');
++
++  test((t) => {
++    const key = uniqueKey(t);
++    localStorage.setItem(key, 'value', { maxAge: 0 });
++    assert_equals(localStorage.getItem(key), null, 'precondition: the options are supported');
++    localStorage.setItem(key, 'value', { maxAge: Number.MAX_SAFE_INTEGER });
++    assert_equals(localStorage.getItem(key), 'value', 'the longest maxAge');
++    localStorage.setItem(key, 'value', { expires: Number.MAX_VALUE });
++    assert_equals(localStorage.getItem(key), 'value', 'the latest expires');
++  }, 'very long limits work');
++
++  test((t) => {
++    const log = [];
++    const spy = (name, result) => ({ toString() { log.push(name); return result; } });
++    localStorage.setItem(spy('key', uniqueKey(t)), spy('value', 'value'), {
++      get maxAge() { log.push('maxAge'); return null; },
++      get expires() { log.push('expires'); return null; },
++    });
++    assert_array_equals(log, ['key', 'value', 'expires', 'maxAge']);
++  }, 'the arguments are converted in order, and the options in alphabetical order');
++</script>
+diff --git a/third_party/blink/web_tests/wpt_internal/expiring-storage/other-methods.html b/third_party/blink/web_tests/wpt_internal/expiring-storage/other-methods.html
+new file mode 100644
+index 0000000000000..f691092f701f9
+--- /dev/null
++++ b/third_party/blink/web_tests/wpt_internal/expiring-storage/other-methods.html
+@@ -0,0 +1,89 @@
++<!doctype html>
++<meta charset="utf-8">
++<title>Expiring storage: the other members of Storage</title>
++<link rel="help" href="https://arronei.github.io/JavaScript-Additions/expiring-storage/spec/#other-methods">
++<link rel="help" href="https://arronei.github.io/JavaScript-Additions/expiring-storage/spec/#removing-expired-items">
++<script src="/resources/testharness.js"></script>
++<script src="/resources/testharnessreport.js"></script>
++<script src="resources/storage.js"></script>
++<body>
++<script>
++  'use strict';
++  // Each test starts with an empty sessionStorage, stores three items, and looks once the middle one has expired,
++  // without calling getItem() for it first.
++  async function threeItems(t) {
++    sessionStorage.clear();
++    t.add_cleanup(() => sessionStorage.clear());
++    const [a, b, c] = ['a', 'b', 'c'].map((name) => uniqueKey(t, name));
++    const expires = Date.now() + SHORT;
++    sessionStorage.setItem(a, 'a');
++    sessionStorage.setItem(b, 'b', { expires });
++    sessionStorage.setItem(c, 'c', { maxAge: 3600 });
++    assert_equals(sessionStorage.length, 3, 'three items before the limit');
++    await waitUntil(expires);
++    return [a, b, c];
++  }
++
++  promise_test(async (t) => {
++    await threeItems(t);
++    assert_equals(sessionStorage.length, 2);
++  }, 'length leaves out expired items');
++
++  promise_test(async (t) => {
++    const [a, , c] = await threeItems(t);
++    assert_array_equals([sessionStorage.key(0), sessionStorage.key(1)].sort(), [a, c].sort());
++    assert_equals(sessionStorage.key(2), null, 'there is no third key');
++  }, 'key() leaves out expired items');
++
++  promise_test(async (t) => {
++    const [a, , c] = await threeItems(t);
++    assert_array_equals(Object.keys(sessionStorage).sort(), [a, c].sort());
++  }, 'Object.keys() leaves out expired items');
++
++  promise_test(async (t) => {
++    const [a, , c] = await threeItems(t);
++    const seen = [];
++    for (const key in sessionStorage) if (Object.hasOwn(sessionStorage, key)) seen.push(key);
++    assert_array_equals(seen.sort(), [a, c].sort());
++  }, 'a for-in loop leaves out expired items');
++
++  promise_test(async (t) => {
++    const [, b] = await threeItems(t);
++    assert_equals(sessionStorage[b], undefined);
++  }, 'an expired item is undefined as a property');
++
++  promise_test(async (t) => {
++    const [a, b] = await threeItems(t);
++    assert_false(b in sessionStorage, 'the expired item');
++    assert_true(a in sessionStorage, 'the item with no limit');
++  }, 'the in operator doesn\'t find an expired item');
++
++  promise_test(async (t) => {
++    const [, b] = await threeItems(t);
++    assert_equals(Object.getOwnPropertyDescriptor(sessionStorage, b), undefined);
++  }, 'an expired item has no property descriptor');
++
++  promise_test(async (t) => {
++    const key = uniqueKey(t);
++    const control = uniqueKey(t, 'control');
++    localStorage.setItem(key, 'value', { expires: Date.now() + SHORT });
++    delete localStorage[key];
++    assert_equals(localStorage.getItem(key), null, 'deleted');
++    localStorage.setItem(key, 'again');
++    await waitForExpiry(localStorage, control, storeShort(localStorage, control));
++    assert_equals(localStorage.getItem(key), 'again', 'the limit is gone too');
++  }, 'the delete operator removes an item and its limit');
++
++  promise_test(async (t) => {
++    sessionStorage.clear();
++    t.add_cleanup(() => sessionStorage.clear());
++    const expires = Date.now() + SHORT;
++    for (let i = 0; i < 4; i++) sessionStorage.setItem(uniqueKey(t), 'value', { expires });
++    const kept = uniqueKey(t);
++    sessionStorage.setItem(kept, 'value');
++    assert_equals(sessionStorage.length, 5);
++    await waitUntil(expires);
++    assert_equals(sessionStorage.length, 1);
++    assert_array_equals(Object.keys(sessionStorage), [kept]);
++  }, 'several items that expired at once are all left out');
++</script>
+diff --git a/third_party/blink/web_tests/wpt_internal/expiring-storage/resources/frame.html b/third_party/blink/web_tests/wpt_internal/expiring-storage/resources/frame.html
+new file mode 100644
+index 0000000000000..91f8dec9745bf
+--- /dev/null
++++ b/third_party/blink/web_tests/wpt_internal/expiring-storage/resources/frame.html
+@@ -0,0 +1,14 @@
++<!doctype html>
++<meta charset="utf-8">
++<title>A document that records its storage events</title>
++<script>
++  // In a web-platform-tests checkout, this does nothing.
++  if (location.search.includes('polyfill')) document.write('<script src="../../polyfill/expiring-storage.js"><\/script>');
++</script>
++<script>
++  window.events = [];
++  addEventListener('storage', (event) => {
++    const { key, oldValue, newValue } = event;
++    events.push({ key, oldValue, newValue, sameArea: event.storageArea === localStorage || event.storageArea === sessionStorage });
++  });
++</script>
+diff --git a/third_party/blink/web_tests/wpt_internal/expiring-storage/resources/storage.js b/third_party/blink/web_tests/wpt_internal/expiring-storage/resources/storage.js
+new file mode 100644
+index 0000000000000..9065ee3564ee6
+--- /dev/null
++++ b/third_party/blink/web_tests/wpt_internal/expiring-storage/resources/storage.js
+@@ -0,0 +1,64 @@
++'use strict';
++
++// Helpers for the tests of expiring storage. Each test uses keys of its own, and removes them when it's done.
++//
++// A test that checks that an item is still there must also show that the browser has the feature, or it would pass
++// without it. Those tests store a control item with a limit, and wait for it with waitForExpiry().
++
++const STORAGES = [['localStorage', window.localStorage], ['sessionStorage', window.sessionStorage]];
++
++let keyCount = 0;
++const keyPrefix = `wpt-${Math.random().toString(36).slice(2)}`;
++
++// A key that no other test or earlier run uses.
++function uniqueKey(t, name = 'item') {
++  const key = `${keyPrefix}-${name}-${++keyCount}`;
++  t.add_cleanup(() => {
++    localStorage.removeItem(key);
++    sessionStorage.removeItem(key);
++  });
++  return key;
++}
++
++// How long the short limits last, in milliseconds. Long enough for a test to read the item before it expires.
++const SHORT = 400;
++
++// Stores an item that expires soon, and checks that it's there. Returns the moment it expires.
++function storeShort(storage, key, value = 'value', length = SHORT) {
++  const expires = Date.now() + length;
++  storage.setItem(key, value, { expires });
++  assert_equals(storage.getItem(key), value, 'precondition: the item is there before its limit');
++  return expires;
++}
++
++// Resolves once Date.now() has passed a moment. Timers and the clock can disagree by a little, so it looks again.
++async function waitUntil(moment) {
++  while (Date.now() <= moment) await new Promise((resolve) => step_timeout(resolve, moment - Date.now() + 5));
++}
++
++// Waits for a moment, and checks that the item that was to expire then has. This is what fails in a browser without
++// the feature.
++async function waitForExpiry(storage, key, expires) {
++  await waitUntil(expires);
++  assert_equals(storage.getItem(key), null, 'the item with a limit has expired (#removing-expired-items)');
++}
++
++// Opens another document of the same origin, in a frame, that records its storage events in `events`. With ?polyfill
++// in the test's URL the frame loads the polyfill first, as /resources/testharnessreport.js does for the test itself.
++async function openFrame(t) {
++  const frame = document.createElement('iframe');
++  frame.src = `resources/frame.html${location.search.includes('polyfill') ? '?polyfill' : ''}`;
++  const loaded = new Promise((resolve) => frame.addEventListener('load', resolve, { once: true }));
++  document.body.append(frame);
++  t.add_cleanup(() => frame.remove());
++  await loaded;
++  return frame.contentWindow;
++}
++
++// Waits until a frame has had every storage event caused so far: it stores a marker, whose event comes last.
++async function settle(t, win, storage) {
++  const marker = uniqueKey(t, 'marker');
++  storage.setItem(marker, 'marker');
++  await t.step_wait(() => win.events.some((event) => event.key === marker), 'the marker\'s storage event', 3000, 10);
++  return win.events.filter((event) => event.key !== marker);
++}
+diff --git a/third_party/blink/web_tests/wpt_internal/expiring-storage/storing-again.html b/third_party/blink/web_tests/wpt_internal/expiring-storage/storing-again.html
+new file mode 100644
+index 0000000000000..e9fd60b31faf9
+--- /dev/null
++++ b/third_party/blink/web_tests/wpt_internal/expiring-storage/storing-again.html
+@@ -0,0 +1,121 @@
++<!doctype html>
++<meta charset="utf-8">
++<title>Expiring storage: storing an item again</title>
++<link rel="help" href="https://arronei.github.io/JavaScript-Additions/expiring-storage/spec/#storing-again">
++<link rel="help" href="https://arronei.github.io/JavaScript-Additions/expiring-storage/spec/#setting">
++<script src="/resources/testharness.js"></script>
++<script src="/resources/testharnessreport.js"></script>
++<script src="resources/storage.js"></script>
++<body>
++<script>
++  'use strict';
++  promise_test(async (t) => {
++    const control = uniqueKey(t, 'control');
++    const changed = uniqueKey(t);
++    const same = uniqueKey(t);
++    const property = uniqueKey(t);
++    for (const key of [changed, same, property]) localStorage.setItem(key, 'value', { expires: Date.now() + SHORT });
++    localStorage.setItem(changed, 'new value');
++    localStorage.setItem(same, 'value');
++    localStorage[property] = 'new value';
++    const expires = storeShort(localStorage, control);
++    await waitForExpiry(localStorage, control, expires);
++    assert_equals(localStorage.getItem(changed), 'new value', 'stored with another value');
++    assert_equals(localStorage.getItem(same), 'value', 'stored with the same value');
++    assert_equals(localStorage.getItem(property), 'new value', 'stored through a property');
++  }, 'storing an item with no limit removes its limit');
++
++  promise_test(async (t) => {
++    const control = uniqueKey(t, 'control');
++    const keys = ['value', 'new value'].map((value) => {
++      const key = uniqueKey(t);
++      localStorage.setItem(key, 'value', { expires: Date.now() + SHORT });
++      localStorage.setItem(key, value, { maxAge: 3600 });
++      return [key, value];
++    });
++    await waitForExpiry(localStorage, control, storeShort(localStorage, control));
++    for (const [key, value] of keys) assert_equals(localStorage.getItem(key), value, `stored again with "${value}"`);
++  }, 'storing an item with a later limit keeps it longer, also with the same value');
++
++  promise_test(async (t) => {
++    const same = uniqueKey(t);
++    const changed = uniqueKey(t);
++    localStorage.setItem(same, 'value', { maxAge: 3600 });
++    localStorage.setItem(changed, 'value', { maxAge: 3600 });
++    const expires = Date.now() + SHORT;
++    localStorage.setItem(same, 'value', { expires });
++    localStorage.setItem(changed, 'new value', { expires });
++    await waitForExpiry(localStorage, same, expires);
++    await waitForExpiry(localStorage, changed, expires);
++  }, 'storing an item with a sooner limit drops it sooner, also with the same value');
++
++  promise_test(async (t) => {
++    const key = uniqueKey(t);
++    localStorage.setItem(key, 'value');
++    await waitForExpiry(localStorage, key, storeShort(localStorage, key));
++  }, 'an item that had no limit can get one');
++
++  promise_test(async (t) => {
++    const control = uniqueKey(t, 'control');
++    const removed = uniqueKey(t);
++    localStorage.setItem(removed, 'value', { expires: Date.now() + SHORT });
++    localStorage.removeItem(removed);
++    localStorage.setItem(removed, 'again');
++    await waitForExpiry(localStorage, control, storeShort(localStorage, control));
++    assert_equals(localStorage.getItem(removed), 'again');
++  }, 'removing an item removes its limit');
++
++  promise_test(async (t) => {
++    const control = uniqueKey(t, 'control');
++    const cleared = uniqueKey(t);
++    sessionStorage.setItem(cleared, 'value', { expires: Date.now() + SHORT });
++    sessionStorage.clear();
++    sessionStorage.setItem(cleared, 'again');
++    await waitForExpiry(sessionStorage, control, storeShort(sessionStorage, control));
++    assert_equals(sessionStorage.getItem(cleared), 'again');
++  }, 'clear() removes the limits');
++
++  promise_test(async (t) => {
++    const key = uniqueKey(t);
++    await waitForExpiry(localStorage, key, storeShort(localStorage, key));
++    localStorage.setItem(key, 'again');
++    assert_equals(localStorage.getItem(key), 'again', 'stored after it expired');
++    await new Promise((resolve) => step_timeout(resolve, 50));
++    assert_equals(localStorage.getItem(key), 'again', 'and it stays');
++  }, 'an item stored after it expired has no old limit');
++
++  promise_test(async (t) => {
++    const key = uniqueKey(t), control = uniqueKey(t, 'control');
++    localStorage.setItem(key, 'value', { expires: Date.now() + SHORT });
++    localStorage[key] = 'value';
++    await waitForExpiry(localStorage, control, storeShort(localStorage, control));
++    assert_equals(localStorage.getItem(key), 'value');
++  }, 'setting a property to the value it already has removes the limit');
++
++  promise_test(async (t) => {
++    const key = uniqueKey(t);
++    let big = 'x'.repeat(2 ** 20);
++    for (;;) { // Finds a size that doesn't fit, before any limit starts.
++      try { localStorage.setItem(key, big); } catch { break; }
++      assert_less_than(big.length, 2 ** 28, 'precondition: a value that is too big throws');
++      big += big;
++    }
++    const expires = Date.now() + 1500;
++    localStorage.setItem(key, 'value', { expires });
++    let error = null;
++    try { localStorage.setItem(key, big, { maxAge: 3600 }); } catch (thrown) { error = thrown.name; }
++    assert_equals(error, 'QuotaExceededError', 'the big value throws');
++    assert_less_than(Date.now(), expires, 'precondition: the limit has not passed');
++    assert_equals(localStorage.getItem(key), 'value', 'the old item is still there');
++    await waitForExpiry(localStorage, key, expires);
++  }, 'a value that doesn\'t fit leaves the item and its limit');
++
++  promise_test(async (t) => {
++    const key = uniqueKey(t);
++    const expires = storeShort(localStorage, key);
++    for (const options of [{ maxAge: 60, expires }, { maxAge: NaN }, 60]) {
++      assert_throws_js(TypeError, () => localStorage.setItem(key, 'value', options));
++    }
++    await waitForExpiry(localStorage, key, expires);
++  }, 'a call that throws leaves the limit as it was');
++</script>
+diff --git a/tools/metrics/histograms/enums.xml b/tools/metrics/histograms/enums.xml
+index 07b8fa5c7d750..f171566535d30 100644
+--- a/tools/metrics/histograms/enums.xml
++++ b/tools/metrics/histograms/enums.xml
+@@ -14095,6 +14095,7 @@ from previous Chrome versions.
+   <int value="-313893599"
+       label="DesktopPWAsLinkCapturingWithScopeExtensions:disabled"/>
+   <int value="-313812707" label="VideoTutorials:disabled"/>
++  <int value="-312928141" label="JavaScriptAdditions:disabled"/>
+   <int value="-312144677" label="TFLiteLanguageDetectionEnabled:disabled"/>
+   <int value="-311509777"
+       label="CustomizeChromeWallpaperSearchInspirationCard:disabled"/>
+@@ -19884,6 +19885,7 @@ from previous Chrome versions.
+   <int value="1371907429" label="enable-wallet-card-import"/>
+   <int value="1372040358" label="UseDnsHttpsSvcbAddressHints:enabled"/>
+   <int value="1372680885" label="enable-mtp-write-support"/>
++  <int value="1372747445" label="JavaScriptAdditions:enabled"/>
+   <int value="1373777956" label="disable-threaded-gpu-rasterization"/>
+   <int value="1374350431" label="WebViewEmptyComponentLoaderPolicy:enabled"/>
+   <int value="1374413617" label="WebViewSupervisedUserSiteDetection:disabled"/>
+-- 
+2.54.0.windows.1
+
