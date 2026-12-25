@@ -1,0 +1,101 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Watching for elements: stopping</title>
+<link rel="help" href="https://arronei.github.io/JavaScript-Additions/watch-selector/spec/#watch-selector">
+<link rel="help" href="https://arronei.github.io/JavaScript-Additions/watch-selector/spec/#stop-a-selector-watcher">
+<script src="/resources/testharness.js"></script>
+<script src="/resources/testharnessreport.js"></script>
+<script src="resources/watch.js"></script>
+<body>
+<script>
+  'use strict';
+  promise_test(async (t) => {
+    const root = fixture(t, '<i id="a"></i><i id="b"></i>');
+    const controller = new AbortController();
+    const log = [];
+    root.watchSelector('i', (element, signal) => {
+      log.push(`+${element.id}`);
+      signal.addEventListener('abort', () => log.push(`-${element.id} ${signal.reason}`));
+    }, { signal: controller.signal });
+    await frame();
+    controller.abort('enough');
+    assert_array_equals(log, ['+a', '+b', '-a enough', '-b enough'], 'at once, with the same reason');
+    root.append(document.createElement('i'));
+    root.firstChild.remove();
+    await frame();
+    assert_equals(log.length, 4, 'nothing more');
+  }, 'aborting the signal in the options stops the watcher, and aborts the signal of every element');
+
+  promise_test(async (t) => {
+    const root = fixture(t, '<i id="a"></i>');
+    const calls = [];
+    const callback = (element) => calls.push(element.id);
+    root.watchSelector('i', callback, { signal: AbortSignal.abort() });
+    const controller = new AbortController();
+    root.watchSelector('i', callback, { signal: controller.signal });
+    controller.abort();
+    const log = record(t, root, 'i');
+    await frame();
+    assert_equals(log(), '+a', 'another watcher');
+    assert_array_equals(calls, []);
+  }, 'a signal that aborts before the first frame means no calls');
+
+  promise_test(async (t) => {
+    const root = fixture(t, '<i id="a"></i><i id="b"></i>');
+    const controller = new AbortController();
+    const log = [];
+    root.watchSelector('i', (element, signal) => {
+      signal.addEventListener('abort', () => log.push(`-${element.id}`));
+      log.push(`+${element.id}`);
+      controller.abort();
+    }, { signal: controller.signal });
+    const other = record(t, root, 'i');
+    await frame();
+    assert_array_equals(log, ['+a', '-a']);
+    assert_equals(other(), '+a +b', 'another watcher goes on');
+  }, 'a callback can stop its own watcher');
+
+  promise_test(async (t) => {
+    const root = fixture(t, '<i id="a"></i><i id="b"></i>');
+    const controller = new AbortController();
+    const calls = [];
+    const first = record(t, root, 'i', () => controller.abort());
+    root.watchSelector('i', (element) => calls.push(element.id), { signal: controller.signal });
+    await frame();
+    assert_equals(first(), '+a +b');
+    assert_array_equals(calls, []);
+  }, 'a callback can stop a later watcher before its turn');
+
+  promise_test(async (t) => {
+    const root = fixture(t, '<i id="a"></i><i id="b"></i>');
+    const controller = new AbortController();
+    const log = [];
+    root.watchSelector('i', (element, signal) => {
+      log.push(`+${element.id}`);
+      signal.addEventListener('abort', () => {
+        log.push(`-${element.id} ${signal.reason?.name ?? signal.reason}`);
+        if (element.id === 'a') controller.abort('stopped');
+      });
+    }, { signal: controller.signal });
+    await frame();
+    root.innerHTML = '<i id="c"></i>';
+    await frame();
+    assert_array_equals(log, ['+a', '+b', '-a AbortError', '-b stopped']);
+  }, 'a listener of an element\'s signal can stop the watcher');
+
+  promise_test(async (t) => {
+    const root = fixture(t, '<i id="a"></i>');
+    const controller = new AbortController();
+    const logs = ['i', 'i', '[id]'].map((selectors) => {
+      const log = [];
+      root.watchSelector(selectors, (_, signal) => {
+        log.push('+');
+        signal.addEventListener('abort', () => log.push('-'));
+      }, { signal: controller.signal });
+      return log;
+    });
+    await frame();
+    controller.abort();
+    assert_array_equals(logs.map((log) => log.join('')), ['+-', '+-', '+-']);
+  }, 'one signal can stop several watchers');
+</script>

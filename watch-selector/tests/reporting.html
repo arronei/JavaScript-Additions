@@ -1,0 +1,225 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Watching for elements: which elements are reported</title>
+<link rel="help" href="https://arronei.github.io/JavaScript-Additions/watch-selector/spec/#watched-match">
+<link rel="help" href="https://arronei.github.io/JavaScript-Additions/watch-selector/spec/#report-what-changed">
+<script src="/resources/testharness.js"></script>
+<script src="/resources/testharnessreport.js"></script>
+<script src="resources/watch.js"></script>
+<body>
+<script>
+  'use strict';
+  promise_test(async (t) => {
+    const root = fixture(t, '<i id="a"></i><b></b><i id="b"></i>');
+    const log = record(t, root, 'i');
+    assert_equals(log(), '', 'no call before the method returns');
+    await Promise.resolve();
+    assert_equals(log(), '', 'or in a microtask');
+    await frame();
+    assert_equals(log(), '+a +b');
+    await frame();
+    assert_equals(log(), '', 'only once');
+  }, 'elements that are there already are reported in the next frame, in tree order');
+
+  promise_test(async (t) => {
+    const root = fixture(t);
+    const log = record(t, root, 'i');
+    await frame();
+    root.innerHTML = '<p><i id="a"></i></p>';
+    root.append(Object.assign(document.createElement('i'), { id: 'b' }));
+    root.prepend(Object.assign(document.createElement('i'), { id: 'c' }));
+    await frame();
+    assert_equals(log(), '+c +a +b');
+  }, 'elements that are added later are reported, in tree order');
+
+  promise_test(async (t) => {
+    const root = fixture(t, '<p id="p"><i id="a"></i><i id="b"></i></p><i id="c"></i>');
+    const log = record(t, root, 'i');
+    await frame();
+    log();
+    root.querySelector('p').remove();
+    assert_equals(log(), '', 'not at once');
+    await frame();
+    assert_equals(log(), '-a -b');
+  }, 'the signals of removed elements abort in the next frame');
+
+  promise_test(async (t) => {
+    const root = fixture(t, '<p><i id="a"></i><i id="b"></i></p>');
+    const log = record(t, root, '.on i:not(.off), i[data-x="1"]');
+    const [a, b] = root.querySelectorAll('i');
+    await frame();
+    assert_equals(log(), '', 'no match yet');
+    root.firstChild.className = 'on';
+    await frame();
+    assert_equals(log(), '+a +b', 'the parent gets the class');
+    a.className = 'off';
+    await frame();
+    assert_equals(log(), '-a', 'a class');
+    a.dataset.x = '1';
+    await frame();
+    assert_equals(log(), '+a', 'an attribute');
+    root.firstChild.className = '';
+    await frame();
+    assert_equals(log(), '-b', 'the parent loses the class');
+  }, 'elements start and stop matching when attributes change, also those of an ancestor');
+
+  promise_test(async (t) => {
+    const root = fixture(t, '<b class="x"></b><i id="a"></i>');
+    const log = record(t, root, '.x + i');
+    await frame();
+    assert_equals(log(), '+a');
+    root.firstChild.after(document.createElement('u'));
+    await frame();
+    assert_equals(log(), '-a');
+    root.querySelector('u').remove();
+    await frame();
+    assert_equals(log(), '+a');
+  }, 'elements start and stop matching when a sibling is added or removed');
+
+  promise_test(async (t) => {
+    const root = fixture(t, '<p><i id="a"></i></p><p></p>');
+    const log = record(t, root, 'i');
+    await frame();
+    log();
+    const a = root.querySelector('i');
+    root.lastChild.append(a);
+    await frame();
+    assert_equals(log(), '', 'moved');
+    a.remove();
+    await Promise.resolve();
+    root.append(a);
+    a.className = 'x';
+    await frame();
+    assert_equals(log(), '', 'removed and put back');
+    root.append(Object.assign(document.createElement('i'), { id: 'b' }));
+    await frame();
+    assert_equals(log(), '+b', 'the watcher still runs');
+  }, 'an element that is moved within a frame isn\'t reported');
+
+  promise_test(async (t) => {
+    const root = fixture(t);
+    const log = record(t, root, 'i');
+    root.innerHTML = '<i id="a"></i>';
+    await Promise.resolve();
+    root.innerHTML = '<i id="b"></i>';
+    await frame();
+    assert_equals(log(), '+b');
+  }, 'an element that comes and goes within a frame isn\'t reported');
+
+  promise_test(async (t) => {
+    const root = fixture(t, '<i id="a"></i>');
+    const signals = [];
+    const log = record(t, root, 'i', (_, signal) => signals.push(signal));
+    const a = root.firstChild;
+    await frame();
+    a.remove();
+    await frame();
+    root.append(a);
+    await frame();
+    assert_equals(log(), '+a -a +a');
+    assert_not_equals(signals[0], signals[1], 'a new signal');
+    assert_true(signals[0].aborted);
+    assert_false(signals[1].aborted);
+  }, 'an element that comes back in a later frame is reported again, with a new signal');
+
+  promise_test(async (t) => {
+    const outer = fixture(t, '<p id="outside"></p><p id="root"><i id="a"></i></p>');
+    outer.className = 'dark';
+    const root = outer.lastChild;
+    const all = record(t, root, '*');
+    const log = record(t, root, '.dark i');
+    const self = record(t, root, 'p');
+    await frame();
+    assert_equals(all(), '+a', 'only descendants');
+    assert_equals(log(), '+a', 'ancestors outside the root count for the selector');
+    assert_equals(self(), '', 'the root is not a match');
+    outer.className = '';
+    await frame();
+    assert_equals(log(), '-a', 'a change outside the root counts too');
+    outer.append(root.firstChild);
+    await frame();
+    assert_equals(all(), '-a', 'moved out of the root');
+  }, 'an element\'s watcher reports only its descendants');
+
+  promise_test(async (t) => {
+    const root = document.createElement('div');
+    root.innerHTML = '<i id="a"></i>';
+    const log = record(t, root, 'i');
+    await frame();
+    assert_equals(log(), '', 'not connected');
+    const parent = fixture(t);
+    parent.append(root);
+    await frame();
+    assert_equals(log(), '+a', 'connected');
+    parent.remove();
+    await frame();
+    assert_equals(log(), '-a', 'removed');
+    document.body.append(parent);
+    await frame();
+    assert_equals(log(), '+a', 'connected again');
+  }, 'a watcher on an element reports while the element is connected');
+
+  promise_test(async (t) => {
+    const root = fixture(t, '<i id="a"></i>');
+    const log = record(t, root, 'i');
+    await frame();
+    assert_equals(log(), '+a');
+    const iframe = document.createElement('iframe');
+    fixture(t).append(iframe);
+    iframe.contentDocument.body.append(root);
+    root.append(Object.assign(document.createElement('i'), { id: 'b' }));
+    await frame();
+    assert_equals(log(), '+b', 'in the document of a frame, a still matches');
+    iframe.remove();
+    await frame();
+    assert_equals(log(), '-a -b', 'the frame is removed');
+    document.body.append(root);
+    await frame();
+    assert_equals(log(), '+a +b', 'back again');
+    document.implementation.createHTMLDocument().body.append(root);
+    await frame();
+    assert_equals(log(), '-a -b', 'in a document with no window');
+  }, 'a root can be in the document of a frame, but not in one with no window');
+
+  promise_test(async (t) => {
+    const root = fixture(t, '<b hidden><i id="a"></i></b><details><i id="b"></i></details><svg><g id="c"/></svg>');
+    const log = record(t, root, 'i, g');
+    await frame();
+    assert_equals(log(), '+a +b +c');
+  }, 'elements that aren\'t rendered are reported, and SVG elements');
+
+  promise_test(async (t) => {
+    const root = fixture(t);
+    const i = document.createElement('i');
+    const template = document.createElement('template');
+    template.innerHTML = '<i id="t"></i>';
+    root.append(template);
+    i.id = 'a';
+    const log = record(t, document, 'i');
+    await frame();
+    assert_equals(log(), '');
+    root.append(i, template.content);
+    await frame();
+    assert_equals(log(), '+a +t');
+  }, 'a document\'s watcher reports elements anywhere in it, and not in templates');
+
+  promise_test(async (t) => {
+    const seen = [];
+    record(t, document, 'html, head > title', (element) => seen.push(element.localName));
+    await frame();
+    assert_array_equals(seen, ['html', 'title']);
+  }, 'a document\'s watcher reports the root element, and what is in the head');
+
+  promise_test(async (t) => {
+    const root = fixture(t, '<i id="a"></i>');
+    const first = record(t, root, 'i');
+    const second = record(t, root, 'i');
+    const calls = [];
+    const callback = (element) => calls.push(element.id);
+    root.watchSelector('i', callback);
+    root.watchSelector('i', callback);
+    await frame();
+    assert_equals(`${first()} ${second()}`, '+a +a');
+    assert_array_equals(calls, ['a', 'a'], 'the same arguments twice');
+  }, 'each call makes a watcher of its own');
+</script>

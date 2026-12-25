@@ -1,0 +1,37 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Watching for elements: scheduling</title>
+<link rel="help" href="https://arronei.github.io/JavaScript-Additions/watch-selector/spec/#updating">
+<link rel="help" href="https://arronei.github.io/JavaScript-Additions/watch-selector/spec/#report-what-changed">
+<script src="/resources/testharness.js"></script>
+<script src="/resources/testharnessreport.js"></script>
+<script src="resources/watch.js"></script>
+<body>
+<script>
+  'use strict';
+  // No watcher exists before the first test, so nothing has asked for a frame yet.
+  promise_test(async (t) => {
+    const root = fixture(t, '<i id="a"></i>');
+    assert_equals(typeof root.watchSelector, 'function');
+    await frame();
+    await frame();
+    let log;
+    await new Promise((resolve) => {
+      requestAnimationFrame(() => {
+        requestAnimationFrame(resolve);
+        log = record(t, root, 'i');
+      });
+    });
+    assert_equals(log(), '+a');
+  }, 'a watcher made in an animation frame callback is updated in that frame');
+
+  promise_test(async (t) => {
+    const root = fixture(t, '<input type="checkbox" hidden>');
+    for (let i = 0; i < 5; i++) await frame();
+    // From here on, only the watcher needs a frame.
+    await new Promise((resolve) => {
+      record(t, root, ':indeterminate', resolve);
+      t.step_timeout(() => { root.firstChild.indeterminate = true; }, 200);
+    });
+  }, 'a change that nothing else needs a frame for is reported');
+</script>

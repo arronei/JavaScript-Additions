@@ -63,6 +63,12 @@ requirement in the spec, and which requirements have no test.
 | --- | --- | --- |
 | [Forms as objects](../form-objects/) | [Tests](../form-objects/tests/) | [What the spec requires](../form-objects/tests/REQUIREMENTS.md) |
 
+### Elements
+
+| Proposal | Tests | Requirements |
+| --- | --- | --- |
+| [Watching for elements](../watch-selector/) | [Tests](../watch-selector/tests/) | [What the spec requires](../watch-selector/tests/REQUIREMENTS.md) |
+
 ### Storage
 
 | Proposal | Tests | Requirements |
