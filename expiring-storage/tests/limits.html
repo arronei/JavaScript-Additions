@@ -61,4 +61,12 @@
     const expires = storeShort(localStorage, key, '');
     await waitForExpiry(localStorage, key, expires);
   }, 'an item whose value is the empty string expires');
+
+  test((t) => {
+    const key = uniqueKey(t);
+    const expires = Date.now() + 50;
+    localStorage.setItem(key, 'value', { expires });
+    while (Date.now() < expires);
+    assert_equals(localStorage.getItem(key), null);
+  }, 'an item is gone at its moment, not after it');
 </script>

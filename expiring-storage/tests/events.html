@@ -10,6 +10,11 @@
 <body>
 <script>
   'use strict';
+  // The old and new values of a key's events in a frame.
+  const eventsFor = async (t, win, key) => (await settle(t, win, localStorage)).filter((event) => event.key === key)
+    .map((event) => [event.oldValue, event.newValue]);
+  const same = (actual, expected) => assert_equals(JSON.stringify(actual), JSON.stringify(expected));
+
   promise_test(async (t) => {
     const win = await openFrame(t);
     const key = uniqueKey(t);
@@ -102,4 +107,44 @@
     assert_equals(events.filter((event) => event.key === null && event.oldValue === null).length, 0,
       'no event for clear(): nothing was left to clear');
   }, 'clearing a storage whose items have all expired fires no event');
+
+  promise_test(async (t) => {
+    const win = await openFrame(t);
+    const [a, b, c] = [uniqueKey(t), uniqueKey(t), uniqueKey(t)];
+    const expires = Date.now() + SHORT;
+    for (const key of [a, b, c]) localStorage.setItem(key, 'old', { expires });
+    await waitUntil(expires);
+    localStorage.setItem(a, 'new', { maxAge: 0 });
+    delete localStorage[b];
+    localStorage[c] = 'new';
+    same(await eventsFor(t, win, a), [[null, 'old']]);
+    same(await eventsFor(t, win, b), [[null, 'old']]);
+    same(await eventsFor(t, win, c), [[null, 'old'], [null, 'new']]);
+  }, 'events after expiry: a passed limit, delete, and setting a property');
+
+  promise_test(async (t) => {
+    const win = await openFrame(t);
+    const key = uniqueKey(t);
+    localStorage.setItem(key, 'one', { maxAge: 60 });
+    localStorage.setItem(key, 'two', { maxAge: 60 });
+    localStorage.setItem(key, 'three');
+    localStorage.removeItem(key);
+    localStorage.setItem(key, 'x', { maxAge: 0 });
+    assert_equals(localStorage.getItem(key), null, 'precondition: the options are supported');
+    same(await eventsFor(t, win, key), [[null, 'one'], ['one', 'two'], ['two', 'three'], ['three', null]]);
+  }, 'an item whose limit has not passed is the old value in events');
+
+  promise_test(async (t) => {
+    const win = await openFrame(t);
+    sessionStorage.clear();
+    const key = uniqueKey(t), live = uniqueKey(t);
+    const expires = storeShort(sessionStorage, key);
+    sessionStorage.setItem(live, 'value', { maxAge: 60 });
+    await waitUntil(expires);
+    sessionStorage.clear();
+    const events = await settle(t, win, sessionStorage);
+    same(events.map((e) => [e.key, e.oldValue, e.newValue]), [[key, null, 'value'], [live, null, 'value'], [null, null, null]]);
+    sessionStorage.setItem(key, 'value', { maxAge: 0 });
+    assert_equals(sessionStorage.getItem(key), null, 'the options are supported');
+  }, 'clearing a storage with an expired item and another fires one event');
 </script>

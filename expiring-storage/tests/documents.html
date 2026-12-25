@@ -47,7 +47,7 @@
     const key = uniqueKey(t);
     const kept = uniqueKey(t);
     await test_driver.bless('open a window'); // Popup blockers let a click open one.
-    const expires = Date.now() + 1500;
+    const expires = Date.now() + 2500;
     sessionStorage.setItem(key, 'value', { expires });
     sessionStorage.setItem(kept, 'value', { expires });
     const popup = window.open(`resources/frame.html${location.search.includes('polyfill') ? '?polyfill' : ''}`);

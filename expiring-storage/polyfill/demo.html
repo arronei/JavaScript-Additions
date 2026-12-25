@@ -21,6 +21,7 @@
   [role=status] { min-height: 1.5em; }
 </style>
 
+<main>
 <h1>Expiring storage: polyfill demo</h1>
 <p class="mode">
   <strong>This page runs the polyfill</strong> (<code>expiring-storage.js</code>), so it works in any browser. It
@@ -47,6 +48,8 @@
   <button>Store it</button>
 </form>
 <pre id="code"></pre>
+<p>To show the time that is left, the demo stores a little more than this: the moment with the value, under a name that
+  starts with <code>expiring-demo:</code>.</p>
 
 <h2>What is stored</h2>
 <table id="items">
@@ -54,6 +57,7 @@
   <tbody></tbody>
 </table>
 <p role="status" id="notice"></p>
+</main>
 
 <script>
   // Only this demo's items are shown, so their names start with PREFIX. A page can't ask for an item's limit, so the

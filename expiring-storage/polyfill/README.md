@@ -38,7 +38,7 @@ Open `test.html` in a browser, or run it headless:
 node tools/run-polyfill-tests.mjs expiring-storage
 ```
 
-All 10 tests pass in Chromium.
+All 13 tests pass in Chromium.
 
 ## Spec-to-code map
 
@@ -60,8 +60,10 @@ All 10 tests pass in Chromium.
    yet, and the companions. If such a page stores an item that has a limit, the old limit stays.
 3. **The item and its limit** are two writes. The limit goes first, so if the page is ended in between, a new item is
    lost instead of kept with no limit, but an item that was there keeps its old value with the new limit.
-4. **Limits count toward the quota**, at some 40 characters for each item plus its key.
-5. **Keys that start with `expiring-storage:`** are the polyfill's own. A page can't list an item with such a key.
+4. **Limits count toward the quota**, at some 40 characters for each item plus its key. When the storage is
+   full, replacing a big value with a small one that has a limit can throw, because the limit is written first.
+5. **Keys that start with `expiring-storage:`** are the polyfill's own. A page can't list an item with such a key, and one
+   whose value is a number, or `expired`, sets a limit on another item.
 6. **`event.stopImmediatePropagation()`** hides events only from listeners added after the polyfill loads.
 7. **A frame's storage**, reached as `frame.contentWindow.localStorage`, is the browser's own object unless the frame
    loads the polyfill too.

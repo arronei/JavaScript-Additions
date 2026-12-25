@@ -60,8 +60,8 @@ This specification lets a page say how long to keep an item when it stores it.
     // Keep the draft for an hour.
     localStorage.setItem("draft", text, { maxAge: 3600 });
 
-    // Keep the banner's state until the sale ends.
-    localStorage.setItem("sale-banner", "closed", { expires: new Date("2027-01-01") });
+    // Keep a notice until the event it is about is over.
+    localStorage.setItem("notice", "Doors open at 7", { expires: new Date("2030-06-01T22:00Z") });
 
     localStorage.getItem("draft"); // the text, and null after an hour
     </xmp>
@@ -78,15 +78,18 @@ for support first, and choose another way when there is none.
 
 <div class=example id=example-detection>
     A user agent that supports the option reads <code>maxAge</code> from the object it is given. A
-    limit of zero stores nothing, and the last line cleans up in a user agent without support.
+    limit of zero stores nothing, and <code>removeItem()</code> cleans up in a user agent without
+    support. Storage can be blocked or full, and then the calls throw.
 
     <xmp highlight=js>
     function supportsExpiringStorage() {
       let supported = false;
-      sessionStorage.setItem("expiry-test", "", {
-        get maxAge() { supported = true; return 0; }
-      });
-      sessionStorage.removeItem("expiry-test");
+      try {
+        sessionStorage.setItem("expiry-test", "", {
+          get maxAge() { supported = true; return 0; }
+        });
+        sessionStorage.removeItem("expiry-test");
+      } catch {}
       return supported;
     }
     </xmp>
@@ -117,6 +120,9 @@ An expiry time does not count toward the storage quota.
     The <dfn>current time</dfn> for a {{Storage}} object |storage| is the number of milliseconds
     from the [=Unix epoch=] to |storage|'s [=relevant settings object=]'s [=current wall time=].
 </div>
+
+All the steps that run for one method call, or for one use of a named property, must use the same
+[=current time=], read once when they start. An item can't expire halfway through an operation.
 
 Note: This is the clock that <code>Date.now()</code> reads. It has to be, because a limit can outlast
 the page, the process, and a restart of the device. If the user changes the clock, limits move with
@@ -149,16 +155,16 @@ it.
 This doesn't [=Storage/broadcast=], so no {{Window/storage}} event fires when an item expires. See
 [[#no-event]].
 
-The methods of {{Storage}} run these steps before they do anything else, so an expired item is never
+The members of {{Storage}} run these steps before they look at the items, so an expired item is never
 seen, even if the user agent hasn't removed it from the disk yet.
 
 Note: User agents don't have to search every item each time. For {{Storage/getItem()}}, comparing one
 expiry time is enough. For the rest, a user agent can remember the soonest expiry time in the map,
 and search only once that has passed.
 
-A user agent should remove an expired item from its underlying storage soon after it expires, even if
-no page of the site is open. If the item expired while the user agent wasn't running, it should do so
-soon after it starts. It must not wait for the site to be visited again.
+A user agent should remove an expired item from its underlying storage soon after it expires, without
+waiting for the site to be visited again. If the item expired while the user agent wasn't running, it
+should do so soon after it starts.
 
 A limit is the longest an item is kept, not a promise to keep it that long. A user agent may remove
 an item sooner, as it may remove one with no limit.
@@ -177,7 +183,10 @@ again: with a timer, or when the page becomes visible.
 <div class=example id=example-look-again>
     <xmp highlight=js>
     document.addEventListener("visibilitychange", () => {
-      if (!document.hidden) banner.hidden = localStorage.getItem("sale-banner") !== null;
+      if (document.hidden) return;
+      const text = localStorage.getItem("notice");
+      notice.textContent = text ?? "";
+      notice.hidden = text === null;
     });
     </xmp>
 </div>
@@ -196,12 +205,17 @@ it to check and again to use it.
     </xmp>
 </div>
 
+For the same reason, a loop that counts up to <code>length</code> and calls <code>key()</code> can skip an
+item, because the items after an expired one move up. <code>Object.keys(localStorage)</code> takes all
+the keys at once. A value read later can still be null.
+
 
 <h2 id=api>The API</h2>
 
 <h3 id=idl>The <code>options</code> argument</h3>
 
 <xmp class=idl>
+// The two members of Storage replace the setItem() it has today. They aren't an overload of it.
 dictionary StorageItemOptions {
   [EnforceRange] long long? maxAge = null;
   DOMHighResTimeStamp? expires = null;
@@ -213,7 +227,7 @@ partial interface Storage {
 };
 </xmp>
 
-These two members replace the <code>setItem()</code> that {{Storage}} has today, which is both a
+The two members of {{Storage}} replace the <code>setItem()</code> that {{Storage}} has today, which is both a
 method and the interface's named property setter. Web IDL allows a named property setter exactly two
 arguments, so the two are now declared apart.
 
@@ -427,7 +441,7 @@ example in an element with <code>role="status"</code>.
 <h2 id=security-privacy>Security and privacy considerations</h2>
 
 * **Less is kept.** Sites can leave less behind on the user's device, and what they leave goes away
-    without another visit. Nothing new can be stored, so this adds no way to track users.
+    without another visit. It adds nothing that a page can read back, so it adds no way to track users.
 * **Not a security boundary.** A limit is not a way to protect a secret. Until it passes, any script of
     the origin can read the item, copy it, or store it again with no limit. A user can move the clock back.
     Copies may stay in backups, or on the disk until it is overwritten. Session credentials belong
@@ -473,7 +487,7 @@ example in an element with <code>role="status"</code>.
     A server says when a price stops being valid, and the page uses that moment as it is.
 
     <xmp highlight=js>
-    const { price, validUntil } = await response.json(); // "2027-01-01T00:00:00Z"
+    const { price, validUntil } = await response.json(); // "2030-01-01T00:00:00Z"
     localStorage.setItem("price", price, { expires: Date.parse(validUntil) });
     </xmp>
 </div>

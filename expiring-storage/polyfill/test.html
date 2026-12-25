@@ -108,6 +108,27 @@
     other.remove();
   });
 
+  test('an expiry that was cut short is finished later', () => {
+    raw.setItem('stale', '1');
+    raw.setItem(`${PREFIX}stale`, 'expired');
+    assertEqual([localStorage.getItem('stale'), localStorage.length, raw.length], [null, 0, 0], 'item, length, and what is stored');
+  });
+
+  test('a companion that is no number sets no limit', () => {
+    localStorage.setItem('kept', '1');
+    raw.setItem(`${PREFIX}kept`, 'hello');
+    assertEqual(localStorage.getItem('kept'), '1', 'item');
+  });
+
+  test('a page can make storage events with localStorage as their storageArea', () => {
+    const made = new StorageEvent('storage', { key: 'a', storageArea: localStorage });
+    assertEqual([made.key, made.storageArea === localStorage, made instanceof StorageEvent], ['a', true, true], 'constructor');
+    const init = document.createEvent('StorageEvent');
+    init.initStorageEvent('storage', false, false, 'b', null, null, '', localStorage);
+    assertEqual([init.key, init.storageArea === localStorage], ['b', true], 'initStorageEvent()');
+    assertThrows(() => new StorageEvent(), 'no arguments');
+  });
+
   test('localStorage is still a Storage object', () => {
     assertEqual(localStorage instanceof Storage, true, 'instanceof');
     assertEqual(localStorage === window.localStorage, true, 'one object');

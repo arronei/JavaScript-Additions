@@ -8,7 +8,8 @@
   'use strict';
   const PREFIX = 'expiring-storage:';
   // A companion holds this just before an expired item is removed. Other documents see it in a storage event, and
-  // know that the next event for the item is an expiry, which the page mustn't hear about.
+  // know that the next event for the item is an expiry, which the page mustn't hear about. If the page ends before
+  // the item is removed, the item still counts as expired.
   const EXPIRED = 'expired';
 
   const proto = Storage.prototype;
@@ -39,9 +40,11 @@
 
   // #limits
 
+  // The moment the item expires, or null if it has no limit. A companion that isn't a number wasn't written here.
   function expiryTime(storage, key) {
     const time = call('getItem', storage, PREFIX + key);
-    return time === null || time === EXPIRED ? null : Number(time);
+    if (time === EXPIRED) return 0;
+    return time === null || time === '' || Number.isNaN(Number(time)) ? null : Number(time);
   }
 
   // Every key in the storage, with the companions' keys apart.
@@ -247,6 +250,20 @@
     ...storageArea,
     get() { return wrap(storageArea.get.call(this)); },
   });
+
+  // Pages can make storage events too, and give them the object they know.
+  const { initStorageEvent } = StorageEvent.prototype;
+  StorageEvent.prototype.initStorageEvent = function (...args) {
+    if (args.length > 7) args[7] = unwrap(args[7]);
+    return initStorageEvent.apply(this, args);
+  };
+  window.StorageEvent = new Proxy(StorageEvent, {
+    construct(target, [type, init, ...rest], newTarget) {
+      if (natives.has(init?.storageArea)) init = Object.create(init, { storageArea: { value: unwrap(init.storageArea) } });
+      return Reflect.construct(target, type === undefined && init === undefined ? [] : [type, init, ...rest], newTarget);
+    },
+  });
+  Object.defineProperty(StorageEvent.prototype, 'constructor', { value: StorageEvent, writable: true, configurable: true });
 
   const expiring = new Map([['localStorage', new Set()], ['sessionStorage', new Set()]]);
   addEventListener('storage', (event) => {

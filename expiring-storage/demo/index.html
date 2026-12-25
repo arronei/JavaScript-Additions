@@ -10,7 +10,7 @@
         data-feature="time limits in Web Storage"
         data-native="(() => { let read = false; sessionStorage.setItem('expiry-test', '', { get maxAge() { read = true; return 0; } }); sessionStorage.removeItem('expiry-test'); return read; })()"
         data-flag="Enable JavaScript Additions"
-        data-banner-note="There is no Chromium patch for this proposal yet, so no browser build supports it."
+        data-banner-note="This proposal has no Chromium patch in its repository yet."
         data-polyfill-demo="../polyfill/demo.html"></script>
 <style>
   :root { color-scheme: light dark; font-family: system-ui, sans-serif; line-height: 1.5; }
@@ -31,7 +31,7 @@
     <code>setItem()</code> against the <a href="../spec/index.html">Expiring Web Storage spec</a>. It loads
     <strong>no polyfill</strong>. In a browser without the feature, every check of the feature reads
     <strong>NOT SUPPORTED</strong>, the checks of behavior the feature must not change read <strong>UNCHANGED</strong>,
-    and the checks by eye are disabled. To see the behavior in any browser, use the
+    and the check by eye and its button are disabled. To see the behavior in any browser, use the
     <a href="../polyfill/demo.html">polyfill demo</a>.
   </p>
 </header>
@@ -186,11 +186,14 @@
 
   // The check by eye: one item for a minute, and one for a day.
   const status = document.getElementById('restart-status');
+  const store = document.getElementById('restart-store');
+  store.disabled = D.supported !== true; // Without the feature, the items would stay forever.
   const showRestart = () => {
     const have = (key) => (localStorage.getItem(key) === null ? 'gone' : 'there');
-    status.textContent = `The one-minute item is ${have('native-demo-minute')}. The one-day item is ${have('native-demo-day')}.`;
+    const text = `The one-minute item is ${have('native-demo-minute')}. The one-day item is ${have('native-demo-day')}.`;
+    if (status.textContent !== text) status.textContent = text; // It's a live region, so only a change is written.
   };
-  document.getElementById('restart-store').addEventListener('click', () => {
+  store.addEventListener('click', () => {
     localStorage.setItem('native-demo-minute', 'x', { maxAge: 60 });
     localStorage.setItem('native-demo-day', 'x', { maxAge: 24 * 60 * 60 });
     showRestart();

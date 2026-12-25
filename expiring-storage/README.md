@@ -8,8 +8,8 @@ A time limit for items in `localStorage` and `sessionStorage`. Once it has passe
 // Keep the draft for an hour.
 localStorage.setItem("draft", text, { maxAge: 3600 });
 
-// Keep the banner's state until the sale ends.
-localStorage.setItem("sale-banner", "closed", { expires: new Date("2027-01-01") });
+// Keep a notice until the event it is about is over.
+localStorage.setItem("notice", "Doors open at 7", { expires: new Date("2030-06-01T22:00Z") });
 
 localStorage.getItem("draft"); // the text, and null after an hour
 ```
@@ -36,7 +36,7 @@ There is no Chromium patch yet.
 
 | Demo | What it's for |
 | --- | --- |
-| [Native demo (no polyfill)](demo/) | Check whether a browser build implements the spec. It loads no polyfill. In stock Chromium a red banner says the feature isn't supported; 10 automated checks read NOT SUPPORTED, the check of behavior the feature mustn't change reads UNCHANGED, and the check by eye is disabled. |
+| [Native demo (no polyfill)](demo/) | Check whether a browser build implements the spec. It loads no polyfill. In stock Chromium a red banner says the feature isn't supported; 10 automated checks read NOT SUPPORTED, the check of behavior the feature mustn't change reads UNCHANGED, and the check by eye and its button are disabled. |
 | [Polyfill demo](polyfill/demo.html) | Store items with a limit and watch them expire, in any browser, on the polyfill. |
 
 To rebuild the spec after editing `index.bs`, run this from this folder:

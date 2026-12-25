@@ -85,18 +85,37 @@
   }, 'an item stored after it expired has no old limit');
 
   promise_test(async (t) => {
+    const key = uniqueKey(t), control = uniqueKey(t, 'control');
+    localStorage.setItem(key, 'value', { expires: Date.now() + SHORT });
+    localStorage[key] = 'value';
+    await waitForExpiry(localStorage, control, storeShort(localStorage, control));
+    assert_equals(localStorage.getItem(key), 'value');
+  }, 'setting a property to the value it already has removes the limit');
+
+  promise_test(async (t) => {
     const key = uniqueKey(t);
-    const big = uniqueKey(t, 'big');
-    const expires = Date.now() + SHORT;
-    localStorage.setItem(key, 'value', { expires });
-    let size = 1024 * 1024;
-    let threw = false;
-    // Doubles the value until it doesn't fit.
-    while (!threw && size < 2 ** 28) {
-      try { localStorage.setItem(key, 'x'.repeat(size), { maxAge: 3600 }); localStorage.setItem(key, 'value', { expires }); size *= 2; }
-      catch (error) { assert_equals(error.name, 'QuotaExceededError'); threw = true; }
+    let big = 'x'.repeat(2 ** 20);
+    for (;;) { // Finds a size that doesn't fit, before any limit starts.
+      try { localStorage.setItem(key, big); } catch { break; }
+      assert_less_than(big.length, 2 ** 28, 'precondition: a value that is too big throws');
+      big += big;
     }
-    assert_true(threw, 'precondition: a value that is too big throws');
+    const expires = Date.now() + 1500;
+    localStorage.setItem(key, 'value', { expires });
+    let error = null;
+    try { localStorage.setItem(key, big, { maxAge: 3600 }); } catch (thrown) { error = thrown.name; }
+    assert_equals(error, 'QuotaExceededError', 'the big value throws');
+    assert_less_than(Date.now(), expires, 'precondition: the limit has not passed');
+    assert_equals(localStorage.getItem(key), 'value', 'the old item is still there');
     await waitForExpiry(localStorage, key, expires);
-  }, 'a value that doesn\'t fit leaves the item\'s limit as it was');
+  }, 'a value that doesn\'t fit leaves the item and its limit');
+
+  promise_test(async (t) => {
+    const key = uniqueKey(t);
+    const expires = storeShort(localStorage, key);
+    for (const options of [{ maxAge: 60, expires }, { maxAge: NaN }, 60]) {
+      assert_throws_js(TypeError, () => localStorage.setItem(key, 'value', options));
+    }
+    await waitForExpiry(localStorage, key, expires);
+  }, 'a call that throws leaves the limit as it was');
 </script>

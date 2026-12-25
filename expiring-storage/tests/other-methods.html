@@ -73,4 +73,17 @@
     await waitForExpiry(localStorage, control, storeShort(localStorage, control));
     assert_equals(localStorage.getItem(key), 'again', 'the limit is gone too');
   }, 'the delete operator removes an item and its limit');
+
+  promise_test(async (t) => {
+    sessionStorage.clear();
+    t.add_cleanup(() => sessionStorage.clear());
+    const expires = Date.now() + SHORT;
+    for (let i = 0; i < 4; i++) sessionStorage.setItem(uniqueKey(t), 'value', { expires });
+    const kept = uniqueKey(t);
+    sessionStorage.setItem(kept, 'value');
+    assert_equals(sessionStorage.length, 5);
+    await waitUntil(expires);
+    assert_equals(sessionStorage.length, 1);
+    assert_array_equals(Object.keys(sessionStorage), [kept]);
+  }, 'several items that expired at once are all left out');
 </script>

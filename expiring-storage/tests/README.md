@@ -5,7 +5,7 @@ not the polyfill, and load no polyfill unless the URL has `?polyfill`. The polyf
 see [the polyfill](../polyfill/).
 
 - [REQUIREMENTS.md](REQUIREMENTS.md) lists the testable requirements in the spec, the subtests that check them, and what
-  can't be tested.
+  can't be tested. It also records the independent review, and the broken implementations that the tests catch.
 - [baseline-passes.json](baseline-passes.json) lists the three subtests that pass in a browser without the feature on
   purpose: they guard behavior that the feature mustn't change. `node tools/run-tests.mjs --baseline expiring-storage`
   checks that every other subtest fails there.
@@ -42,4 +42,4 @@ is closed.
 
 ## With the polyfill
 
-`node tools/run-tests.mjs --polyfill expiring-storage` runs these tests against the polyfill. All 69 subtests pass.
+`node tools/run-tests.mjs --polyfill expiring-storage` runs these tests against the polyfill. All 76 subtests pass.
