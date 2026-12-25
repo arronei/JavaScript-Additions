@@ -1,6 +1,6 @@
-From fb20931b9db5314d52587c17b6880b8139edb03d Mon Sep 17 00:00:00 2001
+From f20d97692457128d872c441af3c58d5c9ad37662 Mon Sep 17 00:00:00 2001
 From: Arron Eicholz <arronei@me.com>
-Date: Fri, 25 Dec 2026 22:23:13 +0000
+Date: Fri, 25 Dec 2026 22:29:23 +0000
 Subject: [PATCH] [Project Incubator] Calmer events: debounce and throttle
  options
 
@@ -21,8 +21,9 @@ Not upstreamed: an experiment published by Project Incubator.
  third_party/blink/renderer/core/dom/build.gni |   6 +
  .../dom/events/add_event_listener_options.idl |   5 +
  .../add_event_listener_options_resolved.h     |   8 +
- .../blink/renderer/core/dom/events/event.cc   |   5 +-
- .../blink/renderer/core/dom/events/event.h    |  15 +
+ .../renderer/core/dom/events/custom_event.cc  |   2 +-
+ .../blink/renderer/core/dom/events/event.cc   |   9 +-
+ .../blink/renderer/core/dom/events/event.h    |  25 +-
  .../core/dom/events/event_dispatch_state.cc   |  88 +++++
  .../core/dom/events/event_dispatch_state.h    |  67 ++++
  .../core/dom/events/event_listener_map.cc     |   1 +
@@ -32,13 +33,18 @@ Not upstreamed: an experiment published by Project Incubator.
  .../core/dom/events/event_rate_limiter.cc     | 213 ++++++++++++
  .../core/dom/events/event_rate_limiter.h      |  82 +++++
  .../dom/events/event_rate_limiter_test.cc     | 148 +++++++++
- .../renderer/core/dom/events/event_target.cc  |  92 +++++-
+ .../renderer/core/dom/events/event_target.cc  |  94 +++++-
  .../renderer/core/dom/events/event_target.h   |   6 +-
  .../renderer/core/dom/events/event_target.idl |   2 +-
  .../dom/events/registered_event_listener.cc   |  20 +-
  .../dom/events/registered_event_listener.h    |   8 +-
- .../renderer/core/html/forms/submit_event.cc  |   2 +-
- .../core/navigation_api/navigate_event.cc     |   8 +-
+ .../renderer/core/events/composition_event.cc |   2 +-
+ .../renderer/core/events/keyboard_event.cc    |   2 +-
+ .../renderer/core/events/message_event.cc     |   6 +-
+ .../blink/renderer/core/events/mouse_event.cc |   2 +-
+ .../blink/renderer/core/events/text_event.cc  |   2 +-
+ .../blink/renderer/core/events/ui_event.cc    |   2 +-
+ .../renderer/modules/storage/storage_event.cc |   2 +-
  .../platform/runtime_enabled_features.json5   |  14 +
  .../wpt_internal/calmer-events/README.md      |  39 +++
  .../calmer-events/REQUIREMENTS.md             | 179 ++++++++++
@@ -46,7 +52,7 @@ Not upstreamed: an experiment published by Project Incubator.
  .../wpt_internal/calmer-events/debounce.html  | 177 ++++++++++
  .../calmer-events/delayed-calls.html          | 310 ++++++++++++++++++
  .../wpt_internal/calmer-events/documents.html |  74 +++++
- .../calmer-events/edge-cases.https.html       | 230 +++++++++++++
+ .../calmer-events/edge-cases.https.html       | 240 ++++++++++++++
  .../wpt_internal/calmer-events/options.html   | 165 ++++++++++
  .../calmer-events/prevent-default.html        |  54 +++
  .../wpt_internal/calmer-events/removing.html  | 199 +++++++++++
@@ -57,7 +63,7 @@ Not upstreamed: an experiment published by Project Incubator.
  .../wpt_internal/calmer-events/throttle.html  | 113 +++++++
  .../calmer-events/worklet.https.html          |  20 ++
  tools/metrics/histograms/enums.xml            |   2 +
- 46 files changed, 2521 insertions(+), 11 deletions(-)
+ 52 files changed, 2546 insertions(+), 22 deletions(-)
  create mode 100644 third_party/blink/renderer/core/dom/events/event_dispatch_state.cc
  create mode 100644 third_party/blink/renderer/core/dom/events/event_dispatch_state.h
  create mode 100644 third_party/blink/renderer/core/dom/events/event_rate_limit.h
@@ -298,10 +304,32 @@ index d678ca6f4..82dc0f93f 100644
  };
  
  }  // namespace blink
+diff --git a/third_party/blink/renderer/core/dom/events/custom_event.cc b/third_party/blink/renderer/core/dom/events/custom_event.cc
+index 60f32cd44..686fea3ae 100644
+--- a/third_party/blink/renderer/core/dom/events/custom_event.cc
++++ b/third_party/blink/renderer/core/dom/events/custom_event.cc
+@@ -60,7 +60,7 @@ void CustomEvent::initCustomEvent(ScriptState* script_state,
+                                   bool cancelable,
+                                   const ScriptValue& script_value) {
+   initEvent(type, bubbles, cancelable);
+-  if (!IsBeingDispatched() && !script_value.IsEmpty())
++  if (!HasDispatchState() && !script_value.IsEmpty())
+     detail_.SetAcrossWorld(script_state->GetIsolate(), script_value.V8Value());
+ }
+ 
 diff --git a/third_party/blink/renderer/core/dom/events/event.cc b/third_party/blink/renderer/core/dom/events/event.cc
-index c408f4960..3fef653d2 100644
+index c408f4960..6e189cb39 100644
 --- a/third_party/blink/renderer/core/dom/events/event.cc
 +++ b/third_party/blink/renderer/core/dom/events/event.cc
+@@ -135,7 +135,7 @@ void Event::initEvent(const AtomicString& event_type_arg,
+                       bool bubbles_arg,
+                       bool cancelable_arg,
+                       EventTarget* related_target) {
+-  if (IsBeingDispatched())
++  if (HasDispatchState())
+     return;
+ 
+   was_initialized_ = true;
 @@ -259,7 +259,8 @@ void Event::preventDefault() {
  
      const LocalDOMWindow* window =
@@ -321,8 +349,17 @@ index c408f4960..3fef653d2 100644
      event_path_ = MakeGarbageCollected<EventPath>(node, this);
    } else {
      event_path_->InitializeWith(node, this);
+@@ -426,7 +427,7 @@ HeapVector<Member<EventTarget>> Event::composedPath(
+   }
+ 
+   if (RuntimeEnabledFeatures::ComposedPathReturnTargetBeingDispatchedEnabled()
+-          ? IsBeingDispatched()
++          ? HasDispatchState()
+           : !!window) {
+     return HeapVector<Member<EventTarget>>(1, current_target_);
+   }
 diff --git a/third_party/blink/renderer/core/dom/events/event.h b/third_party/blink/renderer/core/dom/events/event.h
-index 8f107fdaa..f20e824d2 100644
+index 8f107fdaa..a656968a7 100644
 --- a/third_party/blink/renderer/core/dom/events/event.h
 +++ b/third_party/blink/renderer/core/dom/events/event.h
 @@ -42,6 +42,7 @@ class Animation;
@@ -343,25 +380,40 @@ index 8f107fdaa..f20e824d2 100644
    };
  
    static Event* Create() { return MakeGarbageCollected<Event>(); }
-@@ -302,8 +306,17 @@ class CORE_EXPORT Event : public ScriptWrappable, public DOMOriginUtils {
+@@ -302,7 +306,22 @@ class CORE_EXPORT Event : public ScriptWrappable, public DOMOriginUtils {
  
    HeapVector<Member<EventTarget>> composedPath(ScriptState*) const;
  
-+  // Also true in a delayed call, which sees the phase that the event had.
-   bool IsBeingDispatched() const { return eventPhase() != PhaseType::kNone; }
- 
+-  bool IsBeingDispatched() const { return eventPhase() != PhaseType::kNone; }
++  // The DOM Standard's dispatch flag.
++  bool IsBeingDispatched() const {
++    return HasDispatchState() && !IsInDelayedCall();
++  }
++
++  // Project Incubator: whether the event has a current target and a phase.
++  // True while it is dispatched, and also in a delayed call, when it can't be
++  // initialized or dispatched again.
++  bool HasDispatchState() const { return eventPhase() != PhaseType::kNone; }
++
 +  // Project Incubator: whether a listener with a rate limit is running after
-+  // the event's dispatch, so that nothing can change its outcome any more. The
-+  // DOM Standard's dispatch flag is unset then.
++  // the event's dispatch, so that nothing can change its outcome any more.
 +  // https://arronei.github.io/JavaScript-Additions/calmer-events/spec/#delayed-calls
 +  bool IsInDelayedCall() const {
 +    return handling_passive_ == PassiveMode::kPassiveInDelayedCall;
 +  }
-+
+ 
    // Events that must not leak across isolated worlds, similar to how
    // ErrorEvent behaves, can override this method.
-   //
-@@ -402,6 +415,8 @@ class CORE_EXPORT Event : public ScriptWrappable, public DOMOriginUtils {
+@@ -331,7 +350,7 @@ class CORE_EXPORT Event : public ScriptWrappable, public DOMOriginUtils {
+   bool IsFullyTrusted() const;
+ 
+   void SetComposed(bool composed) {
+-    DCHECK(!IsBeingDispatched());
++    DCHECK(!HasDispatchState());
+     composed_ = composed;
+   }
+ 
+@@ -402,6 +421,8 @@ class CORE_EXPORT Event : public ScriptWrappable, public DOMOriginUtils {
    Node* Retarget(Node* node) const;
  
   private:
@@ -1090,7 +1142,7 @@ index 000000000..720b0c67c
 +
 +}  // namespace blink
 diff --git a/third_party/blink/renderer/core/dom/events/event_target.cc b/third_party/blink/renderer/core/dom/events/event_target.cc
-index d10522886..7d8eae82d 100644
+index d10522886..24bc54ee7 100644
 --- a/third_party/blink/renderer/core/dom/events/event_target.cc
 +++ b/third_party/blink/renderer/core/dom/events/event_target.cc
 @@ -43,15 +43,19 @@
@@ -1215,6 +1267,15 @@ index d10522886..7d8eae82d 100644
        return addEventListener(event_type, event_listener, options_resolved);
      }
    }
+@@ -946,7 +1026,7 @@ bool EventTarget::dispatchEventForBindings(Event* event,
+                                       "The event provided is uninitialized.");
+     return false;
+   }
+-  if (event->IsBeingDispatched()) {
++  if (event->HasDispatchState()) {
+     exception_state.ThrowDOMException(DOMExceptionCode::kInvalidStateError,
+                                       "The event is already being dispatched.");
+     return false;
 @@ -1170,6 +1250,16 @@ bool EventTarget::FireEventListeners(Event& event,
      }
  
@@ -1352,52 +1413,115 @@ index ed959e04c..3f5b6aa37 100644
    unsigned use_capture_ : 1;
    unsigned passive_ : 1;
    unsigned once_ : 1;
-diff --git a/third_party/blink/renderer/core/html/forms/submit_event.cc b/third_party/blink/renderer/core/html/forms/submit_event.cc
-index 41fcc9863..19349689f 100644
---- a/third_party/blink/renderer/core/html/forms/submit_event.cc
-+++ b/third_party/blink/renderer/core/html/forms/submit_event.cc
-@@ -81,7 +81,7 @@ void SubmitEvent::respondWith(ScriptState* script_state,
-         "To call respondWith, you must first call preventDefault.");
+diff --git a/third_party/blink/renderer/core/events/composition_event.cc b/third_party/blink/renderer/core/events/composition_event.cc
+index 454eb2df3..22899abff 100644
+--- a/third_party/blink/renderer/core/events/composition_event.cc
++++ b/third_party/blink/renderer/core/events/composition_event.cc
+@@ -63,7 +63,7 @@ void CompositionEvent::initCompositionEvent(ScriptState* script_state,
+                                             bool cancelable,
+                                             AbstractView* view,
+                                             const String& data) {
+-  if (IsBeingDispatched())
++  if (HasDispatchState())
+     return;
+ 
+   initUIEvent(script_state, type, bubbles, cancelable, view, 0);
+diff --git a/third_party/blink/renderer/core/events/keyboard_event.cc b/third_party/blink/renderer/core/events/keyboard_event.cc
+index 0d8e426cd..48f9b9d77 100644
+--- a/third_party/blink/renderer/core/events/keyboard_event.cc
++++ b/third_party/blink/renderer/core/events/keyboard_event.cc
+@@ -169,7 +169,7 @@ void KeyboardEvent::initKeyboardEvent(ScriptState* script_state,
+                                       bool alt_key,
+                                       bool shift_key,
+                                       bool meta_key) {
+-  if (IsBeingDispatched())
++  if (HasDispatchState())
+     return;
+ 
+   if (script_state->World().IsIsolatedWorld())
+diff --git a/third_party/blink/renderer/core/events/message_event.cc b/third_party/blink/renderer/core/events/message_event.cc
+index 0e60b4df8..1951d4b98 100644
+--- a/third_party/blink/renderer/core/events/message_event.cc
++++ b/third_party/blink/renderer/core/events/message_event.cc
+@@ -251,7 +251,7 @@ void MessageEvent::initMessageEvent(const AtomicString& type,
+                                     const String& last_event_id,
+                                     EventTarget* source,
+                                     MessagePortArray ports) {
+-  if (IsBeingDispatched())
++  if (HasDispatchState())
+     return;
+ 
+   initEvent(type, bubbles, cancelable);
+@@ -283,7 +283,7 @@ void MessageEvent::initMessageEvent(
+     GCedMessagePortArray* ports,
+     UserActivation* user_activation,
+     mojom::blink::DelegatedCapability delegated_capability) {
+-  if (IsBeingDispatched())
++  if (HasDispatchState())
+     return;
+ 
+   initEvent(type, bubbles, cancelable);
+@@ -312,7 +312,7 @@ void MessageEvent::initMessageEvent(const AtomicString& type,
+                                     const String& last_event_id,
+                                     EventTarget* source,
+                                     GCedMessagePortArray* ports) {
+-  if (IsBeingDispatched())
++  if (HasDispatchState())
+     return;
+ 
+   initEvent(type, bubbles, cancelable);
+diff --git a/third_party/blink/renderer/core/events/mouse_event.cc b/third_party/blink/renderer/core/events/mouse_event.cc
+index 281bc0930..32f78f3d2 100644
+--- a/third_party/blink/renderer/core/events/mouse_event.cc
++++ b/third_party/blink/renderer/core/events/mouse_event.cc
+@@ -309,7 +309,7 @@ void MouseEvent::initMouseEvent(ScriptState* script_state,
+                                 int16_t button,
+                                 EventTarget* related_target,
+                                 uint16_t buttons) {
+-  if (IsBeingDispatched())
++  if (HasDispatchState())
+     return;
+ 
+   if (script_state && script_state->World().IsIsolatedWorld())
+diff --git a/third_party/blink/renderer/core/events/text_event.cc b/third_party/blink/renderer/core/events/text_event.cc
+index f96119097..878f1fc21 100644
+--- a/third_party/blink/renderer/core/events/text_event.cc
++++ b/third_party/blink/renderer/core/events/text_event.cc
+@@ -114,7 +114,7 @@ void TextEvent::initTextEvent(ScriptState* script_state,
+                               bool cancelable,
+                               AbstractView* view,
+                               const String& data) {
+-  if (IsBeingDispatched()) {
++  if (HasDispatchState()) {
      return;
    }
--  if (!IsBeingDispatched()) {
-+  if (!IsBeingDispatched() || IsInDelayedCall()) {
-     exception_state.ThrowDOMException(
-         DOMExceptionCode::kInvalidStateError,
-         "To call respondWith, the event must be currently being "
-diff --git a/third_party/blink/renderer/core/navigation_api/navigate_event.cc b/third_party/blink/renderer/core/navigation_api/navigate_event.cc
-index 73672fd85..1a63ad3d7 100644
---- a/third_party/blink/renderer/core/navigation_api/navigate_event.cc
-+++ b/third_party/blink/renderer/core/navigation_api/navigate_event.cc
-@@ -189,7 +189,7 @@ void NavigateEvent::intercept(NavigationInterceptOptions* options,
+ 
+diff --git a/third_party/blink/renderer/core/events/ui_event.cc b/third_party/blink/renderer/core/events/ui_event.cc
+index 4cce59db0..3c7bbd693 100644
+--- a/third_party/blink/renderer/core/events/ui_event.cc
++++ b/third_party/blink/renderer/core/events/ui_event.cc
+@@ -84,7 +84,7 @@ void UIEvent::InitUIEventInternal(
+     int detail_arg,
+     InputDeviceCapabilities* source_capabilities_arg,
+     const ScriptState* script_state) {
+-  if (IsBeingDispatched())
++  if (HasDispatchState())
      return;
-   }
  
--  if (!IsBeingDispatched()) {
-+  if (!IsBeingDispatched() || IsInDelayedCall()) {
-     exception_state.ThrowDOMException(
-         DOMExceptionCode::kInvalidStateError,
-         "intercept() may only be called while the navigate event is being "
-@@ -269,7 +269,7 @@ void NavigateEvent::deferPageSwap(NavigationDeferPageSwapOptions* options,
+   initEvent(type_arg, bubbles_arg, cancelable_arg, related_target);
+diff --git a/third_party/blink/renderer/modules/storage/storage_event.cc b/third_party/blink/renderer/modules/storage/storage_event.cc
+index 4eb1f8edd..c3eddfa44 100644
+--- a/third_party/blink/renderer/modules/storage/storage_event.cc
++++ b/third_party/blink/renderer/modules/storage/storage_event.cc
+@@ -91,7 +91,7 @@ void StorageEvent::initStorageEvent(const AtomicString& type,
+                                     const String& new_value,
+                                     const String& url,
+                                     StorageArea* storage_area) {
+-  if (IsBeingDispatched())
++  if (HasDispatchState())
      return;
-   }
  
--  if (!IsBeingDispatched()) {
-+  if (!IsBeingDispatched() || IsInDelayedCall()) {
-     exception_state.ThrowDOMException(
-         DOMExceptionCode::kInvalidStateError,
-         "deferPageSwap() may only be called while the navigate event is being "
-@@ -610,7 +610,9 @@ void NavigateEvent::ReactDone(ScriptState* script_state,
- 
- void NavigateEvent::Abort(ScriptState* script_state, ScriptValue error) {
-   if (IsBeingDispatched()) {
--    preventDefault();
-+    if (!IsInDelayedCall()) {
-+      preventDefault();
-+    }
-   }
- 
-   NavigationApi* navigation = DomWindow()->navigation();
+   initEvent(type, bubbles, cancelable);
 diff --git a/third_party/blink/renderer/platform/runtime_enabled_features.json5 b/third_party/blink/renderer/platform/runtime_enabled_features.json5
 index 90770fa9e..f97ec5df0 100644
 --- a/third_party/blink/renderer/platform/runtime_enabled_features.json5
@@ -2248,10 +2372,10 @@ index 000000000..fce7f8c68
 +</script>
 diff --git a/third_party/blink/web_tests/wpt_internal/calmer-events/edge-cases.https.html b/third_party/blink/web_tests/wpt_internal/calmer-events/edge-cases.https.html
 new file mode 100644
-index 000000000..fc6fab6a0
+index 000000000..e9607e0d1
 --- /dev/null
 +++ b/third_party/blink/web_tests/wpt_internal/calmer-events/edge-cases.https.html
-@@ -0,0 +1,230 @@
+@@ -0,0 +1,240 @@
 +<!doctype html>
 +<meta charset="utf-8">
 +<title>Calmer events: edge cases of the Chromium patch</title>
@@ -2324,24 +2448,34 @@ index 000000000..fc6fab6a0
 +    assert_array_equals(event.composedPath(), [], 'composedPath() afterward');
 +  }, 'dispatching an event again does not change the path that a waiting call sees');
 +
-+  for (const [name, init] of Object.entries({
-+    CustomEvent: (event) => event.initCustomEvent('changed', false, false, 'changed'),
-+    KeyboardEvent: (event) => event.initKeyboardEvent('changed', false, false, null, 'x'),
-+    MessageEvent: (event) => event.initMessageEvent('changed', false, false, 'changed'),
-+    MouseEvent: (event) => event.initMouseEvent('changed', false, false, null, 7),
-+    StorageEvent: (event) => event.initStorageEvent('changed', false, false, 'changed'),
-+    UIEvent: (event) => event.initUIEvent('changed', false, false, null, 7),
++  for (const [name, [field, init]] of Object.entries({
++    CompositionEvent: ['data', (event) => event.initCompositionEvent('changed', false, false, null, 'changed')],
++    CustomEvent: ['detail', (event) => event.initCustomEvent('changed', false, false, 'changed')],
++    KeyboardEvent: ['location', (event) => event.initKeyboardEvent('changed', false, false, null, 'x', 1)],
++    MessageEvent: ['data', (event) => event.initMessageEvent('changed', false, false, 'changed')],
++    MouseEvent: ['detail', (event) => event.initMouseEvent('changed', false, false, null, 7)],
++    StorageEvent: ['key', (event) => event.initStorageEvent('changed', false, false, 'changed')],
++    TextEvent: ['data', (event) => event.initTextEvent('changed', false, false, null, 'changed')],
++    UIEvent: ['detail', (event) => event.initUIEvent('changed', false, false, null, 7)],
 +  })) {
 +    promise_test(async (t) => {
 +      const target = new EventTarget();
 +      const seen = [];
 +      target.addEventListener('test', (event) => {
++        const before = event[field];
 +        init(event);
-+        seen.push([event.type, event.bubbles, event.eventPhase]);
++        seen.push([event.type, event.bubbles, event.eventPhase, event[field] === before]);
 +      }, { debounce: 0 });
-+      target.dispatchEvent(new window[name]('test', { bubbles: true }));
++      let event;
++      if (name === 'TextEvent') { // It has no constructor.
++        event = document.createEvent(name);
++        event.initTextEvent('test', true);
++      } else {
++        event = new window[name]('test', { bubbles: true });
++      }
++      target.dispatchEvent(event);
 +      await waitForCalls(t, seen, 1);
-+      assert_array_equals(seen[0], ['test', true, Event.AT_TARGET]);
++      assert_array_equals(seen[0], ['test', true, Event.AT_TARGET, true], `type, bubbles, eventPhase, and whether ${field} is unchanged`);
 +    }, `a ${name} cannot be initialized again during its delayed call`);
 +  }
 +
