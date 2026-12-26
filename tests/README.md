@@ -57,6 +57,12 @@ node tools/run-polyfill-tests.mjs
 Each page lists the proposal's test files and what they check. The requirements list says which tests check each
 requirement in the spec, and which requirements have no test.
 
+### Events
+
+| Proposal | Tests | Requirements |
+| --- | --- | --- |
+| [Calmer events](../calmer-events/) | [Tests](../calmer-events/tests/) | [What the spec requires](../calmer-events/tests/REQUIREMENTS.md) |
+
 ### Forms
 
 | Proposal | Tests | Requirements |

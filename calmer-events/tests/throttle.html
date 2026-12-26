@@ -1,0 +1,113 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Calmer events: throttle</title>
+<link rel="help" href="https://arronei.github.io/JavaScript-Additions/calmer-events/spec/#when-the-time-is-up">
+<meta name="assert" content="A listener with throttle runs at most once in each period, at the edge it asks for.">
+<script src="/resources/testharness.js"></script>
+<script src="/resources/testharnessreport.js"></script>
+<script src="resources/calmer.js"></script>
+<script>
+  'use strict';
+
+  for (const [name, options] of [
+    ['a number', { throttle: WAIT }],
+    ['an object', { throttle: { wait: WAIT } }],
+    ['edge: "both"', { throttle: { wait: WAIT, edge: 'both' } }],
+  ]) {
+    promise_test(async (t) => {
+      const target = new EventTarget();
+      const calls = listen(target, options);
+      const start = performance.now();
+      burst(target, 1, 2, 3);
+      assert_array_equals(calls, [1], 'the first event runs the listener at once');
+      await waitForCalls(t, calls, 2);
+      assert_greater_than_equal(performance.now() - start, WAIT - 1, 'the time until the second call');
+      await settle(t);
+      assert_array_equals(calls, [1, 3], 'then the latest event');
+      send(target, 4);
+      assert_array_equals(calls, [1, 3, 4], 'after a quiet period, the listener runs at once again');
+      await settle(t);
+      assert_array_equals(calls, [1, 3, 4], 'one event alone gives one call');
+    }, `throttle, ${name}: the listener runs at once, and then with the latest event`);
+  }
+
+  promise_test(async (t) => {
+    const target = new EventTarget();
+    const calls = listen(target, { throttle: { wait: WAIT, edge: 'leading' } });
+    burst(target, 1, 2, 3);
+    assert_array_equals(calls, [1]);
+    await settle(t);
+    assert_array_equals(calls, [1], 'nothing at the end');
+    burst(target, 4, 5);
+    assert_array_equals(calls, [1, 4], 'the next period');
+  }, 'throttle, edge: "leading": events during the period are ignored');
+
+  promise_test(async (t) => {
+    const target = new EventTarget();
+    const calls = listen(target, { throttle: { wait: WAIT, edge: 'trailing' } });
+    const start = performance.now();
+    burst(target, 1, 2, 3);
+    assert_array_equals(calls, [], 'nothing at the start');
+    await waitForCalls(t, calls, 1);
+    assert_greater_than_equal(performance.now() - start, WAIT - 1, 'the time until the call');
+    await settle(t);
+    assert_array_equals(calls, [3]);
+  }, 'throttle, edge: "trailing": the listener runs at the end of the period, with the latest event');
+
+  for (const edge of ['leading', 'trailing', 'both']) {
+    promise_test(async (t) => {
+      const target = new EventTarget();
+      const times = [];
+      target.addEventListener('test', () => times.push(performance.now()), { throttle: { wait: WAIT, edge } });
+      let sent = 0;
+      while (times.length < 4) {
+        send(target);
+        sent++;
+        await sleep(t, 5);
+        assert_less_than(sent, 1000, 'the listener runs while events keep coming');
+      }
+      for (let i = 1; i < times.length; i++) {
+        assert_greater_than_equal(times[i] - times[i - 1], WAIT - 2, `the time from call ${i} to the next`);
+      }
+      assert_greater_than(sent, times.length, 'events were left out');
+    }, `throttle, edge: "${edge}": calls keep coming during a long burst, and are never closer than the wait`);
+  }
+
+  promise_test(async (t) => {
+    const target = new EventTarget();
+    const calls = [];
+    let atOnce;
+    target.addEventListener('test', (event) => {
+      calls.push(event.detail);
+      // Right after the delayed call, before any timer can run.
+      if (event.detail === 2) queueMicrotask(() => { send(target, 3); atOnce = [...calls]; });
+    }, { throttle: WAIT });
+    burst(target, 1, 2);
+    await waitForCalls(t, calls, 3);
+    assert_array_equals(atOnce, [1, 2], 'an event right after a delayed call waits');
+    assert_array_equals(calls, [1, 2, 3]);
+  }, 'throttle: a delayed call starts a new period');
+
+  promise_test(async (t) => {
+    const target = new EventTarget();
+    const calls = listen(target, { throttle: 0 });
+    burst(target, 1, 2, 3);
+    assert_array_equals(calls, [1]);
+    await waitForCalls(t, calls, 2);
+    assert_array_equals(calls, [1, 3]);
+  }, 'throttle: 0 leaves out the events of one task between its first and last');
+
+  promise_test(async (t) => {
+    const target = new EventTarget();
+    const calls = [];
+    target.addEventListener('test', (event) => {
+      calls.push(event.detail);
+      if (event.detail === 2) send(target, 3);
+    }, { throttle: WAIT });
+    burst(target, 1, 2);
+    await waitForCalls(t, calls, 2);
+    assert_array_equals(calls, [1, 2], 'the event from inside the delayed call waits for the next period');
+    await waitForCalls(t, calls, 3);
+    assert_array_equals(calls, [1, 2, 3]);
+  }, 'throttle: the new period starts before the delayed call runs');
+</script>

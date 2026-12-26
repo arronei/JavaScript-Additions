@@ -1,0 +1,165 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Calmer events: reading the options</title>
+<link rel="help" href="https://arronei.github.io/JavaScript-Additions/calmer-events/spec/#reading-options">
+<meta name="assert" content="Options that make no sense throw and add nothing, and the rest are converted as Web IDL says.">
+<script src="/resources/testharness.js"></script>
+<script src="/resources/testharnessreport.js"></script>
+<script src="resources/calmer.js"></script>
+<script>
+  'use strict';
+
+  const getter = (name) => ({ get [name]() { throw new Error(`${name} was read`); } });
+
+  test(() => {
+    let read = false;
+    new EventTarget().addEventListener('test', null, { get debounce() { read = true; return undefined; } });
+    assert_true(read);
+  }, 'the feature can be detected with a getter, as the spec\'s example does');
+
+  for (const [what, options] of [
+    ['both debounce and throttle', { debounce: 1, throttle: 1 }],
+    ['both, when both are zero', { debounce: 0, throttle: 0 }],
+    ['passive: false with debounce', { debounce: 1, passive: false }],
+    ['passive: false with throttle', { throttle: 1, passive: false }],
+    ['a negative wait', { debounce: -1 }],
+    ['NaN', { debounce: NaN }],
+    ['Infinity', { throttle: Infinity }],
+    ['a wait over 2^53 - 1', { debounce: 2 ** 53 }],
+    ['a string that isn\'t a number', { debounce: '1 second' }],
+    ['a BigInt', { debounce: 1n }],
+    ['null', { debounce: null }],
+    ['null for throttle', { throttle: null }],
+    ['an object with no wait', { debounce: {} }],
+    ['an object with only an edge', { throttle: { edge: 'leading' } }],
+    ['a negative wait in an object', { throttle: { wait: -1 } }],
+    ['Infinity in an object', { debounce: { wait: Infinity } }],
+    ['an edge that doesn\'t exist', { debounce: { wait: 1, edge: 'start' } }],
+    ['an edge with capital letters', { debounce: { wait: 1, edge: 'Leading' } }],
+    ['edge: null', { throttle: { wait: 1, edge: null } }],
+  ]) {
+    test(() => {
+      const target = new EventTarget();
+      const { calls, listener } = recorder();
+      assert_throws_js(TypeError, () => target.addEventListener('test', listener, options));
+      send(target, 1);
+      assert_array_equals(calls, [], 'the listener was not added');
+    }, `${what} throws a TypeError, and adds nothing`);
+  }
+
+  test(() => {
+    assert_throws_js(TypeError, () => new EventTarget().addEventListener('test', null, { debounce: 1, throttle: 1 }));
+    assert_throws_js(TypeError, () => new EventTarget().addEventListener('test', () => {}, { debounce: -1, signal: AbortSignal.abort() }));
+  }, 'the options are checked even if nothing would be added');
+
+  test(() => {
+    const log = [];
+    const spy = (name, result) => ({ get() { log.push(name); return result; }, enumerable: true });
+    const limit = Object.defineProperties({}, { wait: spy('wait', 1), edge: spy('edge', undefined) });
+    new EventTarget().addEventListener('test', () => {}, Object.defineProperties({}, {
+      throttle: spy('throttle', undefined),
+      signal: spy('signal', undefined),
+      passive: spy('passive', undefined),
+      once: spy('once', undefined),
+      debounce: spy('debounce', limit),
+      capture: spy('capture', undefined),
+    }));
+    assert_array_equals(log, ['capture', 'debounce', 'edge', 'wait', 'once', 'passive', 'signal', 'throttle']);
+  }, 'the options are read once each, capture first and the rest in alphabetical order');
+
+  for (const [what, wait] of [
+    ['a string of digits', `${LONG}`],
+    ['a fraction', LONG + 0.9],
+    ['an object with valueOf in wait', { wait: { valueOf: () => LONG } }],
+    ['the longest wait', Number.MAX_SAFE_INTEGER],
+    ['a wait over 2^31', 2 ** 31 + 1],
+  ]) {
+    promise_test(async (t) => {
+      const target = new EventTarget();
+      const calls = listen(target, { debounce: wait });
+      send(target, 1);
+      await sleep(t, 50);
+      assert_array_equals(calls, [], 'the listener waits');
+    }, `${what} works as a wait`);
+  }
+
+  promise_test(async (t) => {
+    const target = new EventTarget();
+    const calls = listen(target, { debounce: -0.9 });
+    burst(target, 1, 2);
+    await waitForCalls(t, calls, 1);
+    assert_array_equals(calls, [2]);
+  }, 'a wait that truncates to 0 is 0');
+
+  test(() => {
+    const target = new EventTarget();
+    const calls = listen(target, { debounce: { wait: LONG, edge: { toString: () => 'leading' } } });
+    burst(target, 1, 2);
+    assert_array_equals(calls, [1]);
+  }, 'edge is converted to a string');
+
+  test(() => {
+    const target = new EventTarget();
+    const options = Object.assign(() => {}, { throttle: Object.assign(() => {}, { wait: LONG, edge: 'leading' }) });
+    const calls = listen(target, options);
+    burst(target, 1, 2);
+    assert_array_equals(calls, [1]);
+  }, 'functions work as options objects');
+
+  test(() => {
+    const target = new EventTarget();
+    const limited = listen(target, { throttle: LONG, debounce: undefined });
+    const plain = listen(target, { throttle: undefined, debounce: undefined, passive: false });
+    burst(target, 1, 2);
+    assert_array_equals(limited, [1], 'undefined is a missing option');
+    assert_array_equals(plain, [1, 2], 'with neither, there is no limit');
+  }, 'an option that is undefined is a missing one');
+
+  test(() => {
+    const target = new EventTarget();
+    const calls = listen(target, { throttle: LONG, passive: true });
+    burst(target, 1, 2);
+    assert_array_equals(calls, [1]);
+  }, 'passive: true is allowed');
+
+  test(() => {
+    const target = new EventTarget();
+    const { calls, listener } = recorder();
+    target.addEventListener('test', listener, { throttle: LONG });
+    target.addEventListener('test', listener, { throttle: 0 });
+    target.addEventListener('test', listener, { debounce: 0 });
+    target.addEventListener('test', listener);
+    burst(target, 1, 2);
+    assert_array_equals(calls, [1], 'one listener, with the first limit');
+  }, 'adding the same callback again does nothing, whatever the limit');
+
+  test(() => {
+    const target = new EventTarget();
+    const { calls, listener } = recorder();
+    target.addEventListener('test', listener);
+    target.addEventListener('test', listener, { throttle: { get wait() { calls.push('wait'); return LONG; } } });
+    burst(target, 1, 2);
+    assert_array_equals(calls, ['wait', 1, 2], 'one listener, with no limit');
+  }, 'adding a callback that has no limit again with one does nothing');
+
+  promise_test(async (t) => {
+    const parent = document.createElement('div');
+    const child = parent.appendChild(document.createElement('p'));
+    const phases = [];
+    const listener = (event) => phases.push(event.eventPhase);
+    parent.addEventListener('test', listener, { debounce: WAIT, capture: true });
+    parent.addEventListener('test', listener, { debounce: WAIT });
+    child.dispatchEvent(new Event('test', { bubbles: true }));
+    assert_array_equals(phases, [], 'both calls are delayed');
+    await waitForCalls(t, phases, 2);
+    assert_array_equals(phases, [Event.CAPTURING_PHASE, Event.BUBBLING_PHASE]);
+  }, 'capture works with a limit, and makes a separate listener');
+
+  test(() => {
+    const target = new EventTarget();
+    target.addEventListener('test', null, { debounce: { get wait() { return 1; } } });
+    target.addEventListener('test', undefined, { throttle: 1 });
+    assert_throws_js(TypeError, () => target.addEventListener('test', 'text', getter('debounce')), 'the callback is converted first');
+    assert_throws_js(Error, () => target.addEventListener('test', null, getter('debounce')), 'then the options');
+  }, 'a null callback is allowed, and the callback is converted before the options');
+</script>

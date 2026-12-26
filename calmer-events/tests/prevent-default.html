@@ -1,0 +1,54 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Calmer events: preventDefault()</title>
+<link rel="help" href="https://arronei.github.io/JavaScript-Additions/calmer-events/spec/#prevent-default">
+<meta name="assert" content="A listener with a limit is passive in every call.">
+<script src="/resources/testharness.js"></script>
+<script src="/resources/testharnessreport.js"></script>
+<script src="resources/calmer.js"></script>
+<script>
+  'use strict';
+
+  for (const options of [{ debounce: { wait: LONG, edge: 'leading' } }, { throttle: LONG }, { throttle: LONG, passive: true }]) {
+    test(() => {
+      const target = new EventTarget();
+      let calls = 0;
+      target.addEventListener('test', (event) => {
+        calls++;
+        event.preventDefault();
+        event.returnValue = false;
+      }, options);
+      const event = new Event('test', { cancelable: true });
+      assert_true(target.dispatchEvent(event), 'dispatchEvent()');
+      assert_false(event.defaultPrevented, 'defaultPrevented');
+      assert_equals(calls, 1, 'precondition: the listener ran');
+      assert_true(target.dispatchEvent(new Event('test', { cancelable: true })));
+      assert_equals(calls, 1, 'the listener has a limit');
+    }, `preventDefault() does nothing in a call at the leading edge, with ${JSON.stringify(options)}`);
+  }
+
+  promise_test(async (t) => {
+    const target = new EventTarget();
+    const seen = [];
+    target.addEventListener('test', (event) => {
+      event.preventDefault();
+      event.returnValue = false;
+      seen.push(event.defaultPrevented);
+    }, { debounce: WAIT });
+    const event = new Event('test', { cancelable: true });
+    target.dispatchEvent(event);
+    await waitForCalls(t, seen, 1);
+    assert_array_equals(seen, [false], 'in the call');
+    assert_false(event.defaultPrevented, 'after the call');
+  }, 'preventDefault() does nothing in a delayed call, and defaultPrevented stays false');
+
+  promise_test(async (t) => {
+    const target = new EventTarget();
+    const seen = [];
+    target.addEventListener('test', (event) => seen.push(event.defaultPrevented), { debounce: WAIT });
+    target.addEventListener('test', (event) => event.preventDefault());
+    assert_false(target.dispatchEvent(new Event('test', { cancelable: true })), 'the other listener can prevent the default');
+    await waitForCalls(t, seen, 1);
+    assert_array_equals(seen, [true]);
+  }, 'a delayed call sees that a later listener prevented the default action');
+</script>

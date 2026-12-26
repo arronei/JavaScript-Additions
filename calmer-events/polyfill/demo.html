@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calmer events: polyfill demo</title>
+<script src="../../resources/demo-polyfill.js" data-polyfill="calmer-events.js"
+        data-native="(() => { let read = false; new EventTarget().addEventListener('test', null, { get debounce() { read = true; return undefined; } }); return read; })()"></script>
+<style>
+  :root { color-scheme: light dark; font-family: system-ui, sans-serif; line-height: 1.5; }
+  body { max-width: 46rem; margin: 0 auto; padding: 1rem 1rem 5rem; }
+  input, select, button { font: inherit; }
+  code, pre { font-family: ui-monospace, monospace; }
+  pre { padding: 0.75rem; border-radius: 0.5rem; background: #8881; overflow-x: auto; }
+  .mode { padding: 0.5rem 0.75rem; border: 1px solid #d4a72c; border-radius: 6px; background: light-dark(#fff8c5, #3b2e0a); }
+  .row { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; margin: 0.75rem 0; }
+  .row label { flex: 1 1 10rem; }
+  .row input, .row select { display: block; width: 100%; box-sizing: border-box; }
+  #pad { display: grid; place-items: center; height: 7rem; border: 2px dashed #888; border-radius: 0.5rem;
+    touch-action: pan-y; user-select: none; }
+  .lane { display: grid; grid-template-columns: 7.5rem 1fr 4.5rem; align-items: center; gap: 0.75rem; margin: 0.5rem 0; }
+  .lane h3 { margin: 0; font-size: 1rem; }
+  .lane output { text-align: end; font-variant-numeric: tabular-nums; }
+  .track { position: relative; height: 2rem; border-radius: 0.25rem; background: #8882; overflow: hidden; }
+  .track i { position: absolute; inset-block: 0; width: 3px; background: light-dark(#59636e, #9198a1); }
+  .debounce .track i { width: 6px; background: light-dark(#0969da, #4493f8); }
+  .throttle .track i { width: 6px; background: light-dark(#bc4c00, #db6d28); }
+</style>
+
+<main>
+<h1>Calmer events: polyfill demo</h1>
+<p class="mode">
+  <strong>This page runs the polyfill</strong> (<code>calmer-events.js</code>), so it works in any browser. It
+  doesn't check a browser's own implementation: for that, with no polyfill and a pass or fail for each behavior, open
+  the <a href="../demo/">native demo</a>.
+</p>
+<p>
+  Three listeners get the same events. One has no limit, and the others use <code>debounce</code> and
+  <code>throttle</code> from the <a href="../spec/index.html">Calmer Events spec</a>. Type in the field, or move over
+  the box, and see when each one runs. The time goes from right to left, over five seconds.
+</p>
+
+<form class="row" id="options">
+  <label>Wait
+    <select name="wait">
+      <option value="100">100 milliseconds</option>
+      <option value="300" selected>300 milliseconds</option>
+      <option value="1000">1 second</option>
+    </select>
+  </label>
+  <label>Edge
+    <select name="edge">
+      <option value="">The default</option>
+      <option>leading</option>
+      <option>trailing</option>
+      <option>both</option>
+    </select>
+  </label>
+</form>
+<pre id="code"></pre>
+
+<div class="row"><label>Type here <input id="field" autocomplete="off"></label></div>
+<div id="pad">Move over this box</div>
+
+<section aria-labelledby="calls-heading" id="calls">
+  <h2 id="calls-heading">When each listener runs</h2>
+  <div class="lane"><h3>No limit</h3><div class="track" aria-hidden="true"></div><output id="plain-count">0 calls</output></div>
+  <div class="lane debounce"><h3>Debounce</h3><div class="track" aria-hidden="true"></div><output id="debounce-count">0 calls</output></div>
+  <div class="lane throttle"><h3>Throttle</h3><div class="track" aria-hidden="true"></div><output id="throttle-count">0 calls</output></div>
+  <button type="button" id="clear">Clear</button>
+</section>
+
+<section aria-labelledby="save-heading">
+  <h2 id="save-heading">Double clicks</h2>
+  <p>This button uses <code>{ debounce: { wait: 500, edge: "leading" } }</code>. Click it fast: it saves on the first
+    click, and ignores the rest until you stop for half a second.</p>
+  <p><button type="button" id="save">Save</button> <span role="status" id="saved">Not saved yet.</span></p>
+</section>
+</main>
+
+<script>
+  const SPAN = 5000;
+  const form = document.getElementById('options');
+  const sources = [[document.getElementById('field'), 'input'], [document.getElementById('pad'), 'pointermove']];
+  const lanes = [...document.querySelectorAll('.lane')].map((lane) => ({
+    track: lane.querySelector('.track'), output: lane.querySelector('output'), count: 0, marks: [],
+  }));
+  // The counts change too often to be read out. They can still be reached and read.
+  for (const { output } of lanes) output.setAttribute('aria-live', 'off');
+  let controller;
+
+  const showCount = (lane) => { lane.output.textContent = `${lane.count} ${lane.count === 1 ? 'call' : 'calls'}`; };
+  function mark(lane) {
+    lane.count++;
+    showCount(lane);
+    lane.marks.push({ time: performance.now(), node: lane.track.appendChild(document.createElement('i')) });
+  }
+
+  // Adds the listeners again with the options that are chosen. Aborting the signal also drops calls that wait.
+  function listen() {
+    controller?.abort();
+    controller = new AbortController();
+    const { signal } = controller;
+    const wait = Number(form.elements.wait.value);
+    const edge = form.elements.edge.value;
+    const limit = edge ? { wait, edge } : wait;
+    const [plain, debounced, throttled] = lanes;
+    for (const [target, type] of sources) {
+      target.addEventListener(type, () => mark(plain), { signal });
+      target.addEventListener(type, () => mark(debounced), { signal, debounce: limit });
+      target.addEventListener(type, () => mark(throttled), { signal, throttle: limit });
+    }
+    const text = edge ? `{ wait: ${wait}, edge: "${edge}" }` : wait;
+    document.getElementById('code').textContent =
+      `field.addEventListener("input", plain);\n` +
+      `field.addEventListener("input", debounced, { debounce: ${text} });\n` +
+      `field.addEventListener("input", throttled, { throttle: ${text} });`;
+  }
+
+  // With reduced motion, the bars move in steps of a second instead of gliding.
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  function draw() {
+    const now = performance.now();
+    for (const lane of lanes) {
+      lane.marks = lane.marks.filter(({ time, node }) => {
+        const age = (now - time) / SPAN;
+        if (age > 1) node.remove();
+        else node.style.insetInlineEnd = `${age * 100}%`;
+        return age <= 1;
+      });
+    }
+    if (reducedMotion.matches) setTimeout(draw, 1000);
+    else requestAnimationFrame(draw);
+  }
+
+  form.addEventListener('change', listen);
+  document.getElementById('clear').addEventListener('click', () => {
+    for (const lane of lanes) {
+      lane.count = 0;
+      lane.marks = [];
+      lane.track.replaceChildren();
+      showCount(lane);
+    }
+  });
+
+  let saves = 0;
+  document.getElementById('save').addEventListener('click', () => {
+    saves++;
+    document.getElementById('saved').textContent = `Saved ${saves === 1 ? 'once' : `${saves} times`}.`;
+  }, { debounce: { wait: 500, edge: 'leading' } });
+
+  listen();
+  draw();
+</script>

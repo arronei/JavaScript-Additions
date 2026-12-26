@@ -21,5 +21,46 @@
   "test_changes": [],
   "chromium_revision": "dc3b9634bb4664b52211370ae928274251ffc280",
   "written": "2026-12-25T22:32:17Z",
-  "gates": {}
+  "gates": {
+    "works": {
+      "ok": true,
+      "detail": "9/9 web test files (the proposal's 7 and the patch's 2) and 4/4 unit tests on Chromium dc3b9634bb, built with every other patch. The unit tests ran with a workaround for a startup crash that comes from another patch.",
+      "minutes": null,
+      "ran": null,
+      "passed": 9,
+      "total": 9
+    },
+    "memory": {
+      "ok": null,
+      "detail": "The AddressSanitizer check hasn't been reported yet.",
+      "minutes": null,
+      "ran": null
+    },
+    "regressions": {
+      "ok": true,
+      "detail": "434 existing Chromium tests (DOM events, touch events, the navigate event and form submission): the same 9 fail with the feature on and off.",
+      "minutes": null,
+      "ran": null
+    },
+    "performance": {
+      "ok": true,
+      "detail": "blink_perf.events: -0.1% overall with the feature on, medians of 5 runs of each, in the same build. Not compared with a build without the patch.",
+      "minutes": null,
+      "ran": null
+    },
+    "review": {
+      "ok": true,
+      "detail": "- No new IPC, mojom or browser-process code.\n- **Shadow trees:** a delayed call sees the retargeted target, path and touch lists that the listener would have seen at once, so it reveals nothing more. The event is put back after the call.\n- **Lifetime:** all state is garbage collected. The timer's task holds the listener strongly only while a call waits, and is cancelled when the context is destroyed or the listener removed.\n- **Script in a call:** the timer and the listener's removal are handled before the callback runs, so a callback can remove itself, dispatch events or remove its frame.\n- **Callbacks from a document that is gone** or in the back/forward cache don't run.\n- Two independent reviews, both by reading: no compile error, crash or leak found in the feature code. Their findings are fixed or listed as gaps.",
+      "minutes": null,
+      "ran": null
+    }
+  },
+  "applies": true,
+  "builds": true,
+  "built_on": "Cloud",
+  "tests": {
+    "passed": 9,
+    "total": 9
+  },
+  "verified": "2026-12-26T03:09:10Z"
 }

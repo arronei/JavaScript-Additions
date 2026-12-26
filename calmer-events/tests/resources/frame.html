@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>A document whose listeners have limits</title>
+<script>
+  // In a web-platform-tests checkout, this does nothing.
+  if (location.search.includes('polyfill')) document.write('<script src="../../polyfill/calmer-events.js"><\/script>');
+</script>
+<script>
+  const top0 = parent; // `parent` is null once the frame is removed.
+  const target = new EventTarget();
+  target.addEventListener('test', () => top0.postMessage('ran', '*'), { debounce: 100 });
+</script>
