@@ -22,10 +22,10 @@ them cover yet.
 
 | Check | Result | |
 | --- | --- | --- |
-| Works: the proposal's tests and the patch's own tests pass | Passed: 9/9 web test files (the proposal's 7 and the patch's 2) and 4/4 unit tests on Chromium dc3b9634bb, built with every other patch. The unit tests ran with a workaround for a startup crash that comes from another patch. | [Details](RESULTS.md#works) |
-| Memory safety: no errors under AddressSanitizer | Pending: The AddressSanitizer check hasn't been reported yet. | [Details](RESULTS.md#memory-safety) |
-| No regressions in existing Chromium tests | Passed: 434 existing Chromium tests (DOM events, touch events, the navigate event and form submission): the same 9 fail with the feature on and off. | [Details](RESULTS.md#regressions) |
-| Performance: no more than 10% slower (coarse screen) | Passed: blink_perf.events: -0.1% overall with the feature on, medians of 5 runs of each, in the same build. Not compared with a build without the patch. | [Details](RESULTS.md#performance) |
+| Works: the proposal's tests and the patch's own tests pass | Passed: 9/9 web test files (the proposal's 7 and the patch's 2) and 4/4 unit tests on Chromium dc3b9634bb, built with every other patch, with every experimental feature on. The unit tests ran with a local edit that isn't in this patch: it sets the network state before the test page starts, because of a startup crash that comes from another patch. | [Details](RESULTS.md#works) |
+| Memory safety: no errors under AddressSanitizer | Pending: The AddressSanitizer check hasn't been run yet. It comes with a later full build. | [Details](RESULTS.md#memory-safety) |
+| No regressions in existing Chromium tests | Passed: 434 existing Chromium tests (DOM events, touch events, the navigate event and form submission) give the same results with every proposal on and with every proposal off. In both, 8 fail that Chromium expects to pass, and 1 passes that it expects to fail. | [Details](RESULTS.md#regressions) |
+| Performance: no more than 10% slower (coarse screen) | Passed: blink_perf.events, 3 pages: -0.1% overall with the feature on, medians of 5 runs of each, in the same build. The runs with it off also had every other JavaScript Additions feature off. Not compared with a build without the patch. | [Details](RESULTS.md#performance) |
 | Security review | Passed: the notes are in Details | [Details](RESULTS.md#security-review) |
 
 ## What the patch implements
@@ -39,7 +39,7 @@ them cover yet.
 - **Always passive:** limited listeners never block scrolling, also in the compositor's touch and wheel regions.
 - **Lifetime:** a waiting call keeps its target alive. It is dropped when the listener is removed or its document goes away. If its node has moved to another document, the first event there also drops it, and the listener starts fresh. The wait stops while a page is frozen, for example in the back/forward cache.
 - **Worklets:** the options throw `NotSupportedError`.
-- **Cost without a limit:** one null check of a field in an object that the loop has just read, and nothing else for each listener that runs. Adding a listener checks two flags, and only if options are given. In `blink_perf.events`, turning the feature on or off makes no measurable difference (-0.1% overall, medians of 5 runs).
+- **Cost without a limit:** one null check of a field in an object that the loop has just read, and nothing else for each listener that runs. Adding a listener checks two flags, and only if options are given. In 3 pages of `blink_perf.events`, turning it and the other JavaScript Additions on or off makes no measurable difference (-0.1% overall, medians of 5 runs).
 
 ### Not implemented yet
 
