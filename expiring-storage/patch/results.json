@@ -1,0 +1,1528 @@
+{
+  "gates": {
+    "works": {
+      "ok": true,
+      "detail": "76/76 proposal tests; web_tests: All 8 tests ran as expected.",
+      "minutes": null,
+      "ran": "2026-12-26T06:40:21.7495147Z",
+      "chromium_revision": "dc3b9634bb4664b52211370ae928274251ffc280",
+      "items": [
+        {
+          "test": "expiring-storage/tests/documents.html",
+          "status": "passed",
+          "actual": "7/7 subtests",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "expiring-storage/tests/events.html",
+          "status": "passed",
+          "actual": "11/11 subtests",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "expiring-storage/tests/idl.html",
+          "status": "passed",
+          "actual": "4/4 subtests",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "expiring-storage/tests/limits.html",
+          "status": "passed",
+          "actual": "11/11 subtests",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "expiring-storage/tests/options.html",
+          "status": "passed",
+          "actual": "24/24 subtests",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "expiring-storage/tests/other-methods.html",
+          "status": "passed",
+          "actual": "9/9 subtests",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "expiring-storage/tests/storing-again.html",
+          "status": "passed",
+          "actual": "10/10 subtests",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "wpt_internal/expiring-storage/manual/restart-manual.html",
+          "status": "skipped",
+          "expected": "PASS",
+          "actual": "SKIP",
+          "reason": "A manual test: it needs a person, so run_web_tests never runs it.",
+          "log": null
+        },
+        {
+          "test": "wpt_internal/expiring-storage/other-methods.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "wpt_internal/expiring-storage/idl.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "wpt_internal/expiring-storage/edge-cases.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "wpt_internal/expiring-storage/events.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "wpt_internal/expiring-storage/documents.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "wpt_internal/expiring-storage/limits.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "wpt_internal/expiring-storage/storing-again.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "wpt_internal/expiring-storage/options.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        }
+      ]
+    },
+    "memory": {
+      "ok": true,
+      "detail": "All 87 tests ran as expected.",
+      "minutes": null,
+      "ran": "2026-12-26T06:40:21.7495147Z",
+      "chromium_revision": "dc3b9634bb4664b52211370ae928274251ffc280",
+      "items": [
+        {
+          "test": "external/wpt/webstorage/storage_session-manual.html",
+          "status": "skipped",
+          "expected": "SKIP",
+          "actual": "SKIP",
+          "reason": "A manual test: it needs a person, so run_web_tests never runs it.",
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/storage_local-manual.html",
+          "status": "skipped",
+          "expected": "SKIP",
+          "actual": "SKIP",
+          "reason": "A manual test: it needs a person, so run_web_tests never runs it.",
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/event_session_storagearea.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/missing_arguments.window.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/sessionStorage-basic-partitioned.sub.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/localstorage-about-blank-3P-iframe-opens-3P-window.partitioned.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/storage_session_window_reopen.window.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/event_local_newvalue.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/symbol-props.window.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/storage_clear.window.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/event_local_oldvalue.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/event_local_key.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/storage_session_setitem_quotaexceedederr.window.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/storage_key_empty_string.window.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/storage_key.window.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/storage_session_window_open.window.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/event_constructor.window.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/storage_getitem.window.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/event_session_oldvalue.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/storage_local_window_open.window.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/storage_supported_property_names.window.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/event_local_removeitem.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/localstorage-share-data-unrelated-origins.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/event_case_sensitive.html",
+          "status": "flaky",
+          "expected": "PASS",
+          "actual": "FAIL PASS",
+          "reason": "Passed on a retry: FAIL PASS.",
+          "log": "Test output:\nThis is a testharness.js-based test.\n[FAIL] localStorage storage events fire even when only the case of the value changes.\n  assert_unreached: got at least 1, expected only 0 events Reached unreachable code\nHarness: the test ran to completion."
+        },
+        {
+          "test": "external/wpt/webstorage/storage_indexing.window.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/storage_set_value_enumerate.window.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/event_local_url.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/event_no_duplicates.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/event_session_url.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/event_local_storagearea.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/event_session_newvalue.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/storage_in.window.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/storage_functions_not_overwritten.window.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/inherited-origin.window.html?urlType=srcdoc",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/event_session_removeitem.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/storage_session_quota_independent_from_local.window.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/storage_session_window_noopener.window.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/storage_setitem.window.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/storage_removeitem.window.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/inherited-origin.window.html?urlType=blank",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/event_setattribute.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/event_basic.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/storage_enumerate.window.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/event_initstorageevent.window.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/inherited-origin.window.html?urlType=origin",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/storage_builtins.window.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/defineProperty.window.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/event_local_window_open_oldvalue.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/localstorage-cross-origin-iframe.https.window.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/event_session_window_open_scope.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/storage_length.window.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/storage_string_conversion.window.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/document-domain.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/localstorage-basic-partitioned.sub.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/set.window.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/event_session_key.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/storage_local_setitem_quotaexceedederr.window.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/storage_local_quota_independent_from_session.window.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/event_body_attribute.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "wpt_internal/expiring-storage/manual/restart-manual.html",
+          "status": "skipped",
+          "expected": "PASS",
+          "actual": "SKIP",
+          "reason": "A manual test: it needs a person, so run_web_tests never runs it.",
+          "log": null
+        },
+        {
+          "test": "wpt_internal/expiring-storage/storing-again.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "wpt_internal/expiring-storage/limits.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "wpt_internal/expiring-storage/documents.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "wpt_internal/expiring-storage/options.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "wpt_internal/expiring-storage/other-methods.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "wpt_internal/expiring-storage/idl.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "wpt_internal/expiring-storage/edge-cases.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "wpt_internal/expiring-storage/events.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "storage/domstorage/localstorage/missing-arguments.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "storage/domstorage/localstorage/delete-removal.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "storage/domstorage/localstorage/window-open.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "storage/domstorage/localstorage/simple-usage.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "storage/domstorage/localstorage/string-conversion.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "storage/domstorage/localstorage/index-get-and-set.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "storage/domstorage/localstorage/enumerate-with-length-and-key.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "storage/domstorage/sessionstorage/string-conversion.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "storage/domstorage/sessionstorage/index-get-and-set.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "storage/domstorage/sessionstorage/window-open.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "storage/domstorage/sessionstorage/simple-usage.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "storage/domstorage/sessionstorage/delete-removal.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "storage/domstorage/clear.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "storage/domstorage/events/basic-body-attribute.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "storage/domstorage/events/case-sensitive.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "storage/domstorage/events/basic-setattribute.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "storage/domstorage/events/basic.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "storage/domstorage/storage-functions-not-overwritten.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "storage/domstorage/complex-keys.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "storage/domstorage/window-attributes-exist.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "storage/domstorage/complex-values.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "storage/domstorage/remove-item.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        }
+      ]
+    },
+    "regressions": {
+      "ok": true,
+      "detail": "All 79 tests ran as expected.",
+      "minutes": null,
+      "ran": "2026-12-26T06:40:21.7495147Z",
+      "chromium_revision": "dc3b9634bb4664b52211370ae928274251ffc280",
+      "items": [
+        {
+          "test": "external/wpt/webstorage/storage_local-manual.html",
+          "status": "skipped",
+          "expected": "SKIP",
+          "actual": "SKIP",
+          "reason": "A manual test: it needs a person, so run_web_tests never runs it.",
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/storage_session-manual.html",
+          "status": "skipped",
+          "expected": "SKIP",
+          "actual": "SKIP",
+          "reason": "A manual test: it needs a person, so run_web_tests never runs it.",
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/event_session_newvalue.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/storage_local_window_open.window.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/event_no_duplicates.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/event_local_window_open_oldvalue.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/event_basic.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/event_session_url.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/storage_setitem.window.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/event_local_newvalue.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/event_local_url.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/inherited-origin.window.html?urlType=srcdoc",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/event_local_key.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/storage_length.window.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/event_session_window_open_scope.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/event_session_oldvalue.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/storage_builtins.window.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/localstorage-cross-origin-iframe.https.window.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/document-domain.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/localstorage-basic-partitioned.sub.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/storage_key_empty_string.window.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/storage_set_value_enumerate.window.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/event_session_storagearea.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/storage_functions_not_overwritten.window.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/sessionStorage-basic-partitioned.sub.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/storage_in.window.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/set.window.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/defineProperty.window.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/event_constructor.window.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/inherited-origin.window.html?urlType=origin",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/storage_session_window_open.window.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/event_session_key.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/localstorage-about-blank-3P-iframe-opens-3P-window.partitioned.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/event_local_removeitem.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/event_setattribute.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/storage_local_quota_independent_from_session.window.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/storage_key.window.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/storage_getitem.window.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/storage_clear.window.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/storage_session_quota_independent_from_local.window.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/storage_session_window_reopen.window.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/storage_session_setitem_quotaexceedederr.window.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/event_initstorageevent.window.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/event_local_oldvalue.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/event_case_sensitive.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/storage_supported_property_names.window.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/localstorage-share-data-unrelated-origins.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/storage_removeitem.window.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/storage_indexing.window.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/event_local_storagearea.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/storage_string_conversion.window.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/storage_enumerate.window.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/symbol-props.window.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/storage_local_setitem_quotaexceedederr.window.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/event_body_attribute.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/missing_arguments.window.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/storage_session_window_noopener.window.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/inherited-origin.window.html?urlType=blank",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/webstorage/event_session_removeitem.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "storage/domstorage/localstorage/missing-arguments.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "storage/domstorage/localstorage/enumerate-with-length-and-key.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "storage/domstorage/localstorage/index-get-and-set.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "storage/domstorage/localstorage/delete-removal.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "storage/domstorage/localstorage/window-open.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "storage/domstorage/localstorage/string-conversion.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "storage/domstorage/localstorage/simple-usage.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "storage/domstorage/complex-values.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "storage/domstorage/window-attributes-exist.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "storage/domstorage/remove-item.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "storage/domstorage/storage-functions-not-overwritten.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "storage/domstorage/events/basic.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "storage/domstorage/events/case-sensitive.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "storage/domstorage/events/basic-setattribute.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "storage/domstorage/events/basic-body-attribute.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "storage/domstorage/clear.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "storage/domstorage/complex-keys.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "storage/domstorage/sessionstorage/simple-usage.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "storage/domstorage/sessionstorage/window-open.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "storage/domstorage/sessionstorage/string-conversion.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "storage/domstorage/sessionstorage/delete-removal.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "storage/domstorage/sessionstorage/index-get-and-set.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        }
+      ]
+    },
+    "review": {
+      "ok": true,
+      "detail": "- No new IPC, mojom or browser-process code; the renderer writes through the existing `StorageArea` mojo interface, as `setItem()` does today.\n- The stored string is page-controlled and same-origin; parsing it uses bounds-checked WTF calls (`starts_with`, `find`, `substr`, `subview`) and `StringToDouble`, which rejects trailing garbage. A malformed prefix is treated as a plain value.\n- No integer overflow: `maxAge` is limited to 2^53 - 1 by `[EnforceRange]` and converted to `double` before multiplying; non-finite parsed times are rejected.\n- No script runs during style or layout; the options dictionary is converted inside StorageArea::setItem (NativeValueTraits), so its getters can run page script, but before any storage access, and CanAccessStorage() is checked after them, so a window detached by a getter stores nothing.\n- Nothing cross-origin: the limit applies within the origin's existing storage area. A limit is not a security boundary (the spec says so); the browser's own data-clearing policies are unchanged.\n- Independent review (two passes): ok.\n- The clock is read through `gin::V8Platform`, the same coarsened clock as `Date.now()`, so expiry exposes no finer timer.",
+      "minutes": null,
+      "ran": "2026-12-26T06:40:21.7495147Z",
+      "chromium_revision": "dc3b9634bb4664b52211370ae928274251ffc280",
+      "items": []
+    }
+  }
+}

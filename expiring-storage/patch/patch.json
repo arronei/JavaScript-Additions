@@ -21,23 +21,33 @@
   "gates": {
     "works": {
       "ok": true,
-      "detail": "76/76 proposal tests on Chromium dc3b9634bb (one-off build, 2026-12-25, built with every patch of the next full build). Memory (ASan), regressions and performance run in the next full build.",
+      "detail": "76/76 proposal tests; web_tests: All 8 tests ran as expected.",
       "minutes": null,
-      "ran": "2026-12-25T19:00:00Z"
+      "passed": 76,
+      "total": 76
     },
     "review": {
       "ok": true,
-      "detail": "Independent review: ok (see the security notes).",
-      "minutes": null,
-      "ran": "2026-12-25T19:00:00Z"
+      "detail": "- No new IPC, mojom or browser-process code; the renderer writes through the existing `StorageArea` mojo interface, as `setItem()` does today.\n- The stored string is page-controlled and same-origin; parsing it uses bounds-checked WTF calls (`starts_with`, `find`, `substr`, `subview`) and `StringToDouble`, which rejects trailing garbage. A malformed prefix is treated as a plain value.\n- No integer overflow: `maxAge` is limited to 2^53 - 1 by `[EnforceRange]` and converted to `double` before multiplying; non-finite parsed times are rejected.\n- No script runs during style or layout; the options dictionary is converted inside StorageArea::setItem (NativeValueTraits), so its getters can run page script, but before any storage access, and CanAccessStorage() is checked after them, so a window detached by a getter stores nothing.\n- Nothing cross-origin: the limit applies within the origin's existing storage area. A limit is not a security boundary (the spec says so); the browser's own data-clearing policies are unchanged.\n- Independent review (two passes): ok.\n- The clock is read through `gin::V8Platform`, the same coarsened clock as `Date.now()`, so expiry exposes no finer timer.",
+      "minutes": null
+    },
+    "memory": {
+      "ok": true,
+      "detail": "All 87 tests ran as expected.",
+      "minutes": null
+    },
+    "regressions": {
+      "ok": true,
+      "detail": "All 79 tests ran as expected.",
+      "minutes": null
     }
   },
   "applies": true,
   "builds": true,
-  "built_on": "Cloud",
+  "built_on": "Local",
   "tests": {
     "passed": 76,
     "total": 76
   },
-  "verified": "2026-12-25T19:00:00Z"
+  "verified": "2026-12-26T06:40:21.7495147Z"
 }
