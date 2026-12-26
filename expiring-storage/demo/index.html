@@ -10,7 +10,6 @@
         data-feature="time limits in Web Storage"
         data-native="(() => { let read = false; sessionStorage.setItem('expiry-test', '', { get maxAge() { read = true; return 0; } }); sessionStorage.removeItem('expiry-test'); return read; })()"
         data-flag="Enable JavaScript Additions"
-        data-banner-note="This proposal has no Chromium patch in its repository yet."
         data-polyfill-demo="../polyfill/demo.html"></script>
 <style>
   :root { color-scheme: light dark; font-family: system-ui, sans-serif; line-height: 1.5; }
