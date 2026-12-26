@@ -22,23 +22,33 @@
   "gates": {
     "works": {
       "ok": true,
-      "detail": "145/145 proposal tests on Chromium dc3b9634bb (one-off build, 2026-12-25, built with every patch of the next full build). Memory (ASan), regressions and performance run in the next full build.",
+      "detail": "145/145 proposal tests; web_tests: All 5 tests ran as expected.",
       "minutes": null,
-      "ran": "2026-12-25T19:00:00Z"
+      "passed": 145,
+      "total": 145
     },
     "review": {
       "ok": true,
-      "detail": "Independent review: ok (see the security notes).",
-      "minutes": null,
-      "ran": "2026-12-25T19:00:00Z"
+      "detail": "- No new IPC, no cross-origin access, no parsing in a privileged process: everything runs in the renderer on objects the page's script can already reach.\n- Names are parsed with bounds-checked WTF `String` indexing; array indexes are kept as base-ten strings and converted to integers only after `CheckArraySizes()` caps their length at 10 digits and total gaps at 1,000,000, with `base::checked_cast` on every narrowing.\n- Reading and converting are iterative, so deeply nested names can't exhaust the native stack.\n- Script runs only where the spec says: `formdata` listeners (before the tree is built), and getters/proxy traps while `fillFrom()` reads the data, which happens before any control changes. Controls are held in `HeapVector<Member<>>`, so a getter that removes or retypes a control leaves no dangling pointer; each control's kind is re-read after the data is read.\n- Object keys are defined with `CreateDataProperty`, so a control named `__proto__` can't change a prototype.\n- A very long array in the data (e.g. `new Array(1e9)`) makes `fillFrom()` read every index into a `Vector`, which can run the renderer out of memory: the same as page script doing it, a safe crash of the page's own renderer.\n- Not run: reviewed by reading only.\n- Independent review: ok (compile risks checked against the base headers; re-entrancy, prototype pollution, gap limit, events and flag-off behaviour checked). The webexposed listings are updated.",
+      "minutes": null
+    },
+    "memory": {
+      "ok": true,
+      "detail": "All 97 tests ran as expected.",
+      "minutes": null
+    },
+    "regressions": {
+      "ok": true,
+      "detail": "All 92 tests ran as expected.",
+      "minutes": null
     }
   },
   "applies": true,
   "builds": true,
-  "built_on": "Cloud",
+  "built_on": "Local",
   "tests": {
     "passed": 145,
     "total": 145
   },
-  "verified": "2026-12-25T19:00:00Z"
+  "verified": "2026-12-26T06:40:18.4046076Z"
 }
