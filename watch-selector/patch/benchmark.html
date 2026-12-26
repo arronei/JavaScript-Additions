@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>watchSelector(): how much a frame costs</title>
+<!--
+  Measures the update step of a build with the watchSelector() patch: how long all watchers take in a frame in which one
+  element was added. It answers the spec's open question, "Is any selector fast enough?", mainly for :has().
+
+  Run it in a release build, with nothing else running:
+    chrome --enable-blink-features=WatchSelector file:///<path>/benchmark.html
+  or, for the result as text, in the output folder:
+    content_shell --run-web-tests --enable-blink-features=WatchSelector file:///<path>/benchmark.html
+  It takes about two minutes. Add ?quick for a short run that only shows that it works.
+
+  How: watchers run in the order they were made. The first one and the last one each report a probe element, so the time
+  between their callbacks is the time of the watchers between them. Those watch for elements that are there already, so
+  their callbacks don't run, and what is left is the matching.
+-->
+<style>
+  :root { color-scheme: light dark; font: 1rem/1.5 system-ui, sans-serif; }
+  body { margin: 2rem auto; max-width: 70rem; padding: 0 1rem; }
+  table { border-collapse: collapse; }
+  th, td { border: 1px solid color-mix(in srgb, currentColor 30%, transparent); padding: .25rem .75rem; text-align: end; }
+  th:first-child { text-align: start; }
+  code { font-family: ui-monospace, monospace; }
+</style>
+<body>
+<h1>watchSelector(): how much a frame costs</h1>
+<p>Milliseconds in a frame in which one element was added: the median, and in parentheses the longest. In brackets, the
+  time of the same number of <code>querySelectorAll()</code> calls, for comparison. A frame at 60 Hz has 16.7 ms for
+  everything.</p>
+<p id="status" role="status">Running…</p>
+<div id="results"></div>
+<div id="stage" hidden></div>
+<script>
+  'use strict';
+  const quick = new URLSearchParams(location.search).has('quick');
+  const SIZES = quick ? [1000] : [1000, 10000, 50000]; // Elements in the page.
+  const COUNTS = quick ? [10] : [1, 10, 50]; // Watchers.
+  const FRAMES = quick ? 5 : 15;
+  const BUDGET = 1500; // Milliseconds in one cell. A slow one gets fewer frames.
+  const SELECTORS = [
+    '.card',
+    '[data-state="open"]',
+    '.list > .card:not(.done)',
+    ':checked',
+    'li:nth-child(odd)',
+    '.card:has(.badge)',
+    '.list:has(.badge)',
+    '.card:not(:has(.badge))',
+    '.card:has(+ .card .badge)',
+  ];
+
+  // Lists of 20 cards, each of 5 elements.
+  function build(size) {
+    const card = (i) => `<li class="card${i % 3 ? '' : ' done'}" ${i % 4 ? '' : 'data-state="open"'}><label><input type="checkbox"${i % 5 ? '' : ' checked'}><span>${i}</span></label>${i % 10 ? '<b></b>' : '<b class="badge"></b>'}</li>`;
+    const list = (n) => `<ul class="list">${Array.from({ length: 20 }, (_, i) => card(n * 20 + i)).join('')}</ul>`;
+    return Array.from({ length: Math.ceil(size / 101) }, (_, n) => list(n)).join('');
+  }
+
+  const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+  const median = (list) => list.toSorted((a, b) => a - b)[list.length >> 1];
+
+  async function measure(selector, count) {
+    const controller = new AbortController();
+    const { signal } = controller;
+    const times = [];
+    let start;
+    document.watchSelector('#probe', () => { start = performance.now(); }, { signal });
+    // A different selector for each, as in a page. It has to match the same elements.
+    for (let i = 0; i < count; i++) document.watchSelector(`${selector}:not(.none-${i})`, () => {}, { signal });
+    document.watchSelector('#probe', () => { times.push(performance.now() - start); }, { signal });
+    await frame();
+    await frame();
+    let spent = 0;
+    for (let i = 0; i < FRAMES && spent < BUDGET; i++) {
+      const probe = document.createElement('i');
+      probe.id = 'probe';
+      stage.append(probe);
+      await frame();
+      await new Promise((resolve) => setTimeout(resolve));
+      probe.remove();
+      await frame();
+      await new Promise((resolve) => setTimeout(resolve));
+      spent += 2 * (times.at(-1) ?? 0);
+    }
+    controller.abort();
+
+    const calls = [];
+    for (let i = 0; i < 5 && calls.reduce((a, b) => a + b, 0) < BUDGET; i++) {
+      const before = performance.now();
+      for (let j = 0; j < count; j++) document.querySelectorAll(`${selector}:not(.none-${j})`);
+      calls.push(performance.now() - before);
+    }
+    return { selector, count, median: median(times), longest: Math.max(...times), calls: median(calls) };
+  }
+
+  // What a watcher costs the script that changes the page, when the change can't affect it.
+  async function measureChanges(count) {
+    const controller = new AbortController();
+    for (let i = 0; i < count; i++) document.watchSelector(`.never-${i}`, () => {}, { signal: controller.signal });
+    await frame();
+    await frame();
+    const element = stage.querySelector('.card');
+    const before = performance.now();
+    for (let i = 0; i < 100000; i++) element.setAttribute('data-other', i);
+    const time = performance.now() - before;
+    controller.abort();
+    return time;
+  }
+
+  (async () => {
+    const status = document.getElementById('status');
+    if (!document.watchSelector) {
+      status.textContent = 'This browser has no watchSelector(). Turn on the WatchSelector feature.';
+      return;
+    }
+    globalThis.testRunner?.dumpAsText();
+    globalThis.testRunner?.waitUntilDone();
+    const lines = [navigator.userAgent];
+    for (const size of SIZES) {
+      const stage = document.getElementById('stage');
+      stage.innerHTML = build(size);
+      const elements = document.querySelectorAll('*').length;
+      const table = document.createElement('table');
+      table.createCaption().textContent = `${elements} elements`;
+      const head = table.createTHead().insertRow();
+      for (const text of ['Selector', ...COUNTS.map((count) => `${count} watcher${count > 1 ? 's' : ''}`)]) {
+        head.append(Object.assign(document.createElement('th'), { textContent: text, scope: 'col' }));
+      }
+      const body = table.createTBody();
+      results.append(table);
+      for (const selector of SELECTORS) {
+        const row = body.insertRow();
+        const name = Object.assign(document.createElement('th'), { scope: 'row' });
+        name.append(Object.assign(document.createElement('code'), { textContent: selector }));
+        row.append(name);
+        for (const count of COUNTS) {
+          status.textContent = `Running: ${elements} elements, ${selector}, ${count} watchers…`;
+          const result = await measure(selector, count);
+          const text = `${result.median.toFixed(2)} (${result.longest.toFixed(2)}) [${result.calls.toFixed(2)}]`;
+          row.insertCell().textContent = text;
+          lines.push([elements, selector, count, text].join('\t'));
+        }
+      }
+    }
+    const changes = [];
+    for (const count of [0, ...COUNTS]) changes.push(`${count} watchers: ${(await measureChanges(count)).toFixed(1)} ms`);
+    lines.push(`100,000 attribute changes that affect no watcher: ${changes.join(', ')}`);
+    document.getElementById('stage').remove();
+    results.append(Object.assign(document.createElement('p'), { textContent: lines.at(-1) }));
+    status.textContent = 'Done. The same as text, with tabs:';
+    results.append(Object.assign(document.createElement('pre'), { textContent: lines.join('\n') }));
+    document.title = 'Done';
+    globalThis.testRunner?.notifyDone();
+  })();
+</script>
+</html>

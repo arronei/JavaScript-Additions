@@ -1,0 +1,50 @@
+{
+  "flag": "SelectorObserver",
+  "summary": "`SelectorObserver` reports, in one call per frame, which elements started or stopped matching the selectors it observes.\n\n- **API:** `new SelectorObserver(callback)`, `observe(target, selector, { subtree })`, `unobserve(target)` or `unobserve(target, selector)`, and `disconnect()`. Each `SelectorObserverEntry` has `target`, `selector` and `matches`; what stopped comes first.\n- **Timing:** each page checks once per frame, after the animation frame callbacks and before style and layout. A change that draws nothing still causes a frame.\n- **Lifetime:** targets are held weakly. A registration stays until its last matches were reported as stopped. After a move to a document that is never drawn, the next frame of the observer's own document reports them.\n- **Shared code:** `core/dom/selector_watch.{h,cc}` keeps one list, in creation order, of watchers and observers, and is byte-identical in the `watchSelector()` and `SelectorObserver` patches, so either applies alone and both stack.\n- **What causes a check:** hooks in the existing style invalidation calls (class, ID, attribute, pseudo-class state), child list changes, `designMode`, moves between documents and document shutdown. Each compares the change with the names and states in the selector, and asks for a frame.\n- **Feature off:** the hooks only read one static flag, which is set when script first watches a selector.",
+  "gaps": "- **Cost of a check:** a change that a selector can depend on makes that selector search its whole root again in the next frame, as `querySelectorAll()` does. There is no invalidation per element, so any element added or removed in the document causes a search for each watched root in it.\n- **States whose changes nothing in Blink announces** (a few pseudo-classes outside `CSSSelector::SupportsPseudoStateChange()`) are checked in every frame that happens, and don't cause a frame.\n- **SVG:** a change to an attribute's `baseVal` is noticed only where Blink already invalidates style for it.\n- **An observer whose own window is gone** stops, even if it has targets in other documents.\n- **A collected target's registration** is removed at the observer's next check or `observe()` call. It is small and doesn't keep the target alive.",
+  "changes": "First patch.",
+  "proposal_commit": "269f57790382f6154e360fcc1bb95e5ebac926b7",
+  "regression_tests": [
+    "external/wpt/dom/abort",
+    "external/wpt/html/webappapis/animation-frames",
+    "external/wpt/resize-observer",
+    "external/wpt/css/selectors/invalidation",
+    "webexposed"
+  ],
+  "perf_benchmarks": [
+    "blink_perf.dom",
+    "blink_perf.css"
+  ],
+  "security_review": {
+    "ok": true,
+    "notes": "- No new IPC, mojom or browser-process code.\n- Targets are held weakly. A registration that waits for its last report is held until then, and all state is per similar-origin window agent and garbage collected.\n- The callback runs after the animation frame callbacks, never during style, layout or DOM changes. No script runs while an observer compares its matches.\n- Nothing cross-origin: a script can observe only a node that it already has, with the selectors `querySelectorAll()` takes. `:visited` never matches.\n- Independent review in two passes, by reading; the second covered the fixes made after the first. Their findings are fixed, except the cost per DOM change and the late removal of collected targets, which are listed as gaps.\n- The last small fixes had no second reviewer: holding a root while its check waits, and missing includes."
+  },
+  "test_changes": [],
+  "chromium_revision": "dc3b9634bb4664b52211370ae928274251ffc280",
+  "written": "2026-12-26T00:26:10Z",
+  "gates": {
+    "works": {
+      "ok": true,
+      "detail": "84/84 proposal tests on Chromium dc3b9634bb, in a one-off build with other patches and all their features on. The patch's 7 web test files, with its own `edge-cases.html`, passed too; subtests of passing files weren't counted. The build had two late fixes, missing includes, as uncommitted edits. That its code equals this patch was worked out afterwards, not recorded at the time.",
+      "minutes": null,
+      "ran": "2026-12-25T23:54:31Z",
+      "chromium_revision": "dc3b9634bb4664b52211370ae928274251ffc280",
+      "passed": 84,
+      "total": 84
+    },
+    "review": {
+      "ok": true,
+      "detail": "Independent review by reading, in two passes. The last small fixes came after the second pass and had no second reviewer.",
+      "minutes": null,
+      "ran": null
+    }
+  },
+  "applies": true,
+  "builds": true,
+  "built_on": "Cloud",
+  "tests": {
+    "passed": 84,
+    "total": 84
+  },
+  "verified": "2026-12-26T03:32:54Z"
+}

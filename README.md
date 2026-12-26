@@ -28,8 +28,8 @@ For proposals in the same style, see
 
 | Proposal | What it adds | Try it | Patch |
 | --- | --- | --- | --- |
-| [Watching for elements](watch-selector/) | Runs a function for each element that matches a selector, now or later. | [Demo](watch-selector/polyfill/demo.html) | |
-| [SelectorObserver](selector-observer/) | Tells a page when elements start or stop matching CSS selectors. | [Demo](selector-observer/polyfill/demo.html) | |
+| [Watching for elements](watch-selector/) | Runs a function for each element that matches a selector, now or later. | [Demo](watch-selector/polyfill/demo.html) | [Patch](watch-selector/patch/) |
+| [SelectorObserver](selector-observer/) | Tells a page when elements start or stop matching CSS selectors. | [Demo](selector-observer/polyfill/demo.html) | [Patch](selector-observer/patch/) |
 
 ## Storage
 
