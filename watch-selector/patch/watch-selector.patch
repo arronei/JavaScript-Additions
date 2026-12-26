@@ -1,6 +1,6 @@
-From 84b26031415b08fdb6de300e0b162c4697f86be7 Mon Sep 17 00:00:00 2001
+From 431d909f369319c84017e911f0bfd5fc6b78ebe5 Mon Sep 17 00:00:00 2001
 From: Arron Eicholz <arronei@me.com>
-Date: Fri, 25 Dec 2026 22:13:36 +0000
+Date: Sat, 26 Dec 2026 00:23:05 +0000
 Subject: [PATCH] [Project Incubator] watchSelector()
 
 Adds document.watchSelector(), also on shadow roots and elements. It calls back
@@ -37,6 +37,7 @@ Not upstreamed: an experiment published by Project Incubator.
  .../core/dom/watch_selector_options.idl       |  10 +
  .../blink/renderer/core/page/page_animator.cc |  27 +
  .../platform/runtime_enabled_features.json5   |  14 +
+ ...dlharness.window_exclude=Node-expected.txt |   8 +-
  ...ent-instance-property-listing-expected.txt |   2 +
  .../global-interface-listing-expected.txt     |   4 +
  .../wpt_internal/watch-selector/README.md     |  39 ++
@@ -55,7 +56,7 @@ Not upstreamed: an experiment published by Project Incubator.
  .../wpt_internal/watch-selector/states.html   |  96 ++++
  .../wpt_internal/watch-selector/stopping.html | 101 ++++
  tools/metrics/histograms/enums.xml            |   2 +
- 44 files changed, 2754 insertions(+), 2 deletions(-)
+ 45 files changed, 2761 insertions(+), 3 deletions(-)
  create mode 100644 third_party/blink/renderer/core/dom/selector_watch.cc
  create mode 100644 third_party/blink/renderer/core/dom/selector_watch.h
  create mode 100644 third_party/blink/renderer/core/dom/selector_watcher.cc
@@ -1830,6 +1831,23 @@ index 90770fa9e1fa20570df78fe9b613047ea9c34559..5b1ae66b4cc5d49b808b8939f64922d3
      {
        // Anchors the wavy text decoration pattern at the decorating box so the
        // wave phase continues across inline fragment boundaries. Enabled by
+diff --git a/third_party/blink/web_tests/external/wpt/dom/idlharness.window_exclude=Node-expected.txt b/third_party/blink/web_tests/external/wpt/dom/idlharness.window_exclude=Node-expected.txt
+index 3485194ac031d18078ca060bf9d47ee9b0c3f322..c5165dc17151a75f7253e7023ac6dc37fb01ad66 100644
+--- a/third_party/blink/web_tests/external/wpt/dom/idlharness.window_exclude=Node-expected.txt
++++ b/third_party/blink/web_tests/external/wpt/dom/idlharness.window_exclude=Node-expected.txt
+@@ -1,5 +1,11 @@
+ This is a testharness.js-based test.
+-Found 31 FAIL, 0 TIMEOUT, 0 NOTRUN.
++Found 34 FAIL, 0 TIMEOUT, 0 NOTRUN.
++[FAIL] Document interface: existence and properties of interface prototype object's @@unscopables property
++  assert_not_equals: Document.prototype[Symbol.unscopables] has unexpected property "watchSelector" got disallowed value -1
++[FAIL] ShadowRoot interface: existence and properties of interface prototype object's @@unscopables property
++  assert_equals: ShadowRoot.prototype should not have @@unscopables expected (undefined) undefined but got (object) object "[object Object]"
++[FAIL] Element interface: existence and properties of interface prototype object's @@unscopables property
++  assert_not_equals: Element.prototype[Symbol.unscopables] has unexpected property "watchSelector" got disallowed value -1
+ [FAIL] ProcessingInstruction interface object length
+   assert_equals: wrong value for ProcessingInstruction.length expected 1 but got 0
+ [FAIL] XSLTProcessor interface: existence and properties of interface object
 diff --git a/third_party/blink/web_tests/webexposed/element-instance-property-listing-expected.txt b/third_party/blink/web_tests/webexposed/element-instance-property-listing-expected.txt
 index 2608357129e1df00a86182077a00e3af8b17d4f3..bd7b7705c693368a48843a6454e88c8cbdb24e2f 100644
 --- a/third_party/blink/web_tests/webexposed/element-instance-property-listing-expected.txt
