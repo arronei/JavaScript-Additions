@@ -16,7 +16,7 @@ For proposals in the same style, see
 
 | Proposal | What it adds | Try it | Patch |
 | --- | --- | --- | --- |
-| [Calmer events](calmer-events/) | `debounce` and `throttle` options for `addEventListener()`. | [Demo](calmer-events/polyfill/demo.html) | |
+| [Calmer events](calmer-events/) | `debounce` and `throttle` options for `addEventListener()`. | [Demo](calmer-events/polyfill/demo.html) | [Patch](calmer-events/patch/) |
 
 ## Forms
 
