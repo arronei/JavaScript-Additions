@@ -8,7 +8,7 @@ Every test and check behind the [patch page](README.md)'s Checks table. For anyt
 
 The proposal's own tests in Chrome with only this feature on, then the patch's web_tests in `wpt_internal/form-objects`.
 
-Ran 2026-12-26 06:40 UTC on Chromium [`dc3b9634bb`](https://chromium.googlesource.com/chromium/src/+/dc3b9634bb4664b52211370ae928274251ffc280).
+Ran 2026-12-27 01:05 UTC on Chromium [`37b5b9c89f`](https://chromium.googlesource.com/chromium/src/+/37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259).
 
 9 tests: 9 passed.
 
@@ -18,11 +18,11 @@ Ran 2026-12-26 06:40 UTC on Chromium [`dc3b9634bb`](https://chromium.googlesourc
 - `form-objects/tests/idl.html` (7/7 subtests)
 - `form-objects/tests/round-trip.html` (4/4 subtests)
 - `form-objects/tests/to-object.html` (53/53 subtests)
-- `wpt_internal/form-objects/edge-cases.html`
-- `wpt_internal/form-objects/round-trip.html`
-- `wpt_internal/form-objects/fill-from.html`
 - `wpt_internal/form-objects/to-object.html`
 - `wpt_internal/form-objects/idl.html`
+- `wpt_internal/form-objects/round-trip.html`
+- `wpt_internal/form-objects/fill-from.html`
+- `wpt_internal/form-objects/edge-cases.html`
 
 </details>
 
@@ -30,113 +30,110 @@ Ran 2026-12-26 06:40 UTC on Chromium [`dc3b9634bb`](https://chromium.googlesourc
 
 **Passed**: All 97 tests ran as expected.
 
-The patch's web_tests and the regression folders below, in an AddressSanitizer build with leak detection. A crash, memory error or leak fails a test.
+The patch's web_tests and the regression folders below, in an AddressSanitizer build with leak detection. A crash, memory error or leak fails a test, even if it passes when run again.
 
-Ran 2026-12-26 06:40 UTC on Chromium [`dc3b9634bb`](https://chromium.googlesource.com/chromium/src/+/dc3b9634bb4664b52211370ae928274251ffc280).
+Ran 2026-12-27 01:05 UTC on Chromium [`37b5b9c89f`](https://chromium.googlesource.com/chromium/src/+/37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259).
 
-97 tests: 96 passed, 1 flaky.
+97 tests: 97 passed.
 
-### Didn't pass or didn't run
+<details markdown="1"><summary>97 passed</summary>
 
-- `external/wpt/html/semantics/forms/form-submission-0/urlencoded2.window.html`: **flaky** (TIMEOUT PASS). Passed on a retry: TIMEOUT PASS.
-
-<details markdown="1"><summary>96 passed</summary>
-
-- `external/wpt/html/semantics/forms/the-form-element/form-requestsubmit.html`
+- `external/wpt/html/semantics/forms/form-submission-0/construct-entry-list-disassociate-crash.html`
+- `external/wpt/html/semantics/forms/form-submission-0/reparent-form-during-planned-navigation-task.html`
+- `external/wpt/html/semantics/forms/form-submission-0/urlencoded2.window.html`
+- `external/wpt/html/semantics/forms/form-submission-0/form-submit-action.html`
+- `external/wpt/html/semantics/forms/form-submission-0/form-double-submit-requestsubmit.html`
+- `external/wpt/html/semantics/forms/form-submission-0/getactionurl.html`
+- `external/wpt/html/semantics/forms/form-submission-0/SubmitEvent.window.html`
+- `external/wpt/html/semantics/forms/form-submission-0/request-submit-activation.html`
+- `external/wpt/html/semantics/forms/form-submission-0/historical.window.html`
+- `external/wpt/html/semantics/forms/form-submission-0/url-encoded.html`
+- `external/wpt/html/semantics/forms/form-submission-0/implicit-submission.optional.html`
+- `external/wpt/html/semantics/forms/form-submission-0/action-encoding.html`
+- `external/wpt/html/semantics/forms/form-submission-0/submit-file.sub.html`
+- `external/wpt/html/semantics/forms/form-submission-0/text-plain.window.html`
+- `external/wpt/html/semantics/forms/form-submission-0/form-submission-algorithm.html`
+- `external/wpt/html/semantics/forms/form-submission-0/form-submit-iframe-then-location-navigate.html`
+- `external/wpt/html/semantics/forms/form-submission-0/submit-button-clicked-in-data-document.html`
+- `external/wpt/html/semantics/forms/form-submission-0/form-double-submit-preventdefault-click.html`
+- `external/wpt/html/semantics/forms/form-submission-0/constructing-form-data-set.html`
+- `external/wpt/html/semantics/forms/form-submission-0/form-data-set-usv.html`
+- `external/wpt/html/semantics/forms/form-submission-0/form-double-submit-multiple-targets.html`
+- `external/wpt/html/semantics/forms/form-submission-0/FormDataEvent.window.html`
+- `external/wpt/html/semantics/forms/form-submission-0/multipart-formdata.window.html`
+- `external/wpt/html/semantics/forms/form-submission-0/form-double-submit-to-different-origin-frame.html`
+- `external/wpt/html/semantics/forms/form-submission-0/jsurl-navigation-then-form-submit.html`
+- `external/wpt/html/semantics/forms/form-submission-0/submit-event.html`
+- `external/wpt/html/semantics/forms/form-submission-0/jsurl-form-submit.tentative.html`
+- `external/wpt/html/semantics/forms/form-submission-0/form-double-submit-input-type-change.html`
+- `external/wpt/html/semantics/forms/form-submission-0/newline-normalization.html`
+- `external/wpt/html/semantics/forms/form-submission-0/form-data-set-empty-file.window.html`
+- `external/wpt/html/semantics/forms/form-submission-0/submission-checks.window.html`
+- `external/wpt/html/semantics/forms/form-submission-0/form-double-submit.html`
+- `external/wpt/html/semantics/forms/form-submission-0/form-submit-invalid.html`
+- `external/wpt/html/semantics/forms/form-submission-0/form-double-submit-default-action.html`
+- `external/wpt/html/semantics/forms/form-submission-0/form-double-submit-2.html`
+- `external/wpt/html/semantics/forms/form-submission-0/form-double-submit-3.html`
+- `external/wpt/html/semantics/forms/form-submission-0/form-submitters.html`
+- `external/wpt/html/semantics/forms/form-submission-0/submit-event-shadow-host.html`
+- `external/wpt/html/semantics/forms/form-submission-0/form-double-submit-preventdefault.html`
+- `external/wpt/html/semantics/forms/form-submission-0/submit-entity-body.html`
 - `external/wpt/html/semantics/forms/the-form-element/form-elements-nameditem-02.html`
-- `external/wpt/html/semantics/forms/the-form-element/form-indexed-property-names.html`
-- `external/wpt/html/semantics/forms/the-form-element/form-action-reflection.html`
-- `external/wpt/html/semantics/forms/the-form-element/form-nameditem.html`
-- `external/wpt/html/semantics/forms/the-form-element/form-elements-matches.html`
-- `external/wpt/html/semantics/forms/the-form-element/form-elements-filter.html`
-- `external/wpt/html/semantics/forms/the-form-element/form-action.html`
-- `external/wpt/html/semantics/forms/the-form-element/form-indexed-element-shadow.html`
-- `external/wpt/html/semantics/forms/the-form-element/form-check-validity-crash.html`
-- `external/wpt/html/semantics/forms/the-form-element/form-action-in-inactive-document-crash.html`
-- `external/wpt/html/semantics/forms/the-form-element/form-attribute-form-owner.html`
-- `external/wpt/html/semantics/forms/the-form-element/form-action-reflection-with-base-url.html`
-- `external/wpt/html/semantics/forms/the-form-element/form-controls-nested-id-crash.html`
-- `external/wpt/html/semantics/forms/the-form-element/form-indexed-element.html`
-- `external/wpt/html/semantics/forms/the-form-element/form-controls-id-removal-crash.html`
-- `external/wpt/html/semantics/forms/the-form-element/form-length.html`
 - `external/wpt/html/semantics/forms/the-form-element/form-autocomplete.html`
-- `external/wpt/html/semantics/forms/the-form-element/form-elements-nameditem-01.html`
-- `external/wpt/html/semantics/forms/the-form-element/form-action-submission.html`
-- `external/wpt/html/semantics/forms/the-form-element/form-checkvalidity.html`
+- `external/wpt/html/semantics/forms/the-form-element/form-elements-form-owner.html`
+- `external/wpt/html/semantics/forms/the-form-element/form-indexed-element-shadow.html`
+- `external/wpt/html/semantics/forms/the-form-element/form-elements-filter.html`
+- `external/wpt/html/semantics/forms/the-form-element/form-check-validity-crash.html`
+- `external/wpt/html/semantics/forms/the-form-element/form-action-reflection.html`
+- `external/wpt/html/semantics/forms/the-form-element/form-elements-matches.html`
+- `external/wpt/html/semantics/forms/the-form-element/form-requestsubmit.html`
+- `external/wpt/html/semantics/forms/the-form-element/form-indexed-element.html`
 - `external/wpt/html/semantics/forms/the-form-element/form-elements-interfaces-01.html`
 - `external/wpt/html/semantics/forms/the-form-element/form-action-submission-with-base-url.html`
-- `external/wpt/html/semantics/forms/the-form-element/form-elements-form-owner.html`
+- `external/wpt/html/semantics/forms/the-form-element/form-checkvalidity.html`
+- `external/wpt/html/semantics/forms/the-form-element/form-indexed-property-names.html`
+- `external/wpt/html/semantics/forms/the-form-element/form-length.html`
+- `external/wpt/html/semantics/forms/the-form-element/form-controls-nested-id-crash.html`
+- `external/wpt/html/semantics/forms/the-form-element/form-elements-nameditem-01.html`
 - `external/wpt/html/semantics/forms/the-form-element/form-elements-sameobject.html`
-- `external/wpt/html/semantics/forms/form-submission-0/submit-entity-body.html`
-- `external/wpt/html/semantics/forms/form-submission-0/form-data-set-empty-file.window.html`
-- `external/wpt/html/semantics/forms/form-submission-0/submit-file.sub.html`
-- `external/wpt/html/semantics/forms/form-submission-0/SubmitEvent.window.html`
-- `external/wpt/html/semantics/forms/form-submission-0/form-double-submit-to-different-origin-frame.html`
-- `external/wpt/html/semantics/forms/form-submission-0/form-double-submit-requestsubmit.html`
-- `external/wpt/html/semantics/forms/form-submission-0/form-submission-algorithm.html`
-- `external/wpt/html/semantics/forms/form-submission-0/newline-normalization.html`
-- `external/wpt/html/semantics/forms/form-submission-0/form-double-submit.html`
-- `external/wpt/html/semantics/forms/form-submission-0/constructing-form-data-set.html`
-- `external/wpt/html/semantics/forms/form-submission-0/form-double-submit-preventdefault.html`
-- `external/wpt/html/semantics/forms/form-submission-0/request-submit-activation.html`
-- `external/wpt/html/semantics/forms/form-submission-0/text-plain.window.html` (TIMEOUT (alone: PASS))
-- `external/wpt/html/semantics/forms/form-submission-0/implicit-submission.optional.html`
-- `external/wpt/html/semantics/forms/form-submission-0/form-double-submit-default-action.html`
-- `external/wpt/html/semantics/forms/form-submission-0/jsurl-navigation-then-form-submit.html`
-- `external/wpt/html/semantics/forms/form-submission-0/multipart-formdata.window.html`
-- `external/wpt/html/semantics/forms/form-submission-0/jsurl-form-submit.tentative.html`
-- `external/wpt/html/semantics/forms/form-submission-0/form-double-submit-multiple-targets.html`
-- `external/wpt/html/semantics/forms/form-submission-0/action-encoding.html`
-- `external/wpt/html/semantics/forms/form-submission-0/reparent-form-during-planned-navigation-task.html`
-- `external/wpt/html/semantics/forms/form-submission-0/form-submit-iframe-then-location-navigate.html`
-- `external/wpt/html/semantics/forms/form-submission-0/form-data-set-usv.html`
-- `external/wpt/html/semantics/forms/form-submission-0/form-double-submit-2.html`
-- `external/wpt/html/semantics/forms/form-submission-0/submit-event.html`
-- `external/wpt/html/semantics/forms/form-submission-0/form-submitters.html`
-- `external/wpt/html/semantics/forms/form-submission-0/historical.window.html`
-- `external/wpt/html/semantics/forms/form-submission-0/form-double-submit-input-type-change.html`
-- `external/wpt/html/semantics/forms/form-submission-0/FormDataEvent.window.html`
-- `external/wpt/html/semantics/forms/form-submission-0/submission-checks.window.html`
-- `external/wpt/html/semantics/forms/form-submission-0/submit-event-shadow-host.html`
-- `external/wpt/html/semantics/forms/form-submission-0/form-double-submit-preventdefault-click.html`
-- `external/wpt/html/semantics/forms/form-submission-0/form-submit-invalid.html`
-- `external/wpt/html/semantics/forms/form-submission-0/url-encoded.html`
-- `external/wpt/html/semantics/forms/form-submission-0/submit-button-clicked-in-data-document.html`
-- `external/wpt/html/semantics/forms/form-submission-0/form-submit-action.html`
-- `external/wpt/html/semantics/forms/form-submission-0/construct-entry-list-disassociate-crash.html`
-- `external/wpt/html/semantics/forms/form-submission-0/form-double-submit-3.html`
-- `external/wpt/html/semantics/forms/form-submission-0/getactionurl.html`
-- `external/wpt/xhr/formdata/has.any.html`
-- `external/wpt/xhr/formdata/set-blob.any.html`
-- `external/wpt/xhr/formdata/iteration.any.html`
-- `external/wpt/xhr/formdata/set.any.worker.html`
-- `external/wpt/xhr/formdata/has.any.worker.html`
-- `external/wpt/xhr/formdata/set-formelement.html`
-- `external/wpt/xhr/formdata/get-formelement.html`
+- `external/wpt/html/semantics/forms/the-form-element/form-nameditem.html`
+- `external/wpt/html/semantics/forms/the-form-element/form-action-submission.html`
+- `external/wpt/html/semantics/forms/the-form-element/form-action.html`
+- `external/wpt/html/semantics/forms/the-form-element/form-action-reflection-with-base-url.html`
+- `external/wpt/html/semantics/forms/the-form-element/form-controls-id-removal-crash.html`
+- `external/wpt/html/semantics/forms/the-form-element/form-action-in-inactive-document-crash.html`
+- `external/wpt/html/semantics/forms/the-form-element/form-attribute-form-owner.html`
 - `external/wpt/xhr/formdata/delete.any.worker.html`
-- `external/wpt/xhr/formdata/append-formelement.html`
+- `external/wpt/xhr/formdata/has.any.worker.html`
+- `external/wpt/xhr/formdata/has-formelement.html`
+- `external/wpt/xhr/formdata/delete.any.html`
+- `external/wpt/xhr/formdata/set-blob.any.html`
 - `external/wpt/xhr/formdata/delete-formelement.html`
+- `external/wpt/xhr/formdata/append.any.html`
+- `external/wpt/xhr/formdata/foreach.any.html`
+- `external/wpt/xhr/formdata/set-blob.any.worker.html`
+- `external/wpt/xhr/formdata/has.any.html`
 - `external/wpt/xhr/formdata/iteration.any.worker.html`
-- `external/wpt/xhr/formdata/constructor-formelement.html`
+- `external/wpt/xhr/formdata/set.any.worker.html`
+- `external/wpt/xhr/formdata/get.any.html`
+- `external/wpt/xhr/formdata/constructor-submitter.html`
 - `external/wpt/xhr/formdata/constructor-submitter-coordinate.html`
 - `external/wpt/xhr/formdata/set.any.html`
 - `external/wpt/xhr/formdata/submitter-coordinate-value.html`
-- `external/wpt/xhr/formdata/has-formelement.html`
-- `external/wpt/xhr/formdata/foreach.any.html`
-- `external/wpt/xhr/formdata/set-blob.any.worker.html`
-- `external/wpt/xhr/formdata/append.any.worker.html`
-- `external/wpt/xhr/formdata/delete.any.html`
-- `external/wpt/xhr/formdata/get.any.worker.html`
-- `external/wpt/xhr/formdata/append.any.html`
-- `external/wpt/xhr/formdata/constructor-submitter.html`
-- `external/wpt/xhr/formdata/foreach.any.worker.html`
-- `external/wpt/xhr/formdata/constructor.any.html`
+- `external/wpt/xhr/formdata/get-formelement.html`
 - `external/wpt/xhr/formdata/constructor.any.worker.html`
-- `external/wpt/xhr/formdata/get.any.html`
-- `wpt_internal/form-objects/edge-cases.html`
+- `external/wpt/xhr/formdata/append.any.worker.html`
+- `external/wpt/xhr/formdata/constructor-formelement.html`
+- `external/wpt/xhr/formdata/constructor.any.html`
+- `external/wpt/xhr/formdata/append-formelement.html`
+- `external/wpt/xhr/formdata/iteration.any.html`
+- `external/wpt/xhr/formdata/set-formelement.html`
+- `external/wpt/xhr/formdata/foreach.any.worker.html`
+- `external/wpt/xhr/formdata/get.any.worker.html`
+- `wpt_internal/form-objects/round-trip.html`
 - `wpt_internal/form-objects/idl.html`
 - `wpt_internal/form-objects/to-object.html`
-- `wpt_internal/form-objects/round-trip.html`
+- `wpt_internal/form-objects/edge-cases.html`
 - `wpt_internal/form-objects/fill-from.html`
 
 </details>
@@ -145,106 +142,106 @@ Ran 2026-12-26 06:40 UTC on Chromium [`dc3b9634bb`](https://chromium.googlesourc
 
 **Passed**: All 92 tests ran as expected.
 
-Chromium's existing web_tests in the folders patch.json lists, with the feature on. Only a test that fails with the patch and not without it counts.
+Chromium's existing web_tests in the folders patch.json lists, with the feature on. A test counts if it fails with the patch and not without it, or if it only passes some of the time and that isn't shown to happen without the patch too.
 
-Ran 2026-12-26 06:40 UTC on Chromium [`dc3b9634bb`](https://chromium.googlesource.com/chromium/src/+/dc3b9634bb4664b52211370ae928274251ffc280).
+Ran 2026-12-27 01:05 UTC on Chromium [`37b5b9c89f`](https://chromium.googlesource.com/chromium/src/+/37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259).
 
 92 tests: 92 passed.
 
 <details markdown="1"><summary>92 passed</summary>
 
-- `external/wpt/html/semantics/forms/the-form-element/form-elements-matches.html`
-- `external/wpt/html/semantics/forms/the-form-element/form-elements-nameditem-02.html`
-- `external/wpt/html/semantics/forms/the-form-element/form-elements-form-owner.html`
-- `external/wpt/html/semantics/forms/the-form-element/form-elements-sameobject.html`
-- `external/wpt/html/semantics/forms/the-form-element/form-action-reflection-with-base-url.html`
-- `external/wpt/html/semantics/forms/the-form-element/form-indexed-property-names.html`
-- `external/wpt/html/semantics/forms/the-form-element/form-elements-filter.html`
-- `external/wpt/html/semantics/forms/the-form-element/form-check-validity-crash.html`
-- `external/wpt/html/semantics/forms/the-form-element/form-attribute-form-owner.html`
-- `external/wpt/html/semantics/forms/the-form-element/form-controls-id-removal-crash.html`
-- `external/wpt/html/semantics/forms/the-form-element/form-action-in-inactive-document-crash.html`
-- `external/wpt/html/semantics/forms/the-form-element/form-action-submission.html`
-- `external/wpt/html/semantics/forms/the-form-element/form-action-submission-with-base-url.html`
-- `external/wpt/html/semantics/forms/the-form-element/form-indexed-element.html`
-- `external/wpt/html/semantics/forms/the-form-element/form-elements-nameditem-01.html`
-- `external/wpt/html/semantics/forms/the-form-element/form-elements-interfaces-01.html`
-- `external/wpt/html/semantics/forms/the-form-element/form-autocomplete.html`
-- `external/wpt/html/semantics/forms/the-form-element/form-indexed-element-shadow.html`
-- `external/wpt/html/semantics/forms/the-form-element/form-controls-nested-id-crash.html`
-- `external/wpt/html/semantics/forms/the-form-element/form-length.html`
-- `external/wpt/html/semantics/forms/the-form-element/form-checkvalidity.html`
-- `external/wpt/html/semantics/forms/the-form-element/form-action-reflection.html`
-- `external/wpt/html/semantics/forms/the-form-element/form-requestsubmit.html`
-- `external/wpt/html/semantics/forms/the-form-element/form-nameditem.html`
 - `external/wpt/html/semantics/forms/the-form-element/form-action.html`
-- `external/wpt/html/semantics/forms/form-submission-0/historical.window.html`
-- `external/wpt/html/semantics/forms/form-submission-0/submit-event.html`
-- `external/wpt/html/semantics/forms/form-submission-0/form-double-submit-requestsubmit.html`
-- `external/wpt/html/semantics/forms/form-submission-0/form-submit-invalid.html`
-- `external/wpt/html/semantics/forms/form-submission-0/form-submit-action.html`
+- `external/wpt/html/semantics/forms/the-form-element/form-controls-id-removal-crash.html`
+- `external/wpt/html/semantics/forms/the-form-element/form-elements-form-owner.html`
+- `external/wpt/html/semantics/forms/the-form-element/form-action-reflection-with-base-url.html`
+- `external/wpt/html/semantics/forms/the-form-element/form-indexed-element.html`
+- `external/wpt/html/semantics/forms/the-form-element/form-length.html`
+- `external/wpt/html/semantics/forms/the-form-element/form-action-in-inactive-document-crash.html`
+- `external/wpt/html/semantics/forms/the-form-element/form-action-reflection.html`
+- `external/wpt/html/semantics/forms/the-form-element/form-check-validity-crash.html`
+- `external/wpt/html/semantics/forms/the-form-element/form-elements-nameditem-01.html`
+- `external/wpt/html/semantics/forms/the-form-element/form-elements-matches.html`
+- `external/wpt/html/semantics/forms/the-form-element/form-elements-filter.html`
+- `external/wpt/html/semantics/forms/the-form-element/form-elements-nameditem-02.html`
+- `external/wpt/html/semantics/forms/the-form-element/form-controls-nested-id-crash.html`
+- `external/wpt/html/semantics/forms/the-form-element/form-nameditem.html`
+- `external/wpt/html/semantics/forms/the-form-element/form-elements-sameobject.html`
+- `external/wpt/html/semantics/forms/the-form-element/form-action-submission-with-base-url.html`
+- `external/wpt/html/semantics/forms/the-form-element/form-checkvalidity.html`
+- `external/wpt/html/semantics/forms/the-form-element/form-requestsubmit.html`
+- `external/wpt/html/semantics/forms/the-form-element/form-indexed-property-names.html`
+- `external/wpt/html/semantics/forms/the-form-element/form-indexed-element-shadow.html`
+- `external/wpt/html/semantics/forms/the-form-element/form-attribute-form-owner.html`
+- `external/wpt/html/semantics/forms/the-form-element/form-autocomplete.html`
+- `external/wpt/html/semantics/forms/the-form-element/form-action-submission.html`
+- `external/wpt/html/semantics/forms/the-form-element/form-elements-interfaces-01.html`
 - `external/wpt/html/semantics/forms/form-submission-0/url-encoded.html`
-- `external/wpt/html/semantics/forms/form-submission-0/action-encoding.html`
+- `external/wpt/html/semantics/forms/form-submission-0/getactionurl.html`
 - `external/wpt/html/semantics/forms/form-submission-0/form-submission-algorithm.html`
 - `external/wpt/html/semantics/forms/form-submission-0/form-data-set-empty-file.window.html`
-- `external/wpt/html/semantics/forms/form-submission-0/newline-normalization.html`
-- `external/wpt/html/semantics/forms/form-submission-0/SubmitEvent.window.html`
-- `external/wpt/html/semantics/forms/form-submission-0/form-double-submit-multiple-targets.html`
-- `external/wpt/html/semantics/forms/form-submission-0/getactionurl.html`
-- `external/wpt/html/semantics/forms/form-submission-0/form-double-submit-to-different-origin-frame.html`
-- `external/wpt/html/semantics/forms/form-submission-0/jsurl-navigation-then-form-submit.html`
-- `external/wpt/html/semantics/forms/form-submission-0/text-plain.window.html`
-- `external/wpt/html/semantics/forms/form-submission-0/form-submitters.html`
-- `external/wpt/html/semantics/forms/form-submission-0/form-double-submit-preventdefault-click.html`
-- `external/wpt/html/semantics/forms/form-submission-0/implicit-submission.optional.html`
-- `external/wpt/html/semantics/forms/form-submission-0/submit-entity-body.html`
-- `external/wpt/html/semantics/forms/form-submission-0/form-submit-iframe-then-location-navigate.html`
-- `external/wpt/html/semantics/forms/form-submission-0/form-double-submit-input-type-change.html`
-- `external/wpt/html/semantics/forms/form-submission-0/submit-button-clicked-in-data-document.html`
-- `external/wpt/html/semantics/forms/form-submission-0/submit-event-shadow-host.html`
 - `external/wpt/html/semantics/forms/form-submission-0/form-double-submit-2.html`
-- `external/wpt/html/semantics/forms/form-submission-0/FormDataEvent.window.html`
-- `external/wpt/html/semantics/forms/form-submission-0/form-double-submit.html`
-- `external/wpt/html/semantics/forms/form-submission-0/multipart-formdata.window.html`
-- `external/wpt/html/semantics/forms/form-submission-0/constructing-form-data-set.html`
 - `external/wpt/html/semantics/forms/form-submission-0/form-double-submit-default-action.html`
-- `external/wpt/html/semantics/forms/form-submission-0/urlencoded2.window.html`
-- `external/wpt/html/semantics/forms/form-submission-0/form-double-submit-preventdefault.html`
-- `external/wpt/html/semantics/forms/form-submission-0/form-double-submit-3.html`
+- `external/wpt/html/semantics/forms/form-submission-0/form-double-submit.html`
+- `external/wpt/html/semantics/forms/form-submission-0/form-submit-iframe-then-location-navigate.html`
+- `external/wpt/html/semantics/forms/form-submission-0/form-submit-invalid.html`
+- `external/wpt/html/semantics/forms/form-submission-0/form-double-submit-preventdefault-click.html`
 - `external/wpt/html/semantics/forms/form-submission-0/submission-checks.window.html`
-- `external/wpt/html/semantics/forms/form-submission-0/reparent-form-during-planned-navigation-task.html`
-- `external/wpt/html/semantics/forms/form-submission-0/request-submit-activation.html`
-- `external/wpt/html/semantics/forms/form-submission-0/submit-file.sub.html`
-- `external/wpt/html/semantics/forms/form-submission-0/form-data-set-usv.html`
-- `external/wpt/html/semantics/forms/form-submission-0/construct-entry-list-disassociate-crash.html`
+- `external/wpt/html/semantics/forms/form-submission-0/form-submitters.html`
+- `external/wpt/html/semantics/forms/form-submission-0/action-encoding.html`
+- `external/wpt/html/semantics/forms/form-submission-0/form-double-submit-to-different-origin-frame.html`
+- `external/wpt/html/semantics/forms/form-submission-0/form-double-submit-preventdefault.html`
 - `external/wpt/html/semantics/forms/form-submission-0/jsurl-form-submit.tentative.html`
+- `external/wpt/html/semantics/forms/form-submission-0/submit-button-clicked-in-data-document.html`
+- `external/wpt/html/semantics/forms/form-submission-0/form-double-submit-3.html`
+- `external/wpt/html/semantics/forms/form-submission-0/form-double-submit-multiple-targets.html`
+- `external/wpt/html/semantics/forms/form-submission-0/implicit-submission.optional.html`
+- `external/wpt/html/semantics/forms/form-submission-0/jsurl-navigation-then-form-submit.html`
+- `external/wpt/html/semantics/forms/form-submission-0/urlencoded2.window.html`
+- `external/wpt/html/semantics/forms/form-submission-0/submit-event.html`
+- `external/wpt/html/semantics/forms/form-submission-0/form-submit-action.html`
+- `external/wpt/html/semantics/forms/form-submission-0/text-plain.window.html`
+- `external/wpt/html/semantics/forms/form-submission-0/form-data-set-usv.html`
+- `external/wpt/html/semantics/forms/form-submission-0/multipart-formdata.window.html`
+- `external/wpt/html/semantics/forms/form-submission-0/form-double-submit-requestsubmit.html`
+- `external/wpt/html/semantics/forms/form-submission-0/submit-event-shadow-host.html`
+- `external/wpt/html/semantics/forms/form-submission-0/constructing-form-data-set.html`
+- `external/wpt/html/semantics/forms/form-submission-0/reparent-form-during-planned-navigation-task.html`
+- `external/wpt/html/semantics/forms/form-submission-0/FormDataEvent.window.html`
+- `external/wpt/html/semantics/forms/form-submission-0/submit-entity-body.html`
+- `external/wpt/html/semantics/forms/form-submission-0/SubmitEvent.window.html`
+- `external/wpt/html/semantics/forms/form-submission-0/form-double-submit-input-type-change.html`
+- `external/wpt/html/semantics/forms/form-submission-0/request-submit-activation.html`
+- `external/wpt/html/semantics/forms/form-submission-0/construct-entry-list-disassociate-crash.html`
+- `external/wpt/html/semantics/forms/form-submission-0/newline-normalization.html`
+- `external/wpt/html/semantics/forms/form-submission-0/submit-file.sub.html`
+- `external/wpt/html/semantics/forms/form-submission-0/historical.window.html`
+- `external/wpt/xhr/formdata/delete.any.worker.html`
 - `external/wpt/xhr/formdata/append.any.html`
-- `external/wpt/xhr/formdata/get.any.worker.html`
-- `external/wpt/xhr/formdata/set-blob.any.html`
-- `external/wpt/xhr/formdata/set.any.html`
-- `external/wpt/xhr/formdata/foreach.any.worker.html`
-- `external/wpt/xhr/formdata/foreach.any.html`
-- `external/wpt/xhr/formdata/delete-formelement.html`
-- `external/wpt/xhr/formdata/constructor-formelement.html`
-- `external/wpt/xhr/formdata/constructor.any.html`
-- `external/wpt/xhr/formdata/delete.any.html`
-- `external/wpt/xhr/formdata/constructor.any.worker.html`
-- `external/wpt/xhr/formdata/submitter-coordinate-value.html`
-- `external/wpt/xhr/formdata/set-blob.any.worker.html`
-- `external/wpt/xhr/formdata/has.any.worker.html`
-- `external/wpt/xhr/formdata/iteration.any.worker.html`
-- `external/wpt/xhr/formdata/append-formelement.html`
-- `external/wpt/xhr/formdata/set.any.worker.html`
-- `external/wpt/xhr/formdata/set-formelement.html`
 - `external/wpt/xhr/formdata/get.any.html`
-- `external/wpt/xhr/formdata/constructor-submitter-coordinate.html`
+- `external/wpt/xhr/formdata/set-formelement.html`
+- `external/wpt/xhr/formdata/append-formelement.html`
+- `external/wpt/xhr/formdata/constructor-submitter.html`
+- `external/wpt/xhr/formdata/foreach.any.html`
+- `external/wpt/xhr/formdata/get-formelement.html`
+- `external/wpt/xhr/formdata/iteration.any.worker.html`
+- `external/wpt/xhr/formdata/has.any.worker.html`
+- `external/wpt/xhr/formdata/has.any.html`
+- `external/wpt/xhr/formdata/set.any.worker.html`
+- `external/wpt/xhr/formdata/constructor-formelement.html`
+- `external/wpt/xhr/formdata/get.any.worker.html`
+- `external/wpt/xhr/formdata/submitter-coordinate-value.html`
+- `external/wpt/xhr/formdata/delete.any.html`
+- `external/wpt/xhr/formdata/constructor.any.html`
+- `external/wpt/xhr/formdata/set-blob.any.worker.html`
+- `external/wpt/xhr/formdata/foreach.any.worker.html`
+- `external/wpt/xhr/formdata/set-blob.any.html`
+- `external/wpt/xhr/formdata/constructor.any.worker.html`
 - `external/wpt/xhr/formdata/iteration.any.html`
 - `external/wpt/xhr/formdata/has-formelement.html`
-- `external/wpt/xhr/formdata/constructor-submitter.html`
-- `external/wpt/xhr/formdata/delete.any.worker.html`
+- `external/wpt/xhr/formdata/delete-formelement.html`
+- `external/wpt/xhr/formdata/set.any.html`
+- `external/wpt/xhr/formdata/constructor-submitter-coordinate.html`
 - `external/wpt/xhr/formdata/append.any.worker.html`
-- `external/wpt/xhr/formdata/get-formelement.html`
-- `external/wpt/xhr/formdata/has.any.html`
 
 </details>
 
@@ -271,4 +268,4 @@ The patch writer's review against Chromium's security guidelines.
 - Not run: reviewed by reading only.
 - Independent review: ok (compile risks checked against the base headers; re-entrancy, prototype pollution, gap limit, events and flag-off behaviour checked). The webexposed listings are updated.
 
-Config: [known failures on this PC](https://github.com/arronei/project-incubator/blob/main/config/known-failures.txt) · [how the checks work](https://github.com/arronei/project-incubator#quality-gates)
+Config: [confirmed flaky tests](https://github.com/arronei/project-incubator/blob/main/config/flaky-confirmed.json) · [how the checks work](https://github.com/arronei/project-incubator#quality-gates)
