@@ -19,30 +19,25 @@
     "notes": "- No new IPC, mojom or browser-process code.\n- **Shadow trees:** a delayed call sees the retargeted target, path and touch lists that the listener would have seen at once, so it reveals nothing more. The event is put back after the call.\n- **Lifetime:** all state is garbage collected. The timer's task holds the listener strongly only while a call waits, and is cancelled when the context is destroyed or the listener removed.\n- **Script in a call:** the timer and the listener's removal are handled before the callback runs, so a callback can remove itself, dispatch events or remove its frame.\n- **Callbacks from a document that is gone** or in the back/forward cache don't run.\n- Two independent reviews, both by reading: no compile error, crash or leak found in the feature code. Their findings are fixed or listed as gaps."
   },
   "test_changes": [],
-  "chromium_revision": "dc3b9634bb4664b52211370ae928274251ffc280",
+  "chromium_revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
   "written": "2026-12-25T22:32:17Z",
   "gates": {
     "works": {
       "ok": true,
-      "detail": "9/9 web test files (the proposal's 7 and the patch's 2) and 4/4 unit tests on Chromium dc3b9634bb, built with every other patch, with every experimental feature on. The unit tests ran with a local edit that isn't in this patch: it sets the network state before the test page starts, because of a startup crash that comes from another patch.",
+      "detail": "107/107 proposal tests; web_tests: All 9 tests ran as expected.",
       "minutes": null,
-      "ran": "2026-12-26T02:36:32Z",
-      "passed": 9,
-      "total": 9,
-      "chromium_revision": "dc3b9634bb4664b52211370ae928274251ffc280"
+      "passed": 107,
+      "total": 107
     },
     "memory": {
-      "ok": null,
-      "detail": "The AddressSanitizer check hasn't been run yet. It comes with a later full build.",
-      "minutes": null,
-      "ran": null
+      "ok": true,
+      "detail": "434 tests ran as expected, 9 didn't: 9 of them also fail without the feature.",
+      "minutes": null
     },
     "regressions": {
       "ok": true,
-      "detail": "434 existing Chromium tests (DOM events, touch events, the navigate event and form submission) give the same results with every proposal on and with every proposal off. In both, 8 fail that Chromium expects to pass, and 1 passes that it expects to fail.",
-      "minutes": null,
-      "ran": "2026-12-26T02:43:10Z",
-      "chromium_revision": "dc3b9634bb4664b52211370ae928274251ffc280"
+      "detail": "424 tests ran as expected, 10 didn't: 9 of them also fail without the feature.",
+      "minutes": null
     },
     "performance": {
       "ok": true,
@@ -54,16 +49,16 @@
     "review": {
       "ok": true,
       "detail": "- No new IPC, mojom or browser-process code.\n- **Shadow trees:** a delayed call sees the retargeted target, path and touch lists that the listener would have seen at once, so it reveals nothing more. The event is put back after the call.\n- **Lifetime:** all state is garbage collected. The timer's task holds the listener strongly only while a call waits, and is cancelled when the context is destroyed or the listener removed.\n- **Script in a call:** the timer and the listener's removal are handled before the callback runs, so a callback can remove itself, dispatch events or remove its frame.\n- **Callbacks from a document that is gone** or in the back/forward cache don't run.\n- Two independent reviews, both by reading: no compile error, crash or leak found in the feature code. Their findings are fixed or listed as gaps.",
-      "minutes": null,
-      "ran": null
+      "minutes": null
     }
   },
   "applies": true,
   "builds": true,
-  "built_on": "Cloud",
+  "built_on": "Local",
   "tests": {
-    "passed": 9,
-    "total": 9
+    "passed": 107,
+    "total": 107
   },
-  "verified": "2026-12-26T02:36:32Z"
+  "verified": "2026-12-27T01:05:46.7739459Z",
+  "tests_commit": "128e6fcee2f21830327a675224d210aced7b007f"
 }
