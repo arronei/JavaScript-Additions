@@ -36,9 +36,9 @@
       "minutes": null
     },
     "memory": {
-      "ok": false,
-      "detail": "252 tests ran as expected (251 passed, 1 didn't), 6 didn't: 5 of them also fail without the feature. Unsteady: external/wpt/resize-observer/observer-in-cross-origin-frame.sub.html.",
-      "minutes": 6.9
+      "ok": true,
+      "detail": "252 tests ran as expected (251 passed, 1 didn't), 6 didn't: 6 of them also fail without the feature.",
+      "minutes": 7.2
     },
     "regressions": {
       "ok": true,

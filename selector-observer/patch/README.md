@@ -23,7 +23,7 @@ them cover yet.
 | Check | Result | |
 | --- | --- | --- |
 | Works: the proposal's tests and the patch's own tests pass | Passed: 84/84 proposal tests; web_tests: All 7 tests ran as expected. | [Details](RESULTS.md#works) |
-| Memory safety: no errors under AddressSanitizer | Not passed: 252 tests ran as expected (251 passed, 1 didn't), 6 didn't: 5 of them also fail without the feature. Unsteady: external/wpt/resize-observer/observer-in-cross-origin-frame.sub.html. | [Details](RESULTS.md#memory-safety) |
+| Memory safety: no errors under AddressSanitizer | Passed: 252 tests ran as expected (251 passed, 1 didn't), 6 didn't: 6 of them also fail without the feature. | [Details](RESULTS.md#memory-safety) |
 | No regressions in existing Chromium tests | Passed: 246 tests ran as expected, 5 didn't: 5 of them also fail without the feature. | [Details](RESULTS.md#regressions) |
 | Performance: no more than 10% slower (coarse screen) | Pending: not run yet | [Details](RESULTS.md#performance) |
 | Security review | Passed: the notes are in Details | [Details](RESULTS.md#security-review) |

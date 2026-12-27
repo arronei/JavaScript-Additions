@@ -110,12 +110,12 @@
       ]
     },
     "memory": {
-      "ok": false,
-      "detail": "252 tests ran as expected (251 passed, 1 didn't), 6 didn't: 5 of them also fail without the feature. Unsteady: external/wpt/resize-observer/observer-in-cross-origin-frame.sub.html.",
-      "minutes": 6.9,
+      "ok": true,
+      "detail": "252 tests ran as expected (251 passed, 1 didn't), 6 didn't: 6 of them also fail without the feature.",
+      "minutes": 7.2,
       "summary": "252 tests ran as expected (251 passed, 1 didn't), 6 didn't:",
       "patch_version": "7254175d4f18606c",
-      "ran": "2026-12-27T03:12:51.7108635Z",
+      "ran": "12/27/2026 04:56:33",
       "chromium_revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
       "items": [
         {
@@ -135,71 +135,7 @@
           "log": null
         },
         {
-          "test": "external/wpt/html/webappapis/animation-frames/callback-exception.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/html/webappapis/animation-frames/callback-multicalls.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/html/webappapis/animation-frames/same-dispatch-time.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/html/webappapis/animation-frames/callback-invoked.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/html/webappapis/animation-frames/callback-handle.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/html/webappapis/animation-frames/cancel-pending.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/html/webappapis/animation-frames/cancel-invoked.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/html/webappapis/animation-frames/nested-raf-not-sync.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/html/webappapis/animation-frames/callback-timestamp.html",
+          "test": "external/wpt/html/webappapis/animation-frames/callback-cross-realm-report-exception.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -215,7 +151,71 @@
           "log": null
         },
         {
-          "test": "external/wpt/html/webappapis/animation-frames/callback-cross-realm-report-exception.html",
+          "test": "external/wpt/html/webappapis/animation-frames/nested-raf-not-sync.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/html/webappapis/animation-frames/cancel-pending.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/html/webappapis/animation-frames/callback-multicalls.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/html/webappapis/animation-frames/callback-invoked.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/html/webappapis/animation-frames/callback-exception.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/html/webappapis/animation-frames/same-dispatch-time.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/html/webappapis/animation-frames/callback-handle.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/html/webappapis/animation-frames/cancel-invoked.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/html/webappapis/animation-frames/callback-timestamp.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -231,6 +231,14 @@
           "log": null
         },
         {
+          "test": "external/wpt/resize-observer/iframe-same-origin.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
           "test": "external/wpt/resize-observer/observe-009.html",
           "status": "passed",
           "expected": "PASS",
@@ -239,7 +247,7 @@
           "log": null
         },
         {
-          "test": "external/wpt/resize-observer/idlharness.window.html",
+          "test": "external/wpt/resize-observer/observe-001.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -247,7 +255,7 @@
           "log": null
         },
         {
-          "test": "external/wpt/resize-observer/entry-size-arrays-cached.html",
+          "test": "external/wpt/resize-observer/observe-007.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -255,31 +263,7 @@
           "log": null
         },
         {
-          "test": "external/wpt/resize-observer/zoom-fractional.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/resize-observer/observe-020.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/resize-observer/observe-005.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/resize-observer/iframe-same-origin.html",
+          "test": "external/wpt/resize-observer/fragments.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -295,7 +279,47 @@
           "log": null
         },
         {
-          "test": "external/wpt/resize-observer/observe-013.html",
+          "test": "external/wpt/resize-observer/notify.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/resize-observer/observe-017.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/resize-observer/multiple-observers-with-mutation-crash.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/resize-observer/scrollbars-2.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/resize-observer/svg.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/resize-observer/observe-016.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -311,14 +335,6 @@
           "log": null
         },
         {
-          "test": "external/wpt/resize-observer/observe-006.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
           "test": "external/wpt/resize-observer/observe-010.html",
           "status": "passed",
           "expected": "PASS",
@@ -327,7 +343,7 @@
           "log": null
         },
         {
-          "test": "external/wpt/resize-observer/notify.html",
+          "test": "external/wpt/resize-observer/observe-018.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -335,45 +351,7 @@
           "log": null
         },
         {
-          "test": "external/wpt/resize-observer/observer-in-cross-origin-frame.sub.html",
-          "status": "unsteady",
-          "expected": "PASS",
-          "actual": "FAIL PASS",
-          "reason": "Failed, then passed when run again (FAIL PASS). Not yet compared with the feature off.",
-          "log": "Test output:\nThis is a testharness.js-based test.\n[FAIL] Cross-origin observer responds to explicitly set physical size\n  assert_equals: expected 200 but got 284\n[FAIL] When size is viewport-dependant, cross-origin observer responds to viewport size changes\n  assert_equals: expected 150 but got 200\nHarness: the test ran to completion.",
-          "signatures": [
-            "FAIL: asserts failed"
-          ],
-          "crashed_once": false,
-          "listed": false,
-          "recheck": true
-        },
-        {
-          "test": "external/wpt/resize-observer/observe-017.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/resize-observer/devicepixel.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/resize-observer/eventloop.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/resize-observer/svg-with-css-box-001.html",
+          "test": "external/wpt/resize-observer/ordering.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -389,7 +367,133 @@
           "log": null
         },
         {
-          "test": "external/wpt/resize-observer/devicepixel2.html",
+          "test": "external/wpt/resize-observer/change-layout-in-error.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/resize-observer/observe-006.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/resize-observer/idlharness.window.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/resize-observer/zoom.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/resize-observer/observe-019.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/resize-observer/observe-005.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/resize-observer/entry-size-arrays-cached.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/resize-observer/observer-in-cross-origin-frame.sub.html",
+          "status": "known failure",
+          "expected": "PASS",
+          "actual": "FAIL FAIL FAIL FAIL",
+          "reason": "Also fails with every proposal feature turned off in this build, four times out of four, so no proposal caused it.",
+          "log": "Test output:\nThis is a testharness.js-based test.\n[FAIL] Cross-origin observer responds to explicitly set physical size\n  assert_equals: expected 200 but got 284\n[FAIL] When size is viewport-dependant, cross-origin observer responds to viewport size changes\n  assert_equals: expected 150 but got 200\nHarness: the test ran to completion.",
+          "signatures": [
+            "FAIL: asserts failed"
+          ],
+          "crashed_once": false,
+          "listed": false,
+          "recheck": false
+        },
+        {
+          "test": "external/wpt/resize-observer/observe-015.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/resize-observer/svg-with-css-box-001.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/resize-observer/eventloop.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/resize-observer/observe-002.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/resize-observer/observe-013.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/resize-observer/observe-011.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/resize-observer/observe-004.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/resize-observer/devicepixel.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -413,7 +517,7 @@
           "log": null
         },
         {
-          "test": "external/wpt/resize-observer/observe-001.html",
+          "test": "external/wpt/resize-observer/observe-020.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -421,7 +525,7 @@
           "log": null
         },
         {
-          "test": "external/wpt/resize-observer/observe-011.html",
+          "test": "external/wpt/resize-observer/zoom-fractional.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -429,31 +533,7 @@
           "log": null
         },
         {
-          "test": "external/wpt/resize-observer/change-layout-in-error.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/resize-observer/observe-016.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/resize-observer/multiple-observers-with-mutation-crash.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/resize-observer/zoom.html",
+          "test": "external/wpt/resize-observer/devicepixel2.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -469,30 +549,6 @@
           "log": null
         },
         {
-          "test": "external/wpt/resize-observer/observe-002.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/resize-observer/svg.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/resize-observer/observe-015.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
           "test": "external/wpt/resize-observer/observe-003.html",
           "status": "passed",
           "expected": "PASS",
@@ -501,71 +557,7 @@
           "log": null
         },
         {
-          "test": "external/wpt/resize-observer/observe-019.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/resize-observer/observe-018.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/resize-observer/fragments.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/resize-observer/scrollbars-2.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/resize-observer/observe-007.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/resize-observer/observe-004.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/resize-observer/ordering.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/heading-pseudo-class-in-has.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/crashtests/nth-child-of-attribute-crash.html",
+          "test": "external/wpt/css/selectors/invalidation/insert-sibling-003.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -581,7 +573,7 @@
           "log": null
         },
         {
-          "test": "external/wpt/css/selectors/invalidation/nth-last-child-of-class-prefix.html",
+          "test": "external/wpt/css/selectors/invalidation/crashtests/nth-child-of-attribute-crash.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -589,7 +581,7 @@
           "log": null
         },
         {
-          "test": "external/wpt/css/selectors/invalidation/negated-always-matches-negated-last-of-type-when-ancestor-changes.html",
+          "test": "external/wpt/css/selectors/invalidation/sheet-attribute-selector.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -597,7 +589,15 @@
           "log": null
         },
         {
-          "test": "external/wpt/css/selectors/invalidation/host-has-shadow-tree-element-at-nonsubject-position.html",
+          "test": "external/wpt/css/selectors/invalidation/typed-child-indexed-pseudo-classes-in-has.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/insert-sibling-004.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -613,7 +613,7 @@
           "log": null
         },
         {
-          "test": "external/wpt/css/selectors/invalidation/nth-child-in-shadow-root.html",
+          "test": "external/wpt/css/selectors/invalidation/has-invalidation-first-in-sibling-chain.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -621,63 +621,7 @@
           "log": null
         },
         {
-          "test": "external/wpt/css/selectors/invalidation/is-where-pseudo-containing-hard-pseudo.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/focus-pseudo-classes-when-ancestor-changes.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/insert-sibling-001.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/nth-child-of-sibling.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/has-nested-pseudo-001-crash.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/has-pseudo-element-subject-child-mutation.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/nth-child-of-ids.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/has-invalidation-for-wiping-an-element.html",
+          "test": "external/wpt/css/selectors/invalidation/has-non-identifying-compound-insertion.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -693,7 +637,7 @@
           "log": null
         },
         {
-          "test": "external/wpt/css/selectors/invalidation/has-nested-pseudo-002-crash.html",
+          "test": "external/wpt/css/selectors/invalidation/input-in-range-disabled-crash.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -701,7 +645,7 @@
           "log": null
         },
         {
-          "test": "external/wpt/css/selectors/invalidation/nth-last-child-of-is.html",
+          "test": "external/wpt/css/selectors/invalidation/defined-in-has.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -709,7 +653,7 @@
           "log": null
         },
         {
-          "test": "external/wpt/css/selectors/invalidation/not-002.html",
+          "test": "external/wpt/css/selectors/invalidation/nth-child-of-attr.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -717,7 +661,7 @@
           "log": null
         },
         {
-          "test": "external/wpt/css/selectors/invalidation/has-unstyled.html",
+          "test": "external/wpt/css/selectors/invalidation/nth-last-child-of-class-prefix.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -725,7 +669,95 @@
           "log": null
         },
         {
-          "test": "external/wpt/css/selectors/invalidation/lang-pseudo-class-in-has-document-element.html",
+          "test": "external/wpt/css/selectors/invalidation/negated-is-always-matches-negated-first-of-type-when-ancestor-changes.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/part-lang.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/open-pseudo-class-in-has.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/is-pseudo-containing-sibling-relationship-in-has.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/first-child-last-child.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/negated-negated-first-of-type-when-ancestor-changes.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/lang-pseudo-class-in-has.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/negated-last-of-type-invalidation.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/negated-never-matches-negated-last-of-type-when-ancestor-changes.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/placeholder-shown.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/has-in-is-non-subject-compound.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/dir-pseudo-class-in-has.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -741,6 +773,206 @@
           "log": null
         },
         {
+          "test": "external/wpt/css/selectors/invalidation/input-in-range-with-disabled.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/has-sibling-insertion-removal.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/has-in-ancestor-position.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/nth-child-of-id-prefix.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/nth-last-child-of-sibling.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/has-in-sibling-position.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/nth-child-of-is.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/has-with-not.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/negated-nth-child-when-ancestor-changes.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/nth-child-in-shadow-root.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/class-id-attr.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/empty-pseudo-child-changes.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/has-with-nesting-parent-containing-complex.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/has-with-is-child-combinator.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/media-pseudo-classes-in-has.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/host-context-pseudo-class-in-has.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/is-where-pseudo-containing-hard-pseudo-and-never-matching.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/link-pseudo-class-in-has.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/selectorText-dynamic-001.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/is-where-pseudo-containing-hard-pseudo.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/any-link-attribute-removal.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/has-with-nth-child-sibling-remove.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/heading-pseudo-class-in-has-with-headingoffset.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/hover-active-pseudo-classes-when-ancestor-changes.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/negated-always-matches-negated-first-of-type-when-ancestor-changes.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
           "test": "external/wpt/css/selectors/invalidation/attribute-or-elemental-selectors-in-has.html",
           "status": "passed",
           "expected": "PASS",
@@ -749,7 +981,7 @@
           "log": null
         },
         {
-          "test": "external/wpt/css/selectors/invalidation/nth-last-child-of-pseudo-class.html",
+          "test": "external/wpt/css/selectors/invalidation/user-action-pseudo-classes-in-has.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -757,7 +989,7 @@
           "log": null
         },
         {
-          "test": "external/wpt/css/selectors/invalidation/nth-child-of-class-prefix.html",
+          "test": "external/wpt/css/selectors/invalidation/has-invalidation-for-wiping-an-element.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -765,7 +997,7 @@
           "log": null
         },
         {
-          "test": "external/wpt/css/selectors/invalidation/insert-sibling-002.html",
+          "test": "external/wpt/css/selectors/invalidation/has-pseudoclass-only.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -773,7 +1005,7 @@
           "log": null
         },
         {
-          "test": "external/wpt/css/selectors/invalidation/nth-last-child-when-ancestor-changes.html",
+          "test": "external/wpt/css/selectors/invalidation/nth-child-when-sibling-changes.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -781,12 +1013,58 @@
           "log": null
         },
         {
-          "test": "external/wpt/css/selectors/invalidation/has-with-pseudo-class.html",
+          "test": "external/wpt/css/selectors/invalidation/has-custom-state-crash.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
           "reason": null,
           "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/host-pseudo-class-in-has.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/nth-last-child-when-sibling-changes.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/part-pseudo.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/has-css-nesting-shared.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/has-complexity.html",
+          "status": "expected failure",
+          "expected": "CRASH PASS TIMEOUT FAIL",
+          "actual": "TIMEOUT",
+          "reason": "Chromium's test expectations already expect it to fail: CRASH PASS TIMEOUT FAIL.",
+          "log": null,
+          "signatures": [
+            "TIMEOUT: test timed out"
+          ],
+          "crashed_once": false,
+          "listed": true,
+          "recheck": false
         },
         {
           "test": "external/wpt/css/selectors/invalidation/nth-child-of-class.html",
@@ -805,877 +1083,7 @@
           "log": null
         },
         {
-          "test": "external/wpt/css/selectors/invalidation/has-nested-pseudo-003-crash.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/sibling.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
           "test": "external/wpt/css/selectors/invalidation/empty-pseudo-in-has.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/dir-pseudo-class-in-has.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/fullscreen-pseudo-class-in-has.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/has-side-effect.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/user-action-pseudo-classes-in-has.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/nth-child-of-attr-largedom.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/empty-pseudo-child-changes.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/has-sibling-propagation.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/state-in-has.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/has-in-sibling-position.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/has-pseudoclass-only.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/negated-is-always-matches-negated-first-of-type-when-ancestor-changes.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/media-pseudo-classes-in-has.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/nth-last-child-of-in-shadow-root.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/first-child-last-child.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/nth-last-child-of-attr.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/svg-mixed-case-attribute-xml.xhtml",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/nth-last-child-of-in-ancestor.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/is-pseudo-containing-complex-in-has.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/has-in-parent-position.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/nth-child-of-in-is.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/nth-last-child-of-class.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/has-custom-state-crash.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/nth-child-when-ancestor-changes.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/sheet-attribute-selector.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/has-pseudo-element.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/nth-last-child-containing-ancestor.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/has-in-ancestor-position.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/has-sibling.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/insert-sibling-003.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/defined-in-has.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/nth-child-when-sibling-changes.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/svg-mixed-case-attribute.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/nth-child-of-in-ancestor.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/has-complexity.html",
-          "status": "expected failure",
-          "expected": "TIMEOUT FAIL CRASH PASS",
-          "actual": "TIMEOUT",
-          "reason": "Chromium's test expectations already expect it to fail: TIMEOUT FAIL CRASH PASS.",
-          "log": null,
-          "signatures": [
-            "TIMEOUT: test timed out"
-          ],
-          "crashed_once": false,
-          "listed": true,
-          "recheck": false
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/not-pseudo-containing-complex-in-has.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/class-id-attr.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/nth-of-namespace-class-invalidation-crash.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/any-link-attribute-removal.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/negated-always-matches-negated-first-of-type-when-ancestor-changes.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/nth-child-containing-ancestor.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/heading-pseudo-class-in-has-with-slot-reassignment.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/has-sibling-insertion-removal.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/option-disabled-when-ancestor-changes.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/enabled-disabled.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/negated-has-in-nonsubject-position.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/has-in-adjacent-position.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/attribute-added-and-removed.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/part-lang.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/has-with-nth-child-sibling-remove.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/placeholder-shown.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/nth-last-child-of-in-is.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/link-pseudo-class-in-has.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/heading-pseudo-class-in-has-with-headingoffset.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/part-dir.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/location-pseudo-classes-in-has.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/negated-never-matches-negated-last-of-type-when-ancestor-changes.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/nth-child-whole-subtree-002.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/nth-child-whole-subtree.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/selectorText-dynamic-001.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/lang-pseudo-class-in-has.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/has-non-identifying-compound-insertion.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/negated-first-of-type-in-nonsubject-position.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/empty-pseudo-in-has-display-none.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/has-invalidation-first-in-sibling-chain.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/negated-is-never-matches-negated-first-of-type-when-ancestor-changes.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/host-has-shadow-tree-element-at-subject-position.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/sheet-going-away-001.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/input-pseudo-classes-in-has.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/negated-is-never-matches-negated-last-of-type-when-ancestor-changes.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/defined.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/nth-child-of-pseudo-class.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/subject-has-invalidation-with-display-none-anchor-element.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/input-in-range-with-disabled.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/open-pseudo-class-in-has.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/nth-child-of-checked.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/is-where-pseudo-containing-hard-pseudo-and-never-matching.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/typed-child-indexed-pseudo-classes-in-has.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/has-in-is-non-subject-compound.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/host-pseudo-class-in-has.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/negated-negated-last-of-type-when-ancestor-changes.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/has-shared-argument-multiple-rules.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/has-with-nth-child.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/negated-nth-child-when-ancestor-changes.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/is.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/lang-pseudo-class-in-has-multiple-document-elements.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/link-pseudo-in-has.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/nth-child-of-is.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/has-maybe-featureless.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/has-with-not.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/id-added-and-removed.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/has-with-is-child-combinator.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/negated-last-of-type-invalidation.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/nth-last-child-of-id-prefix.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/host-context-pseudo-class-in-has.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/not-pseudo-containing-sibling-relationship-in-has.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/negated-negated-first-of-type-when-ancestor-changes.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/lang-pseudo-class-in-has-xhtml.xhtml",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/nth-last-child-of-has.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/has-with-nesting-parent-containing-complex.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/nth-child-of-has.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/nth-last-child-when-sibling-changes.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/attribute.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/sheet-going-away-002.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/user-valid-user-invalid.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/insert-sibling-004.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/has-append-first-node.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -1691,7 +1099,7 @@
           "log": null
         },
         {
-          "test": "external/wpt/css/selectors/invalidation/nth-last-child-of-sibling.html",
+          "test": "external/wpt/css/selectors/invalidation/nth-last-child-of-attr.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -1699,7 +1107,7 @@
           "log": null
         },
         {
-          "test": "external/wpt/css/selectors/invalidation/child-indexed-pseudo-classes-in-has.html",
+          "test": "external/wpt/css/selectors/invalidation/has-unstyled.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -1707,7 +1115,7 @@
           "log": null
         },
         {
-          "test": "external/wpt/css/selectors/invalidation/nth-child-of-in-shadow-root.html",
+          "test": "external/wpt/css/selectors/invalidation/nth-last-child-of-in-is.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -1715,87 +1123,7 @@
           "log": null
         },
         {
-          "test": "external/wpt/css/selectors/invalidation/where.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/negated-is-always-matches-negated-last-of-type-when-ancestor-changes.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/media-loading-pseudo-classes-in-has.sub.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/part-pseudo.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/hover-active-pseudo-classes-when-ancestor-changes.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/input-in-range-disabled-crash.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/nth-child-of-attr.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/nth-last-child-in-shadow-root.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/has-with-nesting-parent-containing-hover.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/input-children-changed.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/css/selectors/invalidation/nth-child-of-id-prefix.html",
+          "test": "external/wpt/css/selectors/invalidation/not-pseudo-containing-complex-in-has.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -1811,7 +1139,7 @@
           "log": null
         },
         {
-          "test": "external/wpt/css/selectors/invalidation/is-pseudo-containing-sibling-relationship-in-has.html",
+          "test": "external/wpt/css/selectors/invalidation/negated-always-matches-negated-last-of-type-when-ancestor-changes.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -1819,7 +1147,7 @@
           "log": null
         },
         {
-          "test": "external/wpt/css/selectors/invalidation/has-css-nesting-shared.html",
+          "test": "external/wpt/css/selectors/invalidation/sheet-going-away-002.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -1827,7 +1155,7 @@
           "log": null
         },
         {
-          "test": "external/wpt/css/selectors/invalidation/target-pseudo-in-has.html",
+          "test": "external/wpt/css/selectors/invalidation/nth-last-child-of-is.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -1835,7 +1163,7 @@
           "log": null
         },
         {
-          "test": "external/wpt/css/selectors/invalidation/not-001.html",
+          "test": "external/wpt/css/selectors/invalidation/has-with-pseudo-class.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -1843,7 +1171,191 @@
           "log": null
         },
         {
-          "test": "external/wpt/css/selectors/invalidation/quirks-mode-stylesheet-dynamic-add-001.html",
+          "test": "external/wpt/css/selectors/invalidation/is.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/nth-child-of-in-is.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/has-with-nesting-parent-containing-hover.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/media-loading-pseudo-classes-in-has.sub.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/nth-last-child-when-ancestor-changes.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/nth-child-of-checked.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/has-nested-pseudo-001-crash.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/fullscreen-pseudo-class-in-has.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/negated-is-never-matches-negated-last-of-type-when-ancestor-changes.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/has-shared-argument-multiple-rules.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/has-pseudo-element-subject-child-mutation.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/lang-pseudo-class-in-has-xhtml.xhtml",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/negated-has-in-nonsubject-position.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/has-append-first-node.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/nth-last-child-of-in-ancestor.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/svg-mixed-case-attribute-xml.xhtml",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/nth-child-whole-subtree-002.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/has-side-effect.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/not-002.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/host-has-shadow-tree-element-at-subject-position.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/heading-pseudo-class-in-has-with-slot-reassignment.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/enabled-disabled.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/lang-pseudo-class-in-has-multiple-document-elements.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/has-in-adjacent-position.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -1859,7 +1371,495 @@
           "log": null
         },
         {
-          "test": "external/wpt/dom/abort/event.any.html",
+          "test": "external/wpt/css/selectors/invalidation/nth-child-of-class-prefix.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/id-added-and-removed.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/nth-child-of-sibling.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/child-indexed-pseudo-classes-in-has.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/quirks-mode-stylesheet-dynamic-add-001.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/nth-child-of-has.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/part-dir.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/option-disabled-when-ancestor-changes.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/has-nested-pseudo-003-crash.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/nth-last-child-of-has.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/has-nested-pseudo-002-crash.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/lang-pseudo-class-in-has-document-element.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/not-001.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/has-pseudo-element.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/sibling.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/sheet-going-away-001.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/subject-has-invalidation-with-display-none-anchor-element.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/nth-child-of-ids.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/negated-is-always-matches-negated-last-of-type-when-ancestor-changes.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/nth-last-child-of-class.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/where.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/negated-negated-last-of-type-when-ancestor-changes.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/host-has-shadow-tree-element-at-nonsubject-position.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/location-pseudo-classes-in-has.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/state-in-has.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/nth-child-of-attr-largedom.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/heading-pseudo-class-in-has.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/attribute-added-and-removed.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/attribute.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/nth-last-child-containing-ancestor.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/negated-is-never-matches-negated-first-of-type-when-ancestor-changes.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/nth-last-child-of-id-prefix.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/input-pseudo-classes-in-has.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/nth-of-namespace-class-invalidation-crash.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/nth-last-child-of-pseudo-class.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/has-with-nth-child.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/defined.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/nth-child-of-in-ancestor.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/has-sibling-propagation.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/focus-pseudo-classes-when-ancestor-changes.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/nth-child-of-in-shadow-root.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/input-children-changed.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/is-pseudo-containing-complex-in-has.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/nth-child-when-ancestor-changes.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/has-sibling.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/has-maybe-featureless.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/nth-child-whole-subtree.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/not-pseudo-containing-sibling-relationship-in-has.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/nth-last-child-in-shadow-root.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/empty-pseudo-in-has-display-none.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/insert-sibling-001.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/has-in-parent-position.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/insert-sibling-002.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/nth-last-child-of-in-shadow-root.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/link-pseudo-in-has.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/negated-first-of-type-in-nonsubject-position.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/user-valid-user-invalid.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/nth-child-containing-ancestor.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/nth-child-of-pseudo-class.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/svg-mixed-case-attribute.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/css/selectors/invalidation/target-pseudo-in-has.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/dom/abort/abort-signal-any.any.worker.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -1883,31 +1883,7 @@
           "log": null
         },
         {
-          "test": "external/wpt/dom/abort/AbortSignal.any.worker.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/dom/abort/event.any.worker.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/dom/abort/abort-signal-any.any.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/dom/abort/timeout.any.worker.html",
+          "test": "external/wpt/dom/abort/abort-signal-any-crash.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -1923,7 +1899,7 @@
           "log": null
         },
         {
-          "test": "external/wpt/dom/abort/abort-signal-any-crash.html",
+          "test": "external/wpt/dom/abort/timeout.any.worker.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -1931,7 +1907,23 @@
           "log": null
         },
         {
-          "test": "external/wpt/dom/abort/AbortSignal.any.html",
+          "test": "external/wpt/dom/abort/event.any.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/dom/abort/abort-signal-any.any.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/dom/abort/AbortSignal.any.worker.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -1947,14 +1939,6 @@
           "log": null
         },
         {
-          "test": "external/wpt/dom/abort/abort-signal-any.any.worker.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
           "test": "external/wpt/dom/abort/reason-constructor.html",
           "status": "passed",
           "expected": "PASS",
@@ -1963,7 +1947,7 @@
           "log": null
         },
         {
-          "test": "wpt_internal/selector-observer/idl.html",
+          "test": "external/wpt/dom/abort/AbortSignal.any.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -1971,7 +1955,7 @@
           "log": null
         },
         {
-          "test": "wpt_internal/selector-observer/entries.html",
+          "test": "external/wpt/dom/abort/event.any.worker.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -1979,7 +1963,7 @@
           "log": null
         },
         {
-          "test": "wpt_internal/selector-observer/timing.html",
+          "test": "webexposed/internal-properties-should-not-be-exposed.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -1987,7 +1971,21 @@
           "log": null
         },
         {
-          "test": "wpt_internal/selector-observer/matching.html",
+          "test": "webexposed/event-handler-content-attributes.html",
+          "status": "known failure",
+          "expected": "PASS",
+          "actual": "FAIL FAIL FAIL FAIL",
+          "reason": "Also fails with every proposal feature turned off in this build, four times out of four, so no proposal caused it.",
+          "log": "Test output:\nThis is a testharness.js-based test.\n[FAIL] Element event handler content attributes require an exposed IDL attribute\n  assert_array_equals: HTML, SVG, and MathML should agree on global event handler content attributes lengths differ, expected array [] length 0, got [\"onbeforereveal (html=true, svg=false, mathml=false)\", \"onconfirm (html=true, svg=false, mathml=false)\", \"ondecline (html=true, svg=false, mathml=false)\", \"onreveal (html=true, svg=false, mathml=false)\"] length 4\nHarness: the test ran to completion.",
+          "signatures": [
+            "FAIL: asserts failed"
+          ],
+          "crashed_once": false,
+          "listed": false,
+          "recheck": false
+        },
+        {
+          "test": "webexposed/feature-policy-features-platform-specific.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -1995,23 +1993,7 @@
           "log": null
         },
         {
-          "test": "wpt_internal/selector-observer/edge-cases.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "wpt_internal/selector-observer/stopping.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "wpt_internal/selector-observer/states.html",
+          "test": "webexposed/intl-number-format.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -2020,6 +2002,62 @@
         },
         {
           "test": "webexposed/global-interface-listing-shared-worker.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "webexposed/global-interface-listing-dedicated-worker.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "webexposed/webkit-focus-ring-not-exposed-to-standards-mode.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "webexposed/global-constructors-attributes.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "webexposed/intl-duration-format.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "webexposed/wake-lock.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "webexposed/event-target-in-prototype.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "webexposed/global-interface-listing-platform-specific-shared-worker.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -2046,37 +2084,7 @@
           ]
         },
         {
-          "test": "webexposed/css-properties-as-js-properties.html",
-          "status": "known failure",
-          "expected": "PASS",
-          "actual": "FAIL FAIL FAIL FAIL",
-          "reason": "Passes with only this feature on, and with every proposal feature off: another proposal in the combined build causes it.",
-          "log": "Test output:\nThis test (crudely) documents Blink's web-exposed CSS properties.  All changes to this list should go through Blink's feature review process: http://www.chromium.org/blink#new-features\naccentColor\nadditiveSymbols\nalignContent\nalignItems\nalignSelf\nalignmentBaseline\nall\nanchorName\nanchorScope\nanimation\nanimationComposition\nanimationDelay\nanimationDirection\nanimationDuration",
-          "signatures": [
-            "FAIL: text diff"
-          ],
-          "crashed_once": false,
-          "listed": false,
-          "recheck": false
-        },
-        {
-          "test": "webexposed/global-constructors-attributes-worker.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "webexposed/global-interface-listing-platform-specific.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "webexposed/webkit-focus-ring-not-exposed-to-standards-mode.html",
+          "test": "webexposed/feature-policy-features.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -2092,139 +2100,7 @@
           "log": null
         },
         {
-          "test": "webexposed/css-property-listing.html",
-          "status": "known failure",
-          "expected": "PASS",
-          "actual": "FAIL FAIL FAIL FAIL",
-          "reason": "Passes with only this feature on, and with every proposal feature off: another proposal in the combined build causes it.",
-          "log": "Test output:\nThis test documents Blink's web-exposed CSS properties.\nAll changes to this list should go through Blink's feature review process: http://www.chromium.org/blink#new-features\n[LONGHANDS]\n    -webkit-border-horizontal-spacing\n    -webkit-border-image\n    -webkit-border-vertical-spacing\n    -webkit-box-align\n    -webkit-box-decoration-break\n    -webkit-box-direction\n    -webkit-box-flex\n    -webkit-box-ordinal-group\n    -webkit-box-orient\n    -webkit-box-pack\n    -webkit-box-reflect\n    -webkit-font-smoothing",
-          "signatures": [
-            "FAIL: Unexpected Diff (+got, -want): + event-attribute + event-fire"
-          ],
-          "crashed_once": false,
-          "listed": false,
-          "recheck": false
-        },
-        {
-          "test": "webexposed/webkit-focus-ring-exposed-to-quirks-mode.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "webexposed/internal-properties-should-not-be-exposed.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "webexposed/global-interface-listing-platform-specific-dedicated-worker.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "webexposed/web-animations-api.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
           "test": "webexposed/intl-date-time-format.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "webexposed/feature-policy-features-platform-specific.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "webexposed/feature-policy-features.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "webexposed/wake-lock.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "webexposed/global-interface-listing-dedicated-worker.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "webexposed/event-handler-content-attributes.html",
-          "status": "known failure",
-          "expected": "PASS",
-          "actual": "FAIL FAIL FAIL FAIL",
-          "reason": "Also fails with every proposal feature turned off in this build, four times out of four, so no proposal caused it.",
-          "log": "Test output:\nThis is a testharness.js-based test.\n[FAIL] Element event handler content attributes require an exposed IDL attribute\n  assert_array_equals: HTML, SVG, and MathML should agree on global event handler content attributes lengths differ, expected array [] length 0, got [\"onbeforereveal (html=true, svg=false, mathml=false)\", \"onconfirm (html=true, svg=false, mathml=false)\", \"ondecline (html=true, svg=false, mathml=false)\", \"onreveal (html=true, svg=false, mathml=false)\"] length 4\nHarness: the test ran to completion.",
-          "signatures": [
-            "FAIL: asserts failed"
-          ],
-          "crashed_once": false,
-          "listed": false,
-          "recheck": false
-        },
-        {
-          "test": "webexposed/intl-duration-format.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "webexposed/global-constructors-attributes.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "webexposed/intl-number-format.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "webexposed/nonstable-css-properties.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "webexposed/event-target-in-prototype.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -2251,7 +2127,131 @@
           ]
         },
         {
-          "test": "webexposed/global-interface-listing-platform-specific-shared-worker.html",
+          "test": "webexposed/nonstable-css-properties.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "webexposed/css-properties-as-js-properties.html",
+          "status": "known failure",
+          "expected": "PASS",
+          "actual": "FAIL FAIL FAIL FAIL",
+          "reason": "Passes with only this feature on, and with every proposal feature off: another proposal in the combined build causes it.",
+          "log": "Test output:\nThis test (crudely) documents Blink's web-exposed CSS properties.  All changes to this list should go through Blink's feature review process: http://www.chromium.org/blink#new-features\naccentColor\nadditiveSymbols\nalignContent\nalignItems\nalignSelf\nalignmentBaseline\nall\nanchorName\nanchorScope\nanimation\nanimationComposition\nanimationDelay\nanimationDirection\nanimationDuration",
+          "signatures": [
+            "FAIL: text diff"
+          ],
+          "crashed_once": false,
+          "listed": false,
+          "recheck": false
+        },
+        {
+          "test": "webexposed/global-interface-listing-platform-specific.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "webexposed/css-property-listing.html",
+          "status": "known failure",
+          "expected": "PASS",
+          "actual": "FAIL FAIL FAIL FAIL",
+          "reason": "Passes with only this feature on, and with every proposal feature off: another proposal in the combined build causes it.",
+          "log": "Test output:\nThis test documents Blink's web-exposed CSS properties.\nAll changes to this list should go through Blink's feature review process: http://www.chromium.org/blink#new-features\n[LONGHANDS]\n    -webkit-border-horizontal-spacing\n    -webkit-border-image\n    -webkit-border-vertical-spacing\n    -webkit-box-align\n    -webkit-box-decoration-break\n    -webkit-box-direction\n    -webkit-box-flex\n    -webkit-box-ordinal-group\n    -webkit-box-orient\n    -webkit-box-pack\n    -webkit-box-reflect\n    -webkit-font-smoothing",
+          "signatures": [
+            "FAIL: Unexpected Diff (+got, -want): + event-attribute + event-fire"
+          ],
+          "crashed_once": false,
+          "listed": false,
+          "recheck": false
+        },
+        {
+          "test": "webexposed/web-animations-api.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "webexposed/global-interface-listing-platform-specific-dedicated-worker.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "webexposed/global-constructors-attributes-worker.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "webexposed/webkit-focus-ring-exposed-to-quirks-mode.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "wpt_internal/selector-observer/stopping.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "wpt_internal/selector-observer/edge-cases.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "wpt_internal/selector-observer/entries.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "wpt_internal/selector-observer/matching.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "wpt_internal/selector-observer/states.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "wpt_internal/selector-observer/timing.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "wpt_internal/selector-observer/idl.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
