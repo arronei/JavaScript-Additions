@@ -36,14 +36,14 @@
       "minutes": null
     },
     "memory": {
-      "ok": false,
-      "detail": "256 tests ran as expected, 6 didn't: 4 of them also fail without the feature. New failures: webexposed/element-instance-property-listing.html, webexposed/global-interface-listing.html",
-      "minutes": null
+      "ok": true,
+      "detail": "256 tests ran as expected (255 passed, 1 didn't), 6 didn't: 6 of them also fail without the feature.",
+      "minutes": 7.3
     },
     "regressions": {
-      "ok": false,
-      "detail": "245 tests ran as expected, 6 didn't: 4 of them also fail without the feature. New failures: webexposed/element-instance-property-listing.html, webexposed/global-interface-listing.html",
-      "minutes": null
+      "ok": true,
+      "detail": "246 tests ran as expected, 5 didn't: 5 of them also fail without the feature.",
+      "minutes": 1.4
     }
   },
   "applies": true,
