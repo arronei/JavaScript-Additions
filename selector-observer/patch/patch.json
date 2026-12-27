@@ -20,31 +20,39 @@
     "notes": "- No new IPC, mojom or browser-process code.\n- Targets are held weakly. A registration that waits for its last report is held until then, and all state is per similar-origin window agent and garbage collected.\n- The callback runs after the animation frame callbacks, never during style, layout or DOM changes. No script runs while an observer compares its matches.\n- Nothing cross-origin: a script can observe only a node that it already has, with the selectors `querySelectorAll()` takes. `:visited` never matches.\n- Independent review in two passes, by reading; the second covered the fixes made after the first. Their findings are fixed, except the cost per DOM change and the late removal of collected targets, which are listed as gaps.\n- The last small fixes had no second reviewer: holding a root while its check waits, and missing includes."
   },
   "test_changes": [],
-  "chromium_revision": "dc3b9634bb4664b52211370ae928274251ffc280",
+  "chromium_revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
   "written": "2026-12-26T00:26:10Z",
   "gates": {
     "works": {
       "ok": true,
-      "detail": "84/84 proposal tests on Chromium dc3b9634bb, in a one-off build with other patches and all their features on. The patch's 7 web test files, with its own `edge-cases.html`, passed too; subtests of passing files weren't counted. The build had two late fixes, missing includes, as uncommitted edits. That its code equals this patch was worked out afterwards, not recorded at the time.",
+      "detail": "84/84 proposal tests; web_tests: All 7 tests ran as expected.",
       "minutes": null,
-      "ran": "2026-12-25T23:54:31Z",
-      "chromium_revision": "dc3b9634bb4664b52211370ae928274251ffc280",
       "passed": 84,
       "total": 84
     },
     "review": {
       "ok": true,
-      "detail": "Independent review by reading, in two passes. The last small fixes came after the second pass and had no second reviewer.",
-      "minutes": null,
-      "ran": null
+      "detail": "- No new IPC, mojom or browser-process code.\n- Targets are held weakly. A registration that waits for its last report is held until then, and all state is per similar-origin window agent and garbage collected.\n- The callback runs after the animation frame callbacks, never during style, layout or DOM changes. No script runs while an observer compares its matches.\n- Nothing cross-origin: a script can observe only a node that it already has, with the selectors `querySelectorAll()` takes. `:visited` never matches.\n- Independent review in two passes, by reading; the second covered the fixes made after the first. Their findings are fixed, except the cost per DOM change and the late removal of collected targets, which are listed as gaps.\n- The last small fixes had no second reviewer: holding a root while its check waits, and missing includes.",
+      "minutes": null
+    },
+    "memory": {
+      "ok": false,
+      "detail": "252 tests ran as expected, 6 didn't: 4 of them also fail without the feature. New failures: webexposed/element-instance-property-listing.html, webexposed/global-interface-listing.html",
+      "minutes": null
+    },
+    "regressions": {
+      "ok": false,
+      "detail": "245 tests ran as expected, 6 didn't: 3 of them also fail without the feature. Unsteady: external/wpt/resize-observer/observer-in-cross-origin-frame.sub.html. New failures: webexposed/global-interface-listing.html, webexposed/element-instance-property-listing.html",
+      "minutes": null
     }
   },
   "applies": true,
   "builds": true,
-  "built_on": "Cloud",
+  "built_on": "Local",
   "tests": {
     "passed": 84,
     "total": 84
   },
-  "verified": "2026-12-26T03:32:54Z"
+  "verified": "2026-12-27T01:05:53.6521658Z",
+  "tests_commit": "269f57790382f6154e360fcc1bb95e5ebac926b7"
 }
