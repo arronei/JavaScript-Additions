@@ -4,28 +4,792 @@ Every test and check behind the [patch page](README.md)'s Checks table. For anyt
 
 ## Works
 
-**Passed**: 117/117 proposal tests on Chromium dc3b9634bb, in a one-off build with other patches and all their features on. The patch's 11 web test files, with its own `edge-cases.html`, passed too; subtests of passing files weren't counted. The build had two late fixes, missing includes, as uncommitted edits. That its code equals this patch was worked out afterwards, not recorded at the time.
+**Passed**: 117/117 proposal tests; web_tests: All 11 tests ran as expected.
 
 The proposal's own tests in Chrome with only this feature on, then the patch's web_tests in `wpt_internal/watch-selector`.
 
-Ran 2026-12-25 23:54 UTC on Chromium [`dc3b9634bb`](https://chromium.googlesource.com/chromium/src/+/dc3b9634bb4664b52211370ae928274251ffc280).
-No per-test record: this check ran before the results page existed, or has no tests.
+Ran 2026-12-27 01:05 UTC on Chromium [`37b5b9c89f`](https://chromium.googlesource.com/chromium/src/+/37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259).
+
+21 tests: 21 passed.
+
+<details markdown="1"><summary>21 passed</summary>
+
+- `watch-selector/tests/before-layout.html` (1/1 subtests)
+- `watch-selector/tests/callbacks.html` (16/16 subtests)
+- `watch-selector/tests/exceptions.html` (1/1 subtests)
+- `watch-selector/tests/idl.html` (9/9 subtests)
+- `watch-selector/tests/reporting.html` (15/15 subtests)
+- `watch-selector/tests/scheduling.html` (2/2 subtests)
+- `watch-selector/tests/selectors.html` (49/49 subtests)
+- `watch-selector/tests/shadow-trees.html` (4/4 subtests)
+- `watch-selector/tests/states.html` (14/14 subtests)
+- `watch-selector/tests/stopping.html` (6/6 subtests)
+- `wpt_internal/watch-selector/exceptions.html`
+- `wpt_internal/watch-selector/callbacks.html`
+- `wpt_internal/watch-selector/stopping.html`
+- `wpt_internal/watch-selector/reporting.html`
+- `wpt_internal/watch-selector/before-layout.html`
+- `wpt_internal/watch-selector/scheduling.html`
+- `wpt_internal/watch-selector/edge-cases.html`
+- `wpt_internal/watch-selector/states.html`
+- `wpt_internal/watch-selector/selectors.html`
+- `wpt_internal/watch-selector/idl.html`
+- `wpt_internal/watch-selector/shadow-trees.html`
+
+</details>
 
 ## Memory safety
 
-**Pending**
+**Not passed**: 256 tests ran as expected, 6 didn't: 4 of them also fail without the feature. New failures: webexposed/element-instance-property-listing.html, webexposed/global-interface-listing.html
 
-The patch's web_tests and the regression folders below, in an AddressSanitizer build with leak detection. A crash, memory error or leak fails a test.
+The patch's web_tests and the regression folders below, in an AddressSanitizer build with leak detection. A crash, memory error or leak fails a test, even if it passes when run again.
 
-This check is still running, or hasn't run yet for this version of the patch.
+Ran 2026-12-27 01:05 UTC on Chromium [`37b5b9c89f`](https://chromium.googlesource.com/chromium/src/+/37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259).
+
+265 tests: 255 passed, 3 skipped, 1 expected failure, 4 known failures, 2 failed.
+
+### Didn't pass or didn't run
+
+- `webexposed/element-instance-property-listing.html`: **failed** (FAIL FAIL FAIL FAIL). Failed. It also fails with every proposal feature turned off, but in a different way, so it still counts against this patch.
+  <details><summary>Log excerpt</summary>
+
+  <pre>Test output:
+  This test documents all properties on all element instances.
+  On success, you will see a series of &quot;PASS&quot; messages, followed by &quot;TEST COMPLETE&quot;.
+  [HTML NAMESPACE ELEMENT PROPERTIES]
+  namespace http://www.w3.org/1999/xhtml
+  &lt;common&gt;
+      property ATTRIBUTE_NODE
+      property CDATA_SECTION_NODE
+      property COMMENT_NODE
+      property DOCUMENT_FRAGMENT_NODE
+      property DOCUMENT_NODE
+      property DOCUMENT_POSITION_CONTAINED_BY
+      property DOCUMENT_POSITION_CONTAINS
+      property DOCUMENT_POSITION_DISCONNECTED
+      property DOCUMENT_POSITION_FOLLOWING
+      property DOCUMENT_POSITION_IMPLEMENTATION_SPECIFIC</pre>
+
+  </details>
+- `webexposed/global-interface-listing.html`: **failed** (FAIL FAIL FAIL FAIL). Failed. It also fails with every proposal feature turned off, but in a different way, so it still counts against this patch.
+  <details><summary>Log excerpt</summary>
+
+  <pre>Test output:
+  This test documents all interface attributes and methods on the global window object and element instances.
+  On success, you will see a series of &quot;PASS&quot; messages, followed by &quot;TEST COMPLETE&quot;.
+  [INTERFACES]
+  interface AbortController
+      attribute @@toStringTag
+      getter signal
+      method abort
+      method constructor
+  interface AbortSignal : EventTarget
+      static method abort
+      static method any
+      static method timeout
+      attribute @@toStringTag
+      getter aborted
+      getter onabort</pre>
+
+  </details>
+- `external/wpt/resize-observer/observer-in-cross-origin-frame.sub.html`: **known failure** (FAIL FAIL FAIL FAIL). Also fails with every proposal feature turned off in this build, four times out of four, so no proposal caused it.
+  <details><summary>Log excerpt</summary>
+
+  <pre>Test output:
+  This is a testharness.js-based test.
+  [FAIL] Cross-origin observer responds to explicitly set physical size
+    assert_equals: expected 200 but got 284
+  [FAIL] When size is viewport-dependant, cross-origin observer responds to viewport size changes
+    assert_equals: expected 150 but got 200
+  Harness: the test ran to completion.</pre>
+
+  </details>
+- `webexposed/css-properties-as-js-properties.html`: **known failure** (FAIL FAIL FAIL FAIL). Passes with only this feature on, and with every proposal feature off: another proposal in the combined build causes it.
+  <details><summary>Log excerpt</summary>
+
+  <pre>Test output:
+  This test (crudely) documents Blink&#39;s web-exposed CSS properties.  All changes to this list should go through Blink&#39;s feature review process: http://www.chromium.org/blink#new-features
+  accentColor
+  additiveSymbols
+  alignContent
+  alignItems
+  alignSelf
+  alignmentBaseline
+  all
+  anchorName
+  anchorScope
+  animation
+  animationComposition
+  animationDelay
+  animationDirection
+  animationDuration</pre>
+
+  </details>
+- `webexposed/event-handler-content-attributes.html`: **known failure** (FAIL FAIL FAIL FAIL). Also fails with every proposal feature turned off in this build, four times out of four, so no proposal caused it.
+  <details><summary>Log excerpt</summary>
+
+  <pre>Test output:
+  This is a testharness.js-based test.
+  [FAIL] Element event handler content attributes require an exposed IDL attribute
+    assert_array_equals: HTML, SVG, and MathML should agree on global event handler content attributes lengths differ, expected array [] length 0, got [&quot;onbeforereveal (html=true, svg=false, mathml=false)&quot;, &quot;onconfirm (html=true, svg=false, mathml=false)&quot;, &quot;ondecline (html=true, svg=false, mathml=false)&quot;, &quot;onreveal (html=true, svg=false, mathml=false)&quot;] length 4
+  Harness: the test ran to completion.</pre>
+
+  </details>
+- `webexposed/css-property-listing.html`: **known failure** (FAIL FAIL FAIL FAIL). Passes with only this feature on, and with every proposal feature off: another proposal in the combined build causes it.
+  <details><summary>Log excerpt</summary>
+
+  <pre>Test output:
+  This test documents Blink&#39;s web-exposed CSS properties.
+  All changes to this list should go through Blink&#39;s feature review process: http://www.chromium.org/blink#new-features
+  [LONGHANDS]
+      -webkit-border-horizontal-spacing
+      -webkit-border-image
+      -webkit-border-vertical-spacing
+      -webkit-box-align
+      -webkit-box-decoration-break
+      -webkit-box-direction
+      -webkit-box-flex
+      -webkit-box-ordinal-group
+      -webkit-box-orient
+      -webkit-box-pack
+      -webkit-box-reflect
+      -webkit-font-smoothing</pre>
+
+  </details>
+- `external/wpt/css/selectors/invalidation/has-complexity.html`: **expected failure** (TIMEOUT (alone: TIMEOUT)). Chromium's test expectations already expect it to fail: FAIL PASS CRASH TIMEOUT.
+- `external/wpt/resize-observer/scrollbars.html`: **skipped**. Chromium's test expectations skip it on this platform.
+- `external/wpt/html/webappapis/animation-frames/cancel-handle-manual.html`: **skipped**. A manual test: it needs a person, so run_web_tests never runs it.
+- `external/wpt/html/webappapis/animation-frames/spurious-frame-callbacks-optimization.html`: **skipped**. Chromium's NeverFixTests skips it: Servo browser specific (`external/wpt/html/webappapis/animation-frames/spurious-frame-callbacks-optimization.html [ Skip ]`)
+
+<details markdown="1"><summary>255 passed</summary>
+
+- `external/wpt/resize-observer/scrollbars-2.html`
+- `external/wpt/resize-observer/observe-005.html`
+- `external/wpt/resize-observer/observe-018.html`
+- `external/wpt/resize-observer/observe-020.html`
+- `external/wpt/resize-observer/change-layout-in-error.html`
+- `external/wpt/resize-observer/ordering.html`
+- `external/wpt/resize-observer/observe-001.html`
+- `external/wpt/resize-observer/devicepixel2.html`
+- `external/wpt/resize-observer/svg-with-css-box-001.html`
+- `external/wpt/resize-observer/zoom.html`
+- `external/wpt/resize-observer/entry-size-arrays-cached.html`
+- `external/wpt/resize-observer/observe-002.html`
+- `external/wpt/resize-observer/observe-009.html`
+- `external/wpt/resize-observer/observe-003.html`
+- `external/wpt/resize-observer/svg-with-css-box-002.svg`
+- `external/wpt/resize-observer/eventloop.html`
+- `external/wpt/resize-observer/observe-011.html`
+- `external/wpt/resize-observer/observe-016.html`
+- `external/wpt/resize-observer/svg.html`
+- `external/wpt/resize-observer/observe-010.html`
+- `external/wpt/resize-observer/iframe-same-origin.html`
+- `external/wpt/resize-observer/observe-008.html`
+- `external/wpt/resize-observer/callback-cross-realm-report-exception.html`
+- `external/wpt/resize-observer/calculate-depth-for-node.html`
+- `external/wpt/resize-observer/zoom-fractional.html`
+- `external/wpt/resize-observer/observe-007.html`
+- `external/wpt/resize-observer/observe-012.html`
+- `external/wpt/resize-observer/observe-017.html`
+- `external/wpt/resize-observer/observe-019.html`
+- `external/wpt/resize-observer/fragments.html`
+- `external/wpt/resize-observer/observe-004.html`
+- `external/wpt/resize-observer/notify.html`
+- `external/wpt/resize-observer/multiple-observers-with-mutation-crash.html`
+- `external/wpt/resize-observer/observe-014.html`
+- `external/wpt/resize-observer/devicepixel.html`
+- `external/wpt/resize-observer/observe-013.html`
+- `external/wpt/resize-observer/idlharness.window.html`
+- `external/wpt/resize-observer/observe-015.html`
+- `external/wpt/resize-observer/observe-006.html`
+- `external/wpt/html/webappapis/animation-frames/cancel-pending.html`
+- `external/wpt/html/webappapis/animation-frames/callback-cross-realm-report-exception.html`
+- `external/wpt/html/webappapis/animation-frames/callback-exception.html`
+- `external/wpt/html/webappapis/animation-frames/callback-handle.html`
+- `external/wpt/html/webappapis/animation-frames/nested-raf-not-sync.html`
+- `external/wpt/html/webappapis/animation-frames/same-dispatch-time.html`
+- `external/wpt/html/webappapis/animation-frames/callback-multicalls.html`
+- `external/wpt/html/webappapis/animation-frames/callback-timestamp.html`
+- `external/wpt/html/webappapis/animation-frames/callback-invoked.html`
+- `external/wpt/html/webappapis/animation-frames/cancel-invoked.html`
+- `external/wpt/html/webappapis/animation-frames/no-interference-timers.html`
+- `external/wpt/css/selectors/invalidation/is.html`
+- `external/wpt/css/selectors/invalidation/heading-pseudo-class-in-has-with-slot-reassignment.html`
+- `external/wpt/css/selectors/invalidation/input-children-changed.html`
+- `external/wpt/css/selectors/invalidation/hover-active-pseudo-classes-when-ancestor-changes.html`
+- `external/wpt/css/selectors/invalidation/nth-child-of-ids.html`
+- `external/wpt/css/selectors/invalidation/has-invalidation-after-removing-non-first-element.html`
+- `external/wpt/css/selectors/invalidation/nth-child-of-in-shadow-root.html`
+- `external/wpt/css/selectors/invalidation/insert-sibling-001.html`
+- `external/wpt/css/selectors/invalidation/has-with-is-child-combinator.html`
+- `external/wpt/css/selectors/invalidation/has-with-pseudo-class.html`
+- `external/wpt/css/selectors/invalidation/crashtests/has-pseudoclass-only-crash.html`
+- `external/wpt/css/selectors/invalidation/crashtests/nth-child-of-attribute-crash.html`
+- `external/wpt/css/selectors/invalidation/media-loading-pseudo-classes-in-has.sub.html`
+- `external/wpt/css/selectors/invalidation/is-pseudo-containing-complex-in-has.html`
+- `external/wpt/css/selectors/invalidation/insert-sibling-002.html`
+- `external/wpt/css/selectors/invalidation/nth-last-child-of-class.html`
+- `external/wpt/css/selectors/invalidation/nth-last-child-of-in-is.html`
+- `external/wpt/css/selectors/invalidation/nth-last-child-of-in-shadow-root.html`
+- `external/wpt/css/selectors/invalidation/nth-child-containing-ancestor.html`
+- `external/wpt/css/selectors/invalidation/class-id-attr.html`
+- `external/wpt/css/selectors/invalidation/host-has-shadow-tree-element-at-subject-position.html`
+- `external/wpt/css/selectors/invalidation/has-maybe-featureless.html`
+- `external/wpt/css/selectors/invalidation/nth-child-in-shadow-root.html`
+- `external/wpt/css/selectors/invalidation/negated-is-always-matches-negated-last-of-type-when-ancestor-changes.html`
+- `external/wpt/css/selectors/invalidation/negated-never-matches-negated-last-of-type-when-ancestor-changes.html`
+- `external/wpt/css/selectors/invalidation/nth-last-child-containing-ancestor.html`
+- `external/wpt/css/selectors/invalidation/empty-pseudo-in-has-display-none.html`
+- `external/wpt/css/selectors/invalidation/nth-last-child-of-attr.html`
+- `external/wpt/css/selectors/invalidation/selectorText-dynamic-001.html`
+- `external/wpt/css/selectors/invalidation/nth-child-of-sibling.html`
+- `external/wpt/css/selectors/invalidation/lang-pseudo-class-in-has.html`
+- `external/wpt/css/selectors/invalidation/nth-child-whole-subtree-002.html`
+- `external/wpt/css/selectors/invalidation/nth-last-child-of-in-ancestor.html`
+- `external/wpt/css/selectors/invalidation/sheet-going-away-001.html`
+- `external/wpt/css/selectors/invalidation/not-002.html`
+- `external/wpt/css/selectors/invalidation/has-css-nesting-shared.html`
+- `external/wpt/css/selectors/invalidation/host-has-shadow-tree-element-at-nonsubject-position.html`
+- `external/wpt/css/selectors/invalidation/host-context-pseudo-class-in-has.html`
+- `external/wpt/css/selectors/invalidation/insert-sibling-004.html`
+- `external/wpt/css/selectors/invalidation/open-pseudo-class-in-has.html`
+- `external/wpt/css/selectors/invalidation/negated-nth-child-when-ancestor-changes.html`
+- `external/wpt/css/selectors/invalidation/enabled-disabled.html`
+- `external/wpt/css/selectors/invalidation/has-pseudoclass-only.html`
+- `external/wpt/css/selectors/invalidation/negated-always-matches-negated-first-of-type-when-ancestor-changes.html`
+- `external/wpt/css/selectors/invalidation/negated-nth-last-child-when-ancestor-changes.html`
+- `external/wpt/css/selectors/invalidation/has-with-nth-child-sibling-remove.html`
+- `external/wpt/css/selectors/invalidation/subject-has-invalidation-with-display-none-anchor-element.html`
+- `external/wpt/css/selectors/invalidation/nth-last-child-of-ids.html`
+- `external/wpt/css/selectors/invalidation/state-in-has.html`
+- `external/wpt/css/selectors/invalidation/negated-is-always-matches-negated-first-of-type-when-ancestor-changes.html`
+- `external/wpt/css/selectors/invalidation/has-nested-pseudo-002-crash.html`
+- `external/wpt/css/selectors/invalidation/empty-pseudo-child-changes.html`
+- `external/wpt/css/selectors/invalidation/not-pseudo-containing-sibling-relationship-in-has.html`
+- `external/wpt/css/selectors/invalidation/nth-child-of-is.html`
+- `external/wpt/css/selectors/invalidation/input-in-range-in-has-with-readonly.html`
+- `external/wpt/css/selectors/invalidation/negated-always-matches-negated-last-of-type-when-ancestor-changes.html`
+- `external/wpt/css/selectors/invalidation/nth-child-of-in-is.html`
+- `external/wpt/css/selectors/invalidation/media-pseudo-classes-in-has.html`
+- `external/wpt/css/selectors/invalidation/has-in-ancestor-position.html`
+- `external/wpt/css/selectors/invalidation/lang-pseudo-class-in-has-document-element.html`
+- `external/wpt/css/selectors/invalidation/nth-child-of-in-ancestor.html`
+- `external/wpt/css/selectors/invalidation/any-link-pseudo.html`
+- `external/wpt/css/selectors/invalidation/user-valid-user-invalid.html`
+- `external/wpt/css/selectors/invalidation/is-pseudo-containing-sibling-relationship-in-has.html`
+- `external/wpt/css/selectors/invalidation/input-in-range-disabled-crash.html`
+- `external/wpt/css/selectors/invalidation/nth-child-whole-subtree.html`
+- `external/wpt/css/selectors/invalidation/nth-of-namespace-class-invalidation-crash.html`
+- `external/wpt/css/selectors/invalidation/nth-child-of-attr-largedom.html`
+- `external/wpt/css/selectors/invalidation/nth-child-of-id-prefix.html`
+- `external/wpt/css/selectors/invalidation/any-link-attribute-removal.html`
+- `external/wpt/css/selectors/invalidation/nth-child-of-checked.html`
+- `external/wpt/css/selectors/invalidation/dir-pseudo-class-in-has.html`
+- `external/wpt/css/selectors/invalidation/nth-child-of-pseudo-class.html`
+- `external/wpt/css/selectors/invalidation/nth-child-when-sibling-changes.html`
+- `external/wpt/css/selectors/invalidation/placeholder-shown.html`
+- `external/wpt/css/selectors/invalidation/sheet-attribute-selector.html`
+- `external/wpt/css/selectors/invalidation/defined-in-has.html`
+- `external/wpt/css/selectors/invalidation/option-disabled-when-ancestor-changes.html`
+- `external/wpt/css/selectors/invalidation/has-nested-pseudo-001-crash.html`
+- `external/wpt/css/selectors/invalidation/nth-last-child-of-sibling.html`
+- `external/wpt/css/selectors/invalidation/location-pseudo-classes-in-has.html`
+- `external/wpt/css/selectors/invalidation/child-indexed-pseudo-classes-in-has.html`
+- `external/wpt/css/selectors/invalidation/is-where-pseudo-containing-hard-pseudo-and-never-matching.html`
+- `external/wpt/css/selectors/invalidation/has-append-first-node.html`
+- `external/wpt/css/selectors/invalidation/is-where-pseudo-containing-hard-pseudo.html`
+- `external/wpt/css/selectors/invalidation/has-in-sibling-position.html`
+- `external/wpt/css/selectors/invalidation/nth-child-of-class-prefix.html`
+- `external/wpt/css/selectors/invalidation/svg-mixed-case-attribute.html`
+- `external/wpt/css/selectors/invalidation/has-in-is-non-subject-compound.html`
+- `external/wpt/css/selectors/invalidation/has-invalidation-for-wiping-an-element.html`
+- `external/wpt/css/selectors/invalidation/negated-last-of-type-invalidation.html`
+- `external/wpt/css/selectors/invalidation/has-invalidation-first-in-sibling-chain.html`
+- `external/wpt/css/selectors/invalidation/nth-child-of-class.html`
+- `external/wpt/css/selectors/invalidation/has-with-nesting-parent-containing-hover.html`
+- `external/wpt/css/selectors/invalidation/has-pseudo-element.html`
+- `external/wpt/css/selectors/invalidation/nth-last-child-of-is.html`
+- `external/wpt/css/selectors/invalidation/modal-pseudo-class-in-has.html`
+- `external/wpt/css/selectors/invalidation/nth-child-of-has.html`
+- `external/wpt/css/selectors/invalidation/has-sibling-propagation.html`
+- `external/wpt/css/selectors/invalidation/attribute-added-and-removed.html`
+- `external/wpt/css/selectors/invalidation/has-sibling.html`
+- `external/wpt/css/selectors/invalidation/id-added-and-removed.html`
+- `external/wpt/css/selectors/invalidation/sibling.html`
+- `external/wpt/css/selectors/invalidation/svg-mixed-case-attribute-xml.xhtml`
+- `external/wpt/css/selectors/invalidation/has-in-parent-position.html`
+- `external/wpt/css/selectors/invalidation/negated-is-never-matches-negated-first-of-type-when-ancestor-changes.html`
+- `external/wpt/css/selectors/invalidation/link-pseudo-class-in-has.html`
+- `external/wpt/css/selectors/invalidation/fullscreen-pseudo-class-in-has.html`
+- `external/wpt/css/selectors/invalidation/quirks-mode-stylesheet-dynamic-add-001.html`
+- `external/wpt/css/selectors/invalidation/heading-pseudo-class-in-has-with-headingoffset.html`
+- `external/wpt/css/selectors/invalidation/lang-pseudo-class-in-has-xhtml.xhtml`
+- `external/wpt/css/selectors/invalidation/has-unstyled.html`
+- `external/wpt/css/selectors/invalidation/has-with-nth-child.html`
+- `external/wpt/css/selectors/invalidation/input-pseudo-classes-in-has.html`
+- `external/wpt/css/selectors/invalidation/has-in-adjacent-position.html`
+- `external/wpt/css/selectors/invalidation/negated-has-in-nonsubject-position.html`
+- `external/wpt/css/selectors/invalidation/part-dir.html`
+- `external/wpt/css/selectors/invalidation/typed-child-indexed-pseudo-classes-in-has.html`
+- `external/wpt/css/selectors/invalidation/not-pseudo-containing-complex-in-has.html`
+- `external/wpt/css/selectors/invalidation/negated-negated-first-of-type-when-ancestor-changes.html`
+- `external/wpt/css/selectors/invalidation/first-child-last-child.html`
+- `external/wpt/css/selectors/invalidation/attribute-or-elemental-selectors-in-has.html`
+- `external/wpt/css/selectors/invalidation/has-with-nesting-parent-containing-complex.html`
+- `external/wpt/css/selectors/invalidation/has-sibling-insertion-removal.html`
+- `external/wpt/css/selectors/invalidation/nth-child-of-attr.html`
+- `external/wpt/css/selectors/invalidation/negated-first-of-type-in-nonsubject-position.html`
+- `external/wpt/css/selectors/invalidation/nth-child-when-ancestor-changes.html`
+- `external/wpt/css/selectors/invalidation/has-side-effect.html`
+- `external/wpt/css/selectors/invalidation/defined.html`
+- `external/wpt/css/selectors/invalidation/where.html`
+- `external/wpt/css/selectors/invalidation/insert-sibling-003.html`
+- `external/wpt/css/selectors/invalidation/nth-last-child-of-has.html`
+- `external/wpt/css/selectors/invalidation/link-pseudo-in-has.html`
+- `external/wpt/css/selectors/invalidation/nth-last-child-of-class-prefix.html`
+- `external/wpt/css/selectors/invalidation/has-shared-argument-multiple-rules.html`
+- `external/wpt/css/selectors/invalidation/negated-negated-last-of-type-when-ancestor-changes.html`
+- `external/wpt/css/selectors/invalidation/not-001.html`
+- `external/wpt/css/selectors/invalidation/heading-pseudo-class-in-has.html`
+- `external/wpt/css/selectors/invalidation/input-in-range-with-disabled.html`
+- `external/wpt/css/selectors/invalidation/nth-last-child-of-pseudo-class.html`
+- `external/wpt/css/selectors/invalidation/has-custom-state-crash.html`
+- `external/wpt/css/selectors/invalidation/nth-last-child-in-shadow-root.html`
+- `external/wpt/css/selectors/invalidation/nth-last-child-when-ancestor-changes.html`
+- `external/wpt/css/selectors/invalidation/negated-is-never-matches-negated-last-of-type-when-ancestor-changes.html`
+- `external/wpt/css/selectors/invalidation/empty-pseudo-in-has.html`
+- `external/wpt/css/selectors/invalidation/attribute.html`
+- `external/wpt/css/selectors/invalidation/has-nested-pseudo-003-crash.html`
+- `external/wpt/css/selectors/invalidation/nth-last-child-when-sibling-changes.html`
+- `external/wpt/css/selectors/invalidation/nth-last-child-of-id-prefix.html`
+- `external/wpt/css/selectors/invalidation/host-pseudo-class-in-has.html`
+- `external/wpt/css/selectors/invalidation/focus-pseudo-classes-when-ancestor-changes.html`
+- `external/wpt/css/selectors/invalidation/part-pseudo.html`
+- `external/wpt/css/selectors/invalidation/lang-pseudo-class-in-has-multiple-document-elements.html`
+- `external/wpt/css/selectors/invalidation/has-pseudo-element-subject-child-mutation.html`
+- `external/wpt/css/selectors/invalidation/user-action-pseudo-classes-in-has.html`
+- `external/wpt/css/selectors/invalidation/sheet-going-away-002.html`
+- `external/wpt/css/selectors/invalidation/has-with-not.html`
+- `external/wpt/css/selectors/invalidation/part-lang.html`
+- `external/wpt/css/selectors/invalidation/target-pseudo-in-has.html`
+- `external/wpt/css/selectors/invalidation/negated-never-matches-negated-first-of-type-when-ancestor-changes.html`
+- `external/wpt/css/selectors/invalidation/has-non-identifying-compound-insertion.html`
+- `external/wpt/dom/abort/abort-signal-timeout.html`
+- `external/wpt/dom/abort/event.any.html`
+- `external/wpt/dom/abort/abort-signal-any.any.html`
+- `external/wpt/dom/abort/abort-signal-any-crash.html`
+- `external/wpt/dom/abort/timeout.any.worker.html`
+- `external/wpt/dom/abort/timeout.any.html`
+- `external/wpt/dom/abort/AbortSignal.any.html`
+- `external/wpt/dom/abort/AbortSignal.any.worker.html`
+- `external/wpt/dom/abort/reason-constructor.html`
+- `external/wpt/dom/abort/event.any.worker.html`
+- `external/wpt/dom/abort/abort-signal-any.any.worker.html`
+- `external/wpt/dom/abort/crashtests/timeout-close.html`
+- `external/wpt/dom/abort/crashtests/any-on-abort.html`
+- `webexposed/event-target-in-prototype.html`
+- `webexposed/feature-policy-features.html`
+- `webexposed/webkit-focus-ring-exposed-to-quirks-mode.html`
+- `webexposed/internal-properties-should-not-be-exposed.html`
+- `webexposed/global-interface-listing-platform-specific-shared-worker.html`
+- `webexposed/global-interface-listing-shared-worker.html`
+- `webexposed/web-animations-api.html`
+- `webexposed/global-interface-listing-platform-specific-dedicated-worker.html`
+- `webexposed/global-constructors-attributes-worker.html`
+- `webexposed/global-constructors-attributes.html`
+- `webexposed/global-interface-listing-platform-specific.html`
+- `webexposed/permissions-attribute.html`
+- `webexposed/intl-duration-format.html`
+- `webexposed/feature-policy-features-platform-specific.html`
+- `webexposed/intl-number-format.html`
+- `webexposed/webkit-focus-ring-not-exposed-to-standards-mode.html`
+- `webexposed/global-interface-listing-dedicated-worker.html`
+- `webexposed/intl-date-time-format.html`
+- `webexposed/nonstable-css-properties.html`
+- `webexposed/wake-lock.html`
+- `wpt_internal/watch-selector/edge-cases.html`
+- `wpt_internal/watch-selector/shadow-trees.html`
+- `wpt_internal/watch-selector/stopping.html`
+- `wpt_internal/watch-selector/states.html`
+- `wpt_internal/watch-selector/callbacks.html`
+- `wpt_internal/watch-selector/selectors.html`
+- `wpt_internal/watch-selector/idl.html`
+- `wpt_internal/watch-selector/exceptions.html`
+- `wpt_internal/watch-selector/scheduling.html`
+- `wpt_internal/watch-selector/reporting.html`
+- `wpt_internal/watch-selector/before-layout.html`
+
+</details>
 
 ## Regressions
 
-**Pending**
+**Not passed**: 245 tests ran as expected, 6 didn't: 4 of them also fail without the feature. New failures: webexposed/element-instance-property-listing.html, webexposed/global-interface-listing.html
 
-Chromium's existing web_tests in the folders patch.json lists, with the feature on. Only a test that fails with the patch and not without it counts.
+Chromium's existing web_tests in the folders patch.json lists, with the feature on. A test counts if it fails with the patch and not without it, or if it only passes some of the time and that isn't shown to happen without the patch too.
 
-This check is still running, or hasn't run yet for this version of the patch.
+Ran 2026-12-27 01:05 UTC on Chromium [`37b5b9c89f`](https://chromium.googlesource.com/chromium/src/+/37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259).
+
+254 tests: 245 passed, 3 skipped, 4 known failures, 2 failed.
+
+### Didn't pass or didn't run
+
+- `webexposed/element-instance-property-listing.html`: **failed** (FAIL FAIL FAIL FAIL). Failed. It also fails with every proposal feature turned off, but in a different way, so it still counts against this patch.
+  <details><summary>Log excerpt</summary>
+
+  <pre>Test output:
+  This test documents all properties on all element instances.
+  On success, you will see a series of &quot;PASS&quot; messages, followed by &quot;TEST COMPLETE&quot;.
+  [HTML NAMESPACE ELEMENT PROPERTIES]
+  namespace http://www.w3.org/1999/xhtml
+  &lt;common&gt;
+      property ATTRIBUTE_NODE
+      property CDATA_SECTION_NODE
+      property COMMENT_NODE
+      property DOCUMENT_FRAGMENT_NODE
+      property DOCUMENT_NODE
+      property DOCUMENT_POSITION_CONTAINED_BY
+      property DOCUMENT_POSITION_CONTAINS
+      property DOCUMENT_POSITION_DISCONNECTED
+      property DOCUMENT_POSITION_FOLLOWING
+      property DOCUMENT_POSITION_IMPLEMENTATION_SPECIFIC</pre>
+
+  </details>
+- `webexposed/global-interface-listing.html`: **failed** (FAIL FAIL FAIL FAIL). Failed. It also fails with every proposal feature turned off, but in a different way, so it still counts against this patch.
+  <details><summary>Log excerpt</summary>
+
+  <pre>Test output:
+  This test documents all interface attributes and methods on the global window object and element instances.
+  On success, you will see a series of &quot;PASS&quot; messages, followed by &quot;TEST COMPLETE&quot;.
+  [INTERFACES]
+  interface AbortController
+      attribute @@toStringTag
+      getter signal
+      method abort
+      method constructor
+  interface AbortSignal : EventTarget
+      static method abort
+      static method any
+      static method timeout
+      attribute @@toStringTag
+      getter aborted
+      getter onabort</pre>
+
+  </details>
+- `external/wpt/resize-observer/observer-in-cross-origin-frame.sub.html`: **known failure** (FAIL FAIL FAIL FAIL). Also fails with every proposal feature turned off in this build, four times out of four, so no proposal caused it.
+  <details><summary>Log excerpt</summary>
+
+  <pre>Test output:
+  This is a testharness.js-based test.
+  [FAIL] Cross-origin observer responds to explicitly set physical size
+    assert_equals: expected 200 but got 284
+  Harness: the test ran to completion.</pre>
+
+  </details>
+- `webexposed/css-property-listing.html`: **known failure** (FAIL FAIL FAIL FAIL). Passes with only this feature on, and with every proposal feature off: another proposal in the combined build causes it.
+  <details><summary>Log excerpt</summary>
+
+  <pre>Test output:
+  This test documents Blink&#39;s web-exposed CSS properties.
+  All changes to this list should go through Blink&#39;s feature review process: http://www.chromium.org/blink#new-features
+  [LONGHANDS]
+      -webkit-border-horizontal-spacing
+      -webkit-border-image
+      -webkit-border-vertical-spacing
+      -webkit-box-align
+      -webkit-box-decoration-break
+      -webkit-box-direction
+      -webkit-box-flex
+      -webkit-box-ordinal-group
+      -webkit-box-orient
+      -webkit-box-pack
+      -webkit-box-reflect
+      -webkit-font-smoothing</pre>
+
+  </details>
+- `webexposed/event-handler-content-attributes.html`: **known failure** (FAIL FAIL FAIL FAIL). Also fails with every proposal feature turned off in this build, four times out of four, so no proposal caused it.
+  <details><summary>Log excerpt</summary>
+
+  <pre>Test output:
+  This is a testharness.js-based test.
+  [FAIL] Element event handler content attributes require an exposed IDL attribute
+    assert_array_equals: HTML, SVG, and MathML should agree on global event handler content attributes lengths differ, expected array [] length 0, got [&quot;onbeforereveal (html=true, svg=false, mathml=false)&quot;, &quot;onconfirm (html=true, svg=false, mathml=false)&quot;, &quot;ondecline (html=true, svg=false, mathml=false)&quot;, &quot;onreveal (html=true, svg=false, mathml=false)&quot;] length 4
+  Harness: the test ran to completion.</pre>
+
+  </details>
+- `webexposed/css-properties-as-js-properties.html`: **known failure** (FAIL FAIL FAIL FAIL). Passes with only this feature on, and with every proposal feature off: another proposal in the combined build causes it.
+  <details><summary>Log excerpt</summary>
+
+  <pre>Test output:
+  This test (crudely) documents Blink&#39;s web-exposed CSS properties.  All changes to this list should go through Blink&#39;s feature review process: http://www.chromium.org/blink#new-features
+  accentColor
+  additiveSymbols
+  alignContent
+  alignItems
+  alignSelf
+  alignmentBaseline
+  all
+  anchorName
+  anchorScope
+  animation
+  animationComposition
+  animationDelay
+  animationDirection
+  animationDuration</pre>
+
+  </details>
+- `external/wpt/html/webappapis/animation-frames/spurious-frame-callbacks-optimization.html`: **skipped**. Chromium's NeverFixTests skips it: Servo browser specific (`external/wpt/html/webappapis/animation-frames/spurious-frame-callbacks-optimization.html [ Skip ]`)
+- `external/wpt/html/webappapis/animation-frames/cancel-handle-manual.html`: **skipped**. A manual test: it needs a person, so run_web_tests never runs it.
+- `external/wpt/resize-observer/scrollbars.html`: **skipped**. Chromium's test expectations skip it on this platform.
+
+<details markdown="1"><summary>245 passed</summary>
+
+- `external/wpt/html/webappapis/animation-frames/callback-exception.html`
+- `external/wpt/html/webappapis/animation-frames/callback-multicalls.html`
+- `external/wpt/html/webappapis/animation-frames/callback-invoked.html`
+- `external/wpt/html/webappapis/animation-frames/callback-cross-realm-report-exception.html`
+- `external/wpt/html/webappapis/animation-frames/no-interference-timers.html`
+- `external/wpt/html/webappapis/animation-frames/same-dispatch-time.html`
+- `external/wpt/html/webappapis/animation-frames/cancel-pending.html`
+- `external/wpt/html/webappapis/animation-frames/nested-raf-not-sync.html`
+- `external/wpt/html/webappapis/animation-frames/callback-timestamp.html`
+- `external/wpt/html/webappapis/animation-frames/cancel-invoked.html`
+- `external/wpt/html/webappapis/animation-frames/callback-handle.html`
+- `external/wpt/resize-observer/observe-011.html`
+- `external/wpt/resize-observer/observe-017.html`
+- `external/wpt/resize-observer/observe-003.html`
+- `external/wpt/resize-observer/idlharness.window.html`
+- `external/wpt/resize-observer/observe-020.html`
+- `external/wpt/resize-observer/devicepixel.html`
+- `external/wpt/resize-observer/observe-006.html`
+- `external/wpt/resize-observer/notify.html`
+- `external/wpt/resize-observer/observe-015.html`
+- `external/wpt/resize-observer/observe-016.html`
+- `external/wpt/resize-observer/observe-010.html`
+- `external/wpt/resize-observer/observe-008.html`
+- `external/wpt/resize-observer/observe-009.html`
+- `external/wpt/resize-observer/scrollbars-2.html`
+- `external/wpt/resize-observer/devicepixel2.html`
+- `external/wpt/resize-observer/entry-size-arrays-cached.html`
+- `external/wpt/resize-observer/svg-with-css-box-002.svg`
+- `external/wpt/resize-observer/zoom.html`
+- `external/wpt/resize-observer/ordering.html`
+- `external/wpt/resize-observer/zoom-fractional.html`
+- `external/wpt/resize-observer/observe-002.html`
+- `external/wpt/resize-observer/change-layout-in-error.html`
+- `external/wpt/resize-observer/svg-with-css-box-001.html`
+- `external/wpt/resize-observer/svg.html`
+- `external/wpt/resize-observer/observe-013.html`
+- `external/wpt/resize-observer/observe-018.html`
+- `external/wpt/resize-observer/calculate-depth-for-node.html`
+- `external/wpt/resize-observer/callback-cross-realm-report-exception.html`
+- `external/wpt/resize-observer/observe-019.html`
+- `external/wpt/resize-observer/fragments.html`
+- `external/wpt/resize-observer/observe-001.html`
+- `external/wpt/resize-observer/multiple-observers-with-mutation-crash.html`
+- `external/wpt/resize-observer/observe-004.html`
+- `external/wpt/resize-observer/observe-012.html`
+- `external/wpt/resize-observer/observe-005.html`
+- `external/wpt/resize-observer/observe-014.html`
+- `external/wpt/resize-observer/eventloop.html`
+- `external/wpt/resize-observer/iframe-same-origin.html`
+- `external/wpt/resize-observer/observe-007.html`
+- `external/wpt/css/selectors/invalidation/crashtests/has-pseudoclass-only-crash.html`
+- `external/wpt/css/selectors/invalidation/crashtests/nth-child-of-attribute-crash.html`
+- `external/wpt/css/selectors/invalidation/nth-last-child-of-has.html`
+- `external/wpt/css/selectors/invalidation/nth-child-of-ids.html`
+- `external/wpt/css/selectors/invalidation/has-custom-state-crash.html`
+- `external/wpt/css/selectors/invalidation/heading-pseudo-class-in-has-with-headingoffset.html`
+- `external/wpt/css/selectors/invalidation/negated-is-never-matches-negated-last-of-type-when-ancestor-changes.html`
+- `external/wpt/css/selectors/invalidation/target-pseudo-in-has.html`
+- `external/wpt/css/selectors/invalidation/negated-always-matches-negated-first-of-type-when-ancestor-changes.html`
+- `external/wpt/css/selectors/invalidation/selectorText-dynamic-001.html`
+- `external/wpt/css/selectors/invalidation/heading-pseudo-class-in-has-with-slot-reassignment.html`
+- `external/wpt/css/selectors/invalidation/nth-last-child-of-id-prefix.html`
+- `external/wpt/css/selectors/invalidation/nth-child-of-checked.html`
+- `external/wpt/css/selectors/invalidation/negated-last-of-type-invalidation.html`
+- `external/wpt/css/selectors/invalidation/part-lang.html`
+- `external/wpt/css/selectors/invalidation/has-nested-pseudo-002-crash.html`
+- `external/wpt/css/selectors/invalidation/input-in-range-with-disabled.html`
+- `external/wpt/css/selectors/invalidation/nth-child-of-sibling.html`
+- `external/wpt/css/selectors/invalidation/modal-pseudo-class-in-has.html`
+- `external/wpt/css/selectors/invalidation/nth-child-of-in-ancestor.html`
+- `external/wpt/css/selectors/invalidation/sheet-attribute-selector.html`
+- `external/wpt/css/selectors/invalidation/nth-of-namespace-class-invalidation-crash.html`
+- `external/wpt/css/selectors/invalidation/is.html`
+- `external/wpt/css/selectors/invalidation/placeholder-shown.html`
+- `external/wpt/css/selectors/invalidation/nth-child-whole-subtree-002.html`
+- `external/wpt/css/selectors/invalidation/has-with-not.html`
+- `external/wpt/css/selectors/invalidation/has-complexity.html`
+- `external/wpt/css/selectors/invalidation/nth-last-child-of-sibling.html`
+- `external/wpt/css/selectors/invalidation/negated-is-always-matches-negated-first-of-type-when-ancestor-changes.html`
+- `external/wpt/css/selectors/invalidation/lang-pseudo-class-in-has-document-element.html`
+- `external/wpt/css/selectors/invalidation/typed-child-indexed-pseudo-classes-in-has.html`
+- `external/wpt/css/selectors/invalidation/insert-sibling-003.html`
+- `external/wpt/css/selectors/invalidation/defined-in-has.html`
+- `external/wpt/css/selectors/invalidation/enabled-disabled.html`
+- `external/wpt/css/selectors/invalidation/lang-pseudo-class-in-has.html`
+- `external/wpt/css/selectors/invalidation/insert-sibling-002.html`
+- `external/wpt/css/selectors/invalidation/has-with-nth-child-sibling-remove.html`
+- `external/wpt/css/selectors/invalidation/host-has-shadow-tree-element-at-subject-position.html`
+- `external/wpt/css/selectors/invalidation/has-with-nesting-parent-containing-complex.html`
+- `external/wpt/css/selectors/invalidation/host-pseudo-class-in-has.html`
+- `external/wpt/css/selectors/invalidation/first-child-last-child.html`
+- `external/wpt/css/selectors/invalidation/attribute-added-and-removed.html`
+- `external/wpt/css/selectors/invalidation/has-append-first-node.html`
+- `external/wpt/css/selectors/invalidation/nth-last-child-of-attr.html`
+- `external/wpt/css/selectors/invalidation/nth-child-of-pseudo-class.html`
+- `external/wpt/css/selectors/invalidation/sheet-going-away-002.html`
+- `external/wpt/css/selectors/invalidation/nth-child-of-is.html`
+- `external/wpt/css/selectors/invalidation/nth-child-of-attr.html`
+- `external/wpt/css/selectors/invalidation/nth-child-of-id-prefix.html`
+- `external/wpt/css/selectors/invalidation/nth-child-when-sibling-changes.html`
+- `external/wpt/css/selectors/invalidation/negated-negated-last-of-type-when-ancestor-changes.html`
+- `external/wpt/css/selectors/invalidation/nth-last-child-of-in-shadow-root.html`
+- `external/wpt/css/selectors/invalidation/has-sibling-propagation.html`
+- `external/wpt/css/selectors/invalidation/not-001.html`
+- `external/wpt/css/selectors/invalidation/nth-last-child-of-class-prefix.html`
+- `external/wpt/css/selectors/invalidation/not-pseudo-containing-sibling-relationship-in-has.html`
+- `external/wpt/css/selectors/invalidation/location-pseudo-classes-in-has.html`
+- `external/wpt/css/selectors/invalidation/negated-negated-first-of-type-when-ancestor-changes.html`
+- `external/wpt/css/selectors/invalidation/child-indexed-pseudo-classes-in-has.html`
+- `external/wpt/css/selectors/invalidation/class-id-attr.html`
+- `external/wpt/css/selectors/invalidation/media-loading-pseudo-classes-in-has.sub.html`
+- `external/wpt/css/selectors/invalidation/nth-last-child-of-ids.html`
+- `external/wpt/css/selectors/invalidation/svg-mixed-case-attribute-xml.xhtml`
+- `external/wpt/css/selectors/invalidation/has-in-adjacent-position.html`
+- `external/wpt/css/selectors/invalidation/sibling.html`
+- `external/wpt/css/selectors/invalidation/negated-first-of-type-in-nonsubject-position.html`
+- `external/wpt/css/selectors/invalidation/part-pseudo.html`
+- `external/wpt/css/selectors/invalidation/nth-last-child-of-class.html`
+- `external/wpt/css/selectors/invalidation/insert-sibling-001.html`
+- `external/wpt/css/selectors/invalidation/has-shared-argument-multiple-rules.html`
+- `external/wpt/css/selectors/invalidation/nth-child-containing-ancestor.html`
+- `external/wpt/css/selectors/invalidation/hover-active-pseudo-classes-when-ancestor-changes.html`
+- `external/wpt/css/selectors/invalidation/nth-last-child-in-shadow-root.html`
+- `external/wpt/css/selectors/invalidation/nth-last-child-of-in-ancestor.html`
+- `external/wpt/css/selectors/invalidation/has-invalidation-after-removing-non-first-element.html`
+- `external/wpt/css/selectors/invalidation/has-with-pseudo-class.html`
+- `external/wpt/css/selectors/invalidation/has-with-nesting-parent-containing-hover.html`
+- `external/wpt/css/selectors/invalidation/fullscreen-pseudo-class-in-has.html`
+- `external/wpt/css/selectors/invalidation/link-pseudo-class-in-has.html`
+- `external/wpt/css/selectors/invalidation/nth-child-of-in-is.html`
+- `external/wpt/css/selectors/invalidation/negated-always-matches-negated-last-of-type-when-ancestor-changes.html`
+- `external/wpt/css/selectors/invalidation/has-pseudo-element.html`
+- `external/wpt/css/selectors/invalidation/lang-pseudo-class-in-has-multiple-document-elements.html`
+- `external/wpt/css/selectors/invalidation/nth-last-child-of-pseudo-class.html`
+- `external/wpt/css/selectors/invalidation/has-sibling.html`
+- `external/wpt/css/selectors/invalidation/nth-child-of-attr-largedom.html`
+- `external/wpt/css/selectors/invalidation/nth-child-of-class-prefix.html`
+- `external/wpt/css/selectors/invalidation/media-pseudo-classes-in-has.html`
+- `external/wpt/css/selectors/invalidation/has-with-is-child-combinator.html`
+- `external/wpt/css/selectors/invalidation/quirks-mode-stylesheet-dynamic-add-001.html`
+- `external/wpt/css/selectors/invalidation/state-in-has.html`
+- `external/wpt/css/selectors/invalidation/insert-sibling-004.html`
+- `external/wpt/css/selectors/invalidation/part-dir.html`
+- `external/wpt/css/selectors/invalidation/has-in-ancestor-position.html`
+- `external/wpt/css/selectors/invalidation/user-action-pseudo-classes-in-has.html`
+- `external/wpt/css/selectors/invalidation/sheet-going-away-001.html`
+- `external/wpt/css/selectors/invalidation/negated-is-always-matches-negated-last-of-type-when-ancestor-changes.html`
+- `external/wpt/css/selectors/invalidation/negated-nth-child-when-ancestor-changes.html`
+- `external/wpt/css/selectors/invalidation/nth-child-whole-subtree.html`
+- `external/wpt/css/selectors/invalidation/nth-last-child-of-is.html`
+- `external/wpt/css/selectors/invalidation/nth-child-in-shadow-root.html`
+- `external/wpt/css/selectors/invalidation/nth-child-of-has.html`
+- `external/wpt/css/selectors/invalidation/svg-mixed-case-attribute.html`
+- `external/wpt/css/selectors/invalidation/empty-pseudo-child-changes.html`
+- `external/wpt/css/selectors/invalidation/is-where-pseudo-containing-hard-pseudo-and-never-matching.html`
+- `external/wpt/css/selectors/invalidation/has-nested-pseudo-001-crash.html`
+- `external/wpt/css/selectors/invalidation/has-side-effect.html`
+- `external/wpt/css/selectors/invalidation/nth-last-child-containing-ancestor.html`
+- `external/wpt/css/selectors/invalidation/lang-pseudo-class-in-has-xhtml.xhtml`
+- `external/wpt/css/selectors/invalidation/heading-pseudo-class-in-has.html`
+- `external/wpt/css/selectors/invalidation/nth-last-child-of-in-is.html`
+- `external/wpt/css/selectors/invalidation/attribute.html`
+- `external/wpt/css/selectors/invalidation/negated-has-in-nonsubject-position.html`
+- `external/wpt/css/selectors/invalidation/has-nested-pseudo-003-crash.html`
+- `external/wpt/css/selectors/invalidation/has-sibling-insertion-removal.html`
+- `external/wpt/css/selectors/invalidation/input-in-range-disabled-crash.html`
+- `external/wpt/css/selectors/invalidation/subject-has-invalidation-with-display-none-anchor-element.html`
+- `external/wpt/css/selectors/invalidation/open-pseudo-class-in-has.html`
+- `external/wpt/css/selectors/invalidation/nth-child-of-in-shadow-root.html`
+- `external/wpt/css/selectors/invalidation/defined.html`
+- `external/wpt/css/selectors/invalidation/id-added-and-removed.html`
+- `external/wpt/css/selectors/invalidation/negated-never-matches-negated-first-of-type-when-ancestor-changes.html`
+- `external/wpt/css/selectors/invalidation/any-link-pseudo.html`
+- `external/wpt/css/selectors/invalidation/host-has-shadow-tree-element-at-nonsubject-position.html`
+- `external/wpt/css/selectors/invalidation/option-disabled-when-ancestor-changes.html`
+- `external/wpt/css/selectors/invalidation/empty-pseudo-in-has.html`
+- `external/wpt/css/selectors/invalidation/empty-pseudo-in-has-display-none.html`
+- `external/wpt/css/selectors/invalidation/has-invalidation-first-in-sibling-chain.html`
+- `external/wpt/css/selectors/invalidation/has-pseudoclass-only.html`
+- `external/wpt/css/selectors/invalidation/has-with-nth-child.html`
+- `external/wpt/css/selectors/invalidation/focus-pseudo-classes-when-ancestor-changes.html`
+- `external/wpt/css/selectors/invalidation/not-pseudo-containing-complex-in-has.html`
+- `external/wpt/css/selectors/invalidation/has-in-sibling-position.html`
+- `external/wpt/css/selectors/invalidation/nth-last-child-when-ancestor-changes.html`
+- `external/wpt/css/selectors/invalidation/has-non-identifying-compound-insertion.html`
+- `external/wpt/css/selectors/invalidation/has-unstyled.html`
+- `external/wpt/css/selectors/invalidation/dir-pseudo-class-in-has.html`
+- `external/wpt/css/selectors/invalidation/has-invalidation-for-wiping-an-element.html`
+- `external/wpt/css/selectors/invalidation/input-pseudo-classes-in-has.html`
+- `external/wpt/css/selectors/invalidation/nth-child-of-class.html`
+- `external/wpt/css/selectors/invalidation/link-pseudo-in-has.html`
+- `external/wpt/css/selectors/invalidation/has-maybe-featureless.html`
+- `external/wpt/css/selectors/invalidation/not-002.html`
+- `external/wpt/css/selectors/invalidation/is-where-pseudo-containing-hard-pseudo.html`
+- `external/wpt/css/selectors/invalidation/has-in-is-non-subject-compound.html`
+- `external/wpt/css/selectors/invalidation/nth-last-child-when-sibling-changes.html`
+- `external/wpt/css/selectors/invalidation/is-pseudo-containing-complex-in-has.html`
+- `external/wpt/css/selectors/invalidation/any-link-attribute-removal.html`
+- `external/wpt/css/selectors/invalidation/negated-nth-last-child-when-ancestor-changes.html`
+- `external/wpt/css/selectors/invalidation/user-valid-user-invalid.html`
+- `external/wpt/css/selectors/invalidation/has-css-nesting-shared.html`
+- `external/wpt/css/selectors/invalidation/has-in-parent-position.html`
+- `external/wpt/css/selectors/invalidation/negated-never-matches-negated-last-of-type-when-ancestor-changes.html`
+- `external/wpt/css/selectors/invalidation/has-pseudo-element-subject-child-mutation.html`
+- `external/wpt/css/selectors/invalidation/input-in-range-in-has-with-readonly.html`
+- `external/wpt/css/selectors/invalidation/negated-is-never-matches-negated-first-of-type-when-ancestor-changes.html`
+- `external/wpt/css/selectors/invalidation/nth-child-when-ancestor-changes.html`
+- `external/wpt/css/selectors/invalidation/is-pseudo-containing-sibling-relationship-in-has.html`
+- `external/wpt/css/selectors/invalidation/where.html`
+- `external/wpt/css/selectors/invalidation/attribute-or-elemental-selectors-in-has.html`
+- `external/wpt/css/selectors/invalidation/host-context-pseudo-class-in-has.html`
+- `external/wpt/css/selectors/invalidation/input-children-changed.html`
+- `external/wpt/dom/abort/abort-signal-any-crash.html`
+- `external/wpt/dom/abort/crashtests/timeout-close.html`
+- `external/wpt/dom/abort/crashtests/any-on-abort.html`
+- `external/wpt/dom/abort/event.any.html`
+- `external/wpt/dom/abort/timeout.any.worker.html`
+- `external/wpt/dom/abort/AbortSignal.any.html`
+- `external/wpt/dom/abort/abort-signal-timeout.html`
+- `external/wpt/dom/abort/timeout.any.html`
+- `external/wpt/dom/abort/AbortSignal.any.worker.html`
+- `external/wpt/dom/abort/reason-constructor.html`
+- `external/wpt/dom/abort/event.any.worker.html`
+- `external/wpt/dom/abort/abort-signal-any.any.html`
+- `external/wpt/dom/abort/abort-signal-any.any.worker.html`
+- `webexposed/intl-date-time-format.html`
+- `webexposed/global-constructors-attributes.html`
+- `webexposed/global-interface-listing-platform-specific-shared-worker.html`
+- `webexposed/feature-policy-features-platform-specific.html`
+- `webexposed/global-interface-listing-platform-specific.html`
+- `webexposed/intl-number-format.html`
+- `webexposed/intl-duration-format.html`
+- `webexposed/event-target-in-prototype.html`
+- `webexposed/global-interface-listing-dedicated-worker.html`
+- `webexposed/feature-policy-features.html`
+- `webexposed/permissions-attribute.html`
+- `webexposed/webkit-focus-ring-not-exposed-to-standards-mode.html`
+- `webexposed/webkit-focus-ring-exposed-to-quirks-mode.html`
+- `webexposed/internal-properties-should-not-be-exposed.html`
+- `webexposed/global-interface-listing-platform-specific-dedicated-worker.html`
+- `webexposed/global-interface-listing-shared-worker.html`
+- `webexposed/nonstable-css-properties.html`
+- `webexposed/global-constructors-attributes-worker.html`
+- `webexposed/web-animations-api.html`
+- `webexposed/wake-lock.html`
+
+</details>
 
 ## Performance
 
@@ -41,6 +805,11 @@ This check is still running, or hasn't run yet for this version of the patch.
 
 The patch writer's review against Chromium's security guidelines.
 
-Independent review by reading, in two passes. The last small fixes came after the second pass and had no second reviewer.
+- No new IPC, mojom or browser-process code.
+- A root is held weakly. A watcher that waits for its last report is held until then, and all state is per similar-origin window agent and garbage collected.
+- Callbacks and abort listeners run after the animation frame callbacks, never during style, layout or DOM changes. Each step after script checks that the document is still active and the watcher still running, as script can stop watchers or remove the frame.
+- Nothing cross-origin: a script can watch only a root that it already has, with the selectors `querySelectorAll()` takes. `:visited` never matches.
+- Independent review in two passes, by reading; the second covered the fixes made after the first. Their findings are fixed, except the cost per DOM change, which is listed as a gap.
+- The last small fixes had no second reviewer: holding a root while its check waits, and missing includes (and new expected results for one WPT test).
 
-Config: [known failures on this PC](https://github.com/arronei/project-incubator/blob/main/config/known-failures.txt) · [how the checks work](https://github.com/arronei/project-incubator#quality-gates)
+Config: [confirmed flaky tests](https://github.com/arronei/project-incubator/blob/main/config/flaky-confirmed.json) · [how the checks work](https://github.com/arronei/project-incubator#quality-gates)
