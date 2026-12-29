@@ -1,7 +1,7 @@
 From f20d97692457128d872c441af3c58d5c9ad37662 Mon Sep 17 00:00:00 2001
 From: Arron Eicholz <arronei@me.com>
 Date: Fri, 25 Dec 2026 22:29:23 +0000
-Subject: [PATCH] [Project Incubator] Calmer events: debounce and throttle
+Subject: [PATCH] [WPI] Calmer events: debounce and throttle
  options
 
 Adds the `debounce` and `throttle` options of addEventListener(), which
@@ -9,7 +9,7 @@ make a listener run less often. Behind the CalmerEvents runtime feature,
 which the "Enable JavaScript Additions" flag turns on. The tests are in
 wpt_internal/calmer-events and event_rate_limiter_test.cc.
 
-Not upstreamed: an experiment published by Project Incubator.
+Not upstreamed: an experiment published by Web Platform Incubator (WPI).
 ---
  chrome/browser/about_flags.cc                 |   3 +
  chrome/browser/flag-metadata.json             |   7 +
@@ -103,7 +103,7 @@ index a30655957..08591e502 100644
       flag_descriptions::kJavascriptHarmonyDescription, kOsAll,
       SINGLE_VALUE_TYPE(switches::kJavaScriptHarmony)},
 diff --git a/chrome/browser/flag-metadata.json b/chrome/browser/flag-metadata.json
-index 0fdfe4ba4..aaa5652f7 100644
+index 0fdfe4ba4..7ea52d252 100644
 --- a/chrome/browser/flag-metadata.json
 +++ b/chrome/browser/flag-metadata.json
 @@ -4215,6 +4215,13 @@
@@ -113,7 +113,7 @@ index 0fdfe4ba4..aaa5652f7 100644
 +  {
 +    "name": "enable-javascript-additions",
 +    "owners": [ "//third_party/blink/renderer/OWNERS" ],
-+    // Project Incubator: turns on the JavaScript Additions proposals patched into
++    // WPI: turns on the JavaScript Additions proposals patched into
 +    // this build. Never upstreamed, so it doesn't expire.
 +    "expiry_milestone": -1
 +  },
@@ -121,7 +121,7 @@ index 0fdfe4ba4..aaa5652f7 100644
      "name": "enable-javascript-harmony",
      "owners": [ "adamk@chromium.org", "syg@chromium.org" ],
 diff --git a/chrome/browser/flag_descriptions.h b/chrome/browser/flag_descriptions.h
-index 47919e80f..af0714998 100644
+index 47919e80f..ef8e49ad1 100644
 --- a/chrome/browser/flag_descriptions.h
 +++ b/chrome/browser/flag_descriptions.h
 @@ -3269,6 +3269,11 @@ inline constexpr char kIsolatedWebAppInlineUpdateName[] =
@@ -131,7 +131,7 @@ index 47919e80f..af0714998 100644
 +inline constexpr char kJavaScriptAdditionsName[] = "Enable JavaScript Additions";
 +inline constexpr char kJavaScriptAdditionsDescription[] =
 +    "Turns on the JavaScript Additions proposals patched into this build: new "
-+    "JavaScript APIs being explored by Project Incubator. See https://arronei.github.io/JavaScript-Additions/";
++    "JavaScript APIs being explored by Web Platform Incubator. See https://arronei.github.io/JavaScript-Additions/";
 +
  inline constexpr char kJavascriptHarmonyName[] = "Experimental JavaScript";
  inline constexpr char kJavascriptHarmonyDescription[] =
@@ -169,14 +169,14 @@ index 8ce7b8eb4..b64b28484 100644
    visitor->Trace(event_listener_);
    JSBasedEventListener::Trace(visitor);
 diff --git a/third_party/blink/renderer/bindings/core/v8/js_event_listener.h b/third_party/blink/renderer/bindings/core/v8/js_event_listener.h
-index 9ac88e920..878828357 100644
+index 9ac88e920..45a1e6b2c 100644
 --- a/third_party/blink/renderer/bindings/core/v8/js_event_listener.h
 +++ b/third_party/blink/renderer/bindings/core/v8/js_event_listener.h
 @@ -44,6 +44,10 @@ class CORE_EXPORT JSEventListener final : public JSBasedEventListener {
    }
    v8::Local<v8::Value> GetEffectiveFunction(EventTarget&) override;
  
-+  // Project Incubator: whether the document of the callback's realm, if it has
++  // WPI: whether the document of the callback's realm, if it has
 +  // one, is fully active.
 +  bool IsCallbackFullyActive() const;
 +
@@ -256,7 +256,7 @@ index 1a50665e5..06f2ee575 100644
    "events/listener_leak_test.cc",
    "first_letter_pseudo_element_test.cc",
 diff --git a/third_party/blink/renderer/core/dom/events/add_event_listener_options.idl b/third_party/blink/renderer/core/dom/events/add_event_listener_options.idl
-index 452f3e824..a3c00800e 100644
+index 452f3e824..b3dea99ff 100644
 --- a/third_party/blink/renderer/core/dom/events/add_event_listener_options.idl
 +++ b/third_party/blink/renderer/core/dom/events/add_event_listener_options.idl
 @@ -8,4 +8,9 @@ dictionary AddEventListenerOptions : EventListenerOptions {
@@ -264,13 +264,13 @@ index 452f3e824..a3c00800e 100644
      boolean once = false;
      AbortSignal signal;
 +
-+    // Project Incubator: calmer events.
++    // WPI: calmer events.
 +    // https://arronei.github.io/JavaScript-Additions/calmer-events/spec/#idl
 +    [RuntimeEnabled=CalmerEvents] ([EnforceRange] unsigned long long or EventRateLimitOptions) debounce;
 +    [RuntimeEnabled=CalmerEvents] ([EnforceRange] unsigned long long or EventRateLimitOptions) throttle;
  };
 diff --git a/third_party/blink/renderer/core/dom/events/add_event_listener_options_resolved.h b/third_party/blink/renderer/core/dom/events/add_event_listener_options_resolved.h
-index d678ca6f4..82dc0f93f 100644
+index d678ca6f4..f72fc7816 100644
 --- a/third_party/blink/renderer/core/dom/events/add_event_listener_options_resolved.h
 +++ b/third_party/blink/renderer/core/dom/events/add_event_listener_options_resolved.h
 @@ -5,8 +5,11 @@
@@ -289,7 +289,7 @@ index d678ca6f4..82dc0f93f 100644
    void SetAnimationTrigger(bool val) { animation_trigger_ = val; }
    bool IsAnimationTrigger() const { return animation_trigger_; }
  
-+  // Project Incubator: the `debounce` or `throttle` option.
++  // WPI: the `debounce` or `throttle` option.
 +  void SetRateLimit(const EventRateLimit& limit) { rate_limit_ = limit; }
 +  const std::optional<EventRateLimit>& RateLimit() const { return rate_limit_; }
 +
@@ -359,7 +359,7 @@ index c408f4960..6e189cb39 100644
      return HeapVector<Member<EventTarget>>(1, current_target_);
    }
 diff --git a/third_party/blink/renderer/core/dom/events/event.h b/third_party/blink/renderer/core/dom/events/event.h
-index 8f107fdaa..a656968a7 100644
+index 8f107fdaa..0aa32b728 100644
 --- a/third_party/blink/renderer/core/dom/events/event.h
 +++ b/third_party/blink/renderer/core/dom/events/event.h
 @@ -42,6 +42,7 @@ class Animation;
@@ -374,7 +374,7 @@ index 8f107fdaa..a656968a7 100644
      kPassiveForcedDocumentLevel,
      // Passive, default initialized.
      kPassiveDefault,
-+    // Project Incubator: passive, in a delayed call of a listener with a rate
++    // WPI: passive, in a delayed call of a listener with a rate
 +    // limit. The event isn't being dispatched then.
 +    kPassiveInDelayedCall,
    };
@@ -390,12 +390,12 @@ index 8f107fdaa..a656968a7 100644
 +    return HasDispatchState() && !IsInDelayedCall();
 +  }
 +
-+  // Project Incubator: whether the event has a current target and a phase.
++  // WPI: whether the event has a current target and a phase.
 +  // True while it is dispatched, and also in a delayed call, when it can't be
 +  // initialized or dispatched again.
 +  bool HasDispatchState() const { return eventPhase() != PhaseType::kNone; }
 +
-+  // Project Incubator: whether a listener with a rate limit is running after
++  // WPI: whether a listener with a rate limit is running after
 +  // the event's dispatch, so that nothing can change its outcome any more.
 +  // https://arronei.github.io/JavaScript-Additions/calmer-events/spec/#delayed-calls
 +  bool IsInDelayedCall() const {
@@ -518,7 +518,7 @@ index 000000000..bcdedc3f2
 +}  // namespace blink
 diff --git a/third_party/blink/renderer/core/dom/events/event_dispatch_state.h b/third_party/blink/renderer/core/dom/events/event_dispatch_state.h
 new file mode 100644
-index 000000000..68b97dc4e
+index 000000000..8bd26438c
 --- /dev/null
 +++ b/third_party/blink/renderer/core/dom/events/event_dispatch_state.h
 @@ -0,0 +1,67 @@
@@ -543,7 +543,7 @@ index 000000000..68b97dc4e
 +
 +namespace blink {
 +
-+// Project Incubator: what an event says only while it is dispatched, copied so
++// WPI: what an event says only while it is dispatched, copied so
 +// that a delayed call of a listener can see it.
 +// https://arronei.github.io/JavaScript-Additions/calmer-events/spec/#dispatch-state
 +class EventDispatchState final : public GarbageCollected<EventDispatchState> {
@@ -602,14 +602,14 @@ index 00e1cc874..209bf1ca3 100644
  #include "third_party/blink/renderer/platform/wtf/vector.h"
  
 diff --git a/third_party/blink/renderer/core/dom/events/event_path.h b/third_party/blink/renderer/core/dom/events/event_path.h
-index 04329a948..aeeb86714 100644
+index 04329a948..1935b11e9 100644
 --- a/third_party/blink/renderer/core/dom/events/event_path.h
 +++ b/third_party/blink/renderer/core/dom/events/event_path.h
 @@ -127,6 +127,11 @@ class CORE_EXPORT EventPath final : public GarbageCollected<EventPath> {
  
    static EventTarget& EventTargetRespectingTargetRules(Node&);
  
-+  // Project Incubator: a delayed call of a listener keeps the path that the
++  // WPI: a delayed call of a listener keeps the path that the
 +  // event had. Another dispatch of the event then makes a new one.
 +  void SetIsShared() { is_shared_ = true; }
 +  bool IsShared() const { return is_shared_; }
@@ -627,7 +627,7 @@ index 04329a948..aeeb86714 100644
  }  // namespace blink
 diff --git a/third_party/blink/renderer/core/dom/events/event_rate_limit.h b/third_party/blink/renderer/core/dom/events/event_rate_limit.h
 new file mode 100644
-index 000000000..063b8630d
+index 000000000..6c64c3814
 --- /dev/null
 +++ b/third_party/blink/renderer/core/dom/events/event_rate_limit.h
 @@ -0,0 +1,30 @@
@@ -643,7 +643,7 @@ index 000000000..063b8630d
 +
 +namespace blink {
 +
-+// Project Incubator: the `debounce` or `throttle` option of
++// WPI: the `debounce` or `throttle` option of
 +// addEventListener().
 +// https://arronei.github.io/JavaScript-Additions/calmer-events/spec/#rate-limit
 +struct EventRateLimit {
@@ -663,7 +663,7 @@ index 000000000..063b8630d
 +#endif  // THIRD_PARTY_BLINK_RENDERER_CORE_DOM_EVENTS_EVENT_RATE_LIMIT_H_
 diff --git a/third_party/blink/renderer/core/dom/events/event_rate_limit_options.idl b/third_party/blink/renderer/core/dom/events/event_rate_limit_options.idl
 new file mode 100644
-index 000000000..080c3da0a
+index 000000000..9d6627fd6
 --- /dev/null
 +++ b/third_party/blink/renderer/core/dom/events/event_rate_limit_options.idl
 @@ -0,0 +1,13 @@
@@ -671,7 +671,7 @@ index 000000000..080c3da0a
 +// Use of this source code is governed by a BSD-style license that can be
 +// found in the LICENSE file.
 +
-+// Project Incubator: calmer events.
++// WPI: calmer events.
 +// https://arronei.github.io/JavaScript-Additions/calmer-events/spec/#idl
 +
 +enum EventRateLimitEdge { "leading", "trailing", "both" };
@@ -901,7 +901,7 @@ index 000000000..255f3e9f0
 +}  // namespace blink
 diff --git a/third_party/blink/renderer/core/dom/events/event_rate_limiter.h b/third_party/blink/renderer/core/dom/events/event_rate_limiter.h
 new file mode 100644
-index 000000000..77d0cad64
+index 000000000..2ceb35cf7
 --- /dev/null
 +++ b/third_party/blink/renderer/core/dom/events/event_rate_limiter.h
 @@ -0,0 +1,82 @@
@@ -930,7 +930,7 @@ index 000000000..77d0cad64
 +class ExecutionContext;
 +class RegisteredEventListener;
 +
-+// Project Incubator: decides when a listener that was added with `debounce` or
++// WPI: decides when a listener that was added with `debounce` or
 +// `throttle` runs, and makes its delayed calls. Only such listeners have one.
 +// https://arronei.github.io/JavaScript-Additions/calmer-events/spec/#running
 +class CORE_EXPORT EventRateLimiter final
@@ -1142,7 +1142,7 @@ index 000000000..720b0c67c
 +
 +}  // namespace blink
 diff --git a/third_party/blink/renderer/core/dom/events/event_target.cc b/third_party/blink/renderer/core/dom/events/event_target.cc
-index d10522886..24bc54ee7 100644
+index d10522886..94007ac3a 100644
 --- a/third_party/blink/renderer/core/dom/events/event_target.cc
 +++ b/third_party/blink/renderer/core/dom/events/event_target.cc
 @@ -43,15 +43,19 @@
@@ -1181,7 +1181,7 @@ index d10522886..24bc54ee7 100644
 +  NOTREACHED();
 +}
 +
-+// Project Incubator: the limit of options that have `debounce` or `throttle`.
++// WPI: the limit of options that have `debounce` or `throttle`.
 +// Returns nullopt if it throws.
 +// https://arronei.github.io/JavaScript-Additions/calmer-events/spec/#get-the-rate-limit
 +std::optional<EventRateLimit> GetRateLimit(
@@ -1280,7 +1280,7 @@ index d10522886..24bc54ee7 100644
      }
  
      EventListener* listener = registered_listener->Callback();
-+    // Project Incubator: a listener with `debounce` or `throttle` skips the
++    // WPI: a listener with `debounce` or `throttle` skips the
 +    // event, or gets it later.
 +    // https://arronei.github.io/JavaScript-Additions/calmer-events/spec/#when-an-event-comes
 +    if (EventRateLimiter* rate_limiter = registered_listener->RateLimiter())
@@ -1383,7 +1383,7 @@ index dab2f27a4..2eed520e8 100644
                                        const OptionsForMatching& options) const {
    // Equality is soley based on the listener and useCapture flags.
 diff --git a/third_party/blink/renderer/core/dom/events/registered_event_listener.h b/third_party/blink/renderer/core/dom/events/registered_event_listener.h
-index ed959e04c..3f5b6aa37 100644
+index ed959e04c..2bfc24efe 100644
 --- a/third_party/blink/renderer/core/dom/events/registered_event_listener.h
 +++ b/third_party/blink/renderer/core/dom/events/registered_event_listener.h
 @@ -33,6 +33,7 @@ namespace blink {
@@ -1403,7 +1403,7 @@ index ed959e04c..3f5b6aa37 100644
  
    bool IsAnimationTrigger() const { return animation_trigger_; }
  
-+  // Project Incubator: null unless the listener was added with `debounce` or
++  // WPI: null unless the listener was added with `debounce` or
 +  // `throttle`.
 +  EventRateLimiter* RateLimiter() const { return rate_limiter_.Get(); }
 +
@@ -1523,14 +1523,14 @@ index 4eb1f8edd..c3eddfa44 100644
  
    initEvent(type, bubbles, cancelable);
 diff --git a/third_party/blink/renderer/platform/runtime_enabled_features.json5 b/third_party/blink/renderer/platform/runtime_enabled_features.json5
-index 90770fa9e..f97ec5df0 100644
+index 90770fa9e..87708255a 100644
 --- a/third_party/blink/renderer/platform/runtime_enabled_features.json5
 +++ b/third_party/blink/renderer/platform/runtime_enabled_features.json5
 @@ -1203,6 +1203,13 @@
        name: "CacheStyleAdjuster",
        status: "stable",
      },
-+    // Project Incubator: the debounce and throttle options of addEventListener().
++    // WPI: the debounce and throttle options of addEventListener().
 +    // https://arronei.github.io/JavaScript-Additions/calmer-events/
 +    {
 +      name: "CalmerEvents",
@@ -1544,7 +1544,7 @@ index 90770fa9e..f97ec5df0 100644
        name: "IsolatedWorldCrossContextAccessCheck",
        status: "stable",
      },
-+    // Project Incubator: the Enable JavaScript Additions switch in chrome://flags.
++    // WPI: the Enable JavaScript Additions switch in chrome://flags.
 +    // Turns on every JavaScript Additions proposal patched into this build.
 +    // https://arronei.github.io/JavaScript-Additions/
 +    {
