@@ -1,7 +1,7 @@
 From 02379d2cb464242dfd47ea9550cb172998019cf6 Mon Sep 17 00:00:00 2001
 From: Arron Eicholz <arronei@me.com>
 Date: Fri, 25 Dec 2026 02:10:47 -0800
-Subject: [PATCH] [Project Incubator] Forms as objects: form.toObject() and
+Subject: [PATCH] [WPI] Forms as objects: form.toObject() and
  form.fillFrom()
 
 Adds form.toObject(), which reads a form into a plain object with the names
@@ -11,7 +11,7 @@ object through the IDL setter paths, firing no events. Gated on the
 FormObjects runtime feature ([RuntimeEnabled=FormObjects]), implied by the
 JavaScriptAdditions switch. Tests are in wpt_internal/form-objects.
 
-Not upstreamed: an experiment published by Project Incubator.
+Not upstreamed: an experiment published by Web Platform Incubator (WPI).
 ---
  chrome/browser/about_flags.cc                 |    3 +
  chrome/browser/flag-metadata.json             |    7 +
@@ -63,7 +63,7 @@ index a306559577d2c..08591e5025a54 100644
       flag_descriptions::kJavascriptHarmonyDescription, kOsAll,
       SINGLE_VALUE_TYPE(switches::kJavaScriptHarmony)},
 diff --git a/chrome/browser/flag-metadata.json b/chrome/browser/flag-metadata.json
-index 0fdfe4ba40fcf..aaa5652f7e4ae 100644
+index 0fdfe4ba40fcf..7ea52d252741c 100644
 --- a/chrome/browser/flag-metadata.json
 +++ b/chrome/browser/flag-metadata.json
 @@ -4215,6 +4215,13 @@
@@ -73,7 +73,7 @@ index 0fdfe4ba40fcf..aaa5652f7e4ae 100644
 +  {
 +    "name": "enable-javascript-additions",
 +    "owners": [ "//third_party/blink/renderer/OWNERS" ],
-+    // Project Incubator: turns on the JavaScript Additions proposals patched into
++    // WPI: turns on the JavaScript Additions proposals patched into
 +    // this build. Never upstreamed, so it doesn't expire.
 +    "expiry_milestone": -1
 +  },
@@ -81,7 +81,7 @@ index 0fdfe4ba40fcf..aaa5652f7e4ae 100644
      "name": "enable-javascript-harmony",
      "owners": [ "adamk@chromium.org", "syg@chromium.org" ],
 diff --git a/chrome/browser/flag_descriptions.h b/chrome/browser/flag_descriptions.h
-index 47919e80f5d33..af0714998c972 100644
+index 47919e80f5d33..ef8e49ad1bda8 100644
 --- a/chrome/browser/flag_descriptions.h
 +++ b/chrome/browser/flag_descriptions.h
 @@ -3269,6 +3269,11 @@ inline constexpr char kIsolatedWebAppInlineUpdateName[] =
@@ -91,7 +91,7 @@ index 47919e80f5d33..af0714998c972 100644
 +inline constexpr char kJavaScriptAdditionsName[] = "Enable JavaScript Additions";
 +inline constexpr char kJavaScriptAdditionsDescription[] =
 +    "Turns on the JavaScript Additions proposals patched into this build: new "
-+    "JavaScript APIs being explored by Project Incubator. See https://arronei.github.io/JavaScript-Additions/";
++    "JavaScript APIs being explored by Web Platform Incubator. See https://arronei.github.io/JavaScript-Additions/";
 +
  inline constexpr char kJavascriptHarmonyName[] = "Experimental JavaScript";
  inline constexpr char kJavascriptHarmonyDescription[] =
@@ -1364,7 +1364,7 @@ index 0000000000000..e0b97ed32b517
 +}  // namespace blink
 diff --git a/third_party/blink/renderer/core/html/forms/form_objects.h b/third_party/blink/renderer/core/html/forms/form_objects.h
 new file mode 100644
-index 0000000000000..81e84becd9042
+index 0000000000000..5032cb8ee585a
 --- /dev/null
 +++ b/third_party/blink/renderer/core/html/forms/form_objects.h
 @@ -0,0 +1,35 @@
@@ -1382,7 +1382,7 @@ index 0000000000000..81e84becd9042
 +class ScriptObject;
 +class ScriptState;
 +
-+// Project Incubator: forms as objects, form.toObject() and form.fillFrom().
++// WPI: forms as objects, form.toObject() and form.fillFrom().
 +// https://arronei.github.io/JavaScript-Additions/form-objects/spec/
 +namespace form_objects {
 +
@@ -1404,7 +1404,7 @@ index 0000000000000..81e84becd9042
 +
 +#endif  // THIRD_PARTY_BLINK_RENDERER_CORE_HTML_FORMS_FORM_OBJECTS_H_
 diff --git a/third_party/blink/renderer/core/html/forms/html_form_element.cc b/third_party/blink/renderer/core/html/forms/html_form_element.cc
-index 3449111456082..1bf6fac30299f 100644
+index 3449111456082..a57200254cb8b 100644
 --- a/third_party/blink/renderer/core/html/forms/html_form_element.cc
 +++ b/third_party/blink/renderer/core/html/forms/html_form_element.cc
 @@ -60,6 +60,7 @@
@@ -1419,7 +1419,7 @@ index 3449111456082..1bf6fac30299f 100644
    return ValidateInteractively();
  }
  
-+// Project Incubator: forms as objects.
++// WPI: forms as objects.
 +// https://arronei.github.io/JavaScript-Additions/form-objects/spec/#to-object
 +ScriptObject HTMLFormElement::toObject(ScriptState* script_state,
 +                                       ExceptionState& exception_state) {
@@ -1446,14 +1446,14 @@ index 3449111456082..1bf6fac30299f 100644
      const AtomicString& past_name) {
    if (past_name.empty() || !past_names_map_)
 diff --git a/third_party/blink/renderer/core/html/forms/html_form_element.h b/third_party/blink/renderer/core/html/forms/html_form_element.h
-index 7146b3929b134..43ead976303ff 100644
+index 7146b3929b134..e6338b4a0973b 100644
 --- a/third_party/blink/renderer/core/html/forms/html_form_element.h
 +++ b/third_party/blink/renderer/core/html/forms/html_form_element.h
 @@ -139,6 +139,11 @@ class CORE_EXPORT HTMLFormElement final : public HTMLElement {
    bool MatchesValidityPseudoClasses() const final;
    bool IsValidElement() final;
  
-+  // Project Incubator: forms as objects.
++  // WPI: forms as objects.
 +  // https://arronei.github.io/JavaScript-Additions/form-objects/spec/
 +  ScriptObject toObject(ScriptState*, ExceptionState&);
 +  void fillFrom(ScriptState*, const ScriptObject& data, ExceptionState&);
@@ -1462,14 +1462,14 @@ index 7146b3929b134..43ead976303ff 100644
      return radio_button_group_scope_;
    }
 diff --git a/third_party/blink/renderer/core/html/forms/html_form_element.idl b/third_party/blink/renderer/core/html/forms/html_form_element.idl
-index 03278a244c373..3afbd3615a066 100644
+index 03278a244c373..895ec9ae4a76e 100644
 --- a/third_party/blink/renderer/core/html/forms/html_form_element.idl
 +++ b/third_party/blink/renderer/core/html/forms/html_form_element.idl
 @@ -47,6 +47,10 @@
      [ImplementedAs=submitFromJavaScript] void submit();
      [RaisesException] void requestSubmit(optional HTMLElement? submitter = null);
      [CEReactions] void reset();
-+    // Project Incubator: forms as objects.
++    // WPI: forms as objects.
 +    // https://arronei.github.io/JavaScript-Additions/form-objects/spec/#api
 +    [RuntimeEnabled=FormObjects, CallWith=ScriptState, RaisesException] object toObject();
 +    [RuntimeEnabled=FormObjects, CEReactions, CallWith=ScriptState, RaisesException] undefined fillFrom(object data);
@@ -1477,14 +1477,14 @@ index 03278a244c373..3afbd3615a066 100644
      boolean reportValidity();
  };
 diff --git a/third_party/blink/renderer/platform/runtime_enabled_features.json5 b/third_party/blink/renderer/platform/runtime_enabled_features.json5
-index 90770fa9e1fa2..711d5bd7eb83e 100644
+index 90770fa9e1fa2..47252fa10bcfc 100644
 --- a/third_party/blink/renderer/platform/runtime_enabled_features.json5
 +++ b/third_party/blink/renderer/platform/runtime_enabled_features.json5
 @@ -3810,6 +3810,13 @@
        name: "ForeignContentPatching",
        status: "experimental",
      },
-+    // Project Incubator: form.toObject() and form.fillFrom(), behind the Enable JavaScript Additions switch.
++    // WPI: form.toObject() and form.fillFrom(), behind the Enable JavaScript Additions switch.
 +    // https://arronei.github.io/JavaScript-Additions/form-objects/
 +    {
 +      name: "FormObjects",
@@ -1498,7 +1498,7 @@ index 90770fa9e1fa2..711d5bd7eb83e 100644
        name: "IsolatedWorldCrossContextAccessCheck",
        status: "stable",
      },
-+    // Project Incubator: the Enable JavaScript Additions switch in chrome://flags.
++    // WPI: the Enable JavaScript Additions switch in chrome://flags.
 +    // Turns on every JavaScript Additions proposal patched into this build.
 +    // https://arronei.github.io/JavaScript-Additions/
 +    {

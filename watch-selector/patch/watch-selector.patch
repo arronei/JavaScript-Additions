@@ -1,7 +1,7 @@
 From 431d909f369319c84017e911f0bfd5fc6b78ebe5 Mon Sep 17 00:00:00 2001
 From: Arron Eicholz <arronei@me.com>
 Date: Sat, 26 Dec 2026 00:23:05 +0000
-Subject: [PATCH] [Project Incubator] watchSelector()
+Subject: [PATCH] [WPI] watchSelector()
 
 Adds document.watchSelector(), also on shadow roots and elements. It calls back
 for each element that matches a selector, once per frame after the animation
@@ -9,7 +9,7 @@ frame callbacks, with an AbortSignal that aborts when the element stops
 matching. Behind the WatchSelector runtime feature, which the JavaScript
 Additions switch turns on. Tests are in wpt_internal/watch-selector.
 
-Not upstreamed: an experiment published by Project Incubator.
+Not upstreamed: an experiment published by Web Platform Incubator (WPI).
 ---
  chrome/browser/about_flags.cc                 |   3 +
  chrome/browser/flag-metadata.json             |   7 +
@@ -95,7 +95,7 @@ index a306559577d2cb56a9d64c28e360cc9d9d1d18d4..08591e5025a54a5ee830e4eca67a25b0
       flag_descriptions::kJavascriptHarmonyDescription, kOsAll,
       SINGLE_VALUE_TYPE(switches::kJavaScriptHarmony)},
 diff --git a/chrome/browser/flag-metadata.json b/chrome/browser/flag-metadata.json
-index 0fdfe4ba40fcf77db0df15db158f69ca4f599bda..aaa5652f7e4aea6190597137122d24edabd60d6e 100644
+index 0fdfe4ba40fcf77db0df15db158f69ca4f599bda..7ea52d252741cb2e597983e3ebfb3b781111010b 100644
 --- a/chrome/browser/flag-metadata.json
 +++ b/chrome/browser/flag-metadata.json
 @@ -4215,6 +4215,13 @@
@@ -105,7 +105,7 @@ index 0fdfe4ba40fcf77db0df15db158f69ca4f599bda..aaa5652f7e4aea6190597137122d24ed
 +  {
 +    "name": "enable-javascript-additions",
 +    "owners": [ "//third_party/blink/renderer/OWNERS" ],
-+    // Project Incubator: turns on the JavaScript Additions proposals patched into
++    // WPI: turns on the JavaScript Additions proposals patched into
 +    // this build. Never upstreamed, so it doesn't expire.
 +    "expiry_milestone": -1
 +  },
@@ -113,7 +113,7 @@ index 0fdfe4ba40fcf77db0df15db158f69ca4f599bda..aaa5652f7e4aea6190597137122d24ed
      "name": "enable-javascript-harmony",
      "owners": [ "adamk@chromium.org", "syg@chromium.org" ],
 diff --git a/chrome/browser/flag_descriptions.h b/chrome/browser/flag_descriptions.h
-index 47919e80f5d33845665e08e5700e89b5df85c74f..af0714998c972fe3bd6357fc23aa3ed8862d1dfd 100644
+index 47919e80f5d33845665e08e5700e89b5df85c74f..ef8e49ad1bda85ff78b36e5f6354e0f14b8184c6 100644
 --- a/chrome/browser/flag_descriptions.h
 +++ b/chrome/browser/flag_descriptions.h
 @@ -3269,6 +3269,11 @@ inline constexpr char kIsolatedWebAppInlineUpdateName[] =
@@ -123,7 +123,7 @@ index 47919e80f5d33845665e08e5700e89b5df85c74f..af0714998c972fe3bd6357fc23aa3ed8
 +inline constexpr char kJavaScriptAdditionsName[] = "Enable JavaScript Additions";
 +inline constexpr char kJavaScriptAdditionsDescription[] =
 +    "Turns on the JavaScript Additions proposals patched into this build: new "
-+    "JavaScript APIs being explored by Project Incubator. See https://arronei.github.io/JavaScript-Additions/";
++    "JavaScript APIs being explored by Web Platform Incubator. See https://arronei.github.io/JavaScript-Additions/";
 +
  inline constexpr char kJavascriptHarmonyName[] = "Experimental JavaScript";
  inline constexpr char kJavascriptHarmonyDescription[] =
@@ -165,7 +165,7 @@ index 4dbd2026e3a8c0c0c75daea0fc379f2636442a22..ee90d04422e95ac219bd10e5e359387e
    "//third_party/blink/renderer/core/dom/xml_document.idl",
    "//third_party/blink/renderer/core/editing/get_composed_ranges_options.idl",
 diff --git a/third_party/blink/renderer/bindings/scripts/bind_gen/codegen_expr.py b/third_party/blink/renderer/bindings/scripts/bind_gen/codegen_expr.py
-index aafb09af75d6adb990bf7b71f3ea5d4abe5da2dd..bf56dea9fc9c7090350db393845b145b6576f54a 100644
+index aafb09af75d6adb990bf7b71f3ea5d4abe5da2dd..5d4a24e4ec5762c768dfbab0d10d4dc914ec2ef0 100644
 --- a/third_party/blink/renderer/bindings/scripts/bind_gen/codegen_expr.py
 +++ b/third_party/blink/renderer/bindings/scripts/bind_gen/codegen_expr.py
 @@ -146,6 +146,21 @@ def expr_uniq(terms):
@@ -174,7 +174,7 @@ index aafb09af75d6adb990bf7b71f3ea5d4abe5da2dd..bf56dea9fc9c7090350db393845b145b
  
 +def expr_from_runtime_enabled_features(features):
 +    """
-+    Project Incubator: returns an expression to determine whether any of the
++    WPI: returns an expression to determine whether any of the
 +    context independent |features| is enabled. No features means always.
 +    """
 +    if not features:
@@ -191,7 +191,7 @@ index aafb09af75d6adb990bf7b71f3ea5d4abe5da2dd..bf56dea9fc9c7090350db393845b145b
      exposure, global_names=None, may_use_feature_selector=False
  ):
 diff --git a/third_party/blink/renderer/bindings/scripts/bind_gen/interface.py b/third_party/blink/renderer/bindings/scripts/bind_gen/interface.py
-index f9ca7680fa17f021e4869c1a94534113508019bc..97ae5c677bfef94c6fe213bc599da851c063aef7 100644
+index f9ca7680fa17f021e4869c1a94534113508019bc..40990c7c5171657cc237edf05b3a887d1f86d59c 100644
 --- a/third_party/blink/renderer/bindings/scripts/bind_gen/interface.py
 +++ b/third_party/blink/renderer/bindings/scripts/bind_gen/interface.py
 @@ -39,6 +39,7 @@ from .codegen_accumulator import CodeGenAccumulator
@@ -207,7 +207,7 @@ index f9ca7680fa17f021e4869c1a94534113508019bc..97ae5c677bfef94c6fe213bc599da851
  
  
 +def _make_install_disableable_unscopables(interface, unscopables):
-+    """Project Incubator: installs @@unscopables where some of the members have
++    """WPI: installs @@unscopables where some of the members have
 +    a runtime enabled feature that can be off."""
 +
 +    def is_enabled(member):
@@ -284,7 +284,7 @@ index f9ca7680fa17f021e4869c1a94534113508019bc..97ae5c677bfef94c6fe213bc599da851
                  unscopables.extend(filter(is_unscopable, i.attributes))
                  unscopables.extend(filter(is_unscopable, i.operations))
 -    if unscopables:
-+    # Project Incubator: a member whose runtime enabled feature is off isn't
++    # WPI: a member whose runtime enabled feature is off isn't
 +    # exposed, so it isn't unscopable either.
 +    has_disableable_unscopable = any(
 +        member.exposure.context_independent_runtime_enabled_features
@@ -299,14 +299,14 @@ index f9ca7680fa17f021e4869c1a94534113508019bc..97ae5c677bfef94c6fe213bc599da851
              [
                  TextNode("""\
 diff --git a/third_party/blink/renderer/core/css/selector_query.cc b/third_party/blink/renderer/core/css/selector_query.cc
-index ef4725e48c20381111d4f11f4c4a7d65a9dd9ae4..0fabdea0a7f9dc7924215d8fb724e6ff12cb09f0 100644
+index ef4725e48c20381111d4f11f4c4a7d65a9dd9ae4..17a91604abb9dc295f6e95b06372ac1d26dd4bee 100644
 --- a/third_party/blink/renderer/core/css/selector_query.cc
 +++ b/third_party/blink/renderer/core/css/selector_query.cc
 @@ -127,6 +127,15 @@ bool SelectorQuery::Matches(Element& target_element) const {
    }
  }
  
-+// Project Incubator: see the header.
++// WPI: see the header.
 +bool SelectorQuery::MatchesInScope(ContainerNode& scope,
 +                                   Element& element) const {
 +  QUERY_STATS_RESET();
@@ -319,14 +319,14 @@ index ef4725e48c20381111d4f11f4c4a7d65a9dd9ae4..0fabdea0a7f9dc7924215d8fb724e6ff
    QUERY_STATS_RESET();
    CheckPseudoHasCacheScope check_pseudo_has_cache_scope(
 diff --git a/third_party/blink/renderer/core/css/selector_query.h b/third_party/blink/renderer/core/css/selector_query.h
-index 85135c66bb5ba0d32aef440c6c2e6723cac9c1e5..f8bb7a8d6e6cb9496873fdbaa92bac7d67a88112 100644
+index 85135c66bb5ba0d32aef440c6c2e6723cac9c1e5..6dcf9712d76814e5bebee7e6708a6541b501c1ae 100644
 --- a/third_party/blink/renderer/core/css/selector_query.h
 +++ b/third_party/blink/renderer/core/css/selector_query.h
 @@ -125,6 +125,10 @@ class CORE_EXPORT SelectorQuery : public GarbageCollected<SelectorQuery> {
    // https://dom.spec.whatwg.org/#dom-element-matches
    bool Matches(Element&) const;
  
-+  // Project Incubator: whether `element`, a descendant of `scope`, is one of
++  // WPI: whether `element`, a descendant of `scope`, is one of
 +  // the elements that QueryAll(scope) finds.
 +  bool MatchesInScope(ContainerNode& scope, Element& element) const;
 +
@@ -337,14 +337,14 @@ index 85135c66bb5ba0d32aef440c6c2e6723cac9c1e5..f8bb7a8d6e6cb9496873fdbaa92bac7d
    // https://dom.spec.whatwg.org/#dom-parentnode-queryselector
    Element* QueryFirst(ContainerNode& root_node) const;
  
-+  // Project Incubator: the parsed selectors.
++  // WPI: the parsed selectors.
 +  const CSSSelectorList* SelectorList() const { return selector_list_.Get(); }
 +
    struct QueryStats {
      unsigned elements_seen = 0;
      unsigned fast_id_roots = 0;
 diff --git a/third_party/blink/renderer/core/css/style_engine.cc b/third_party/blink/renderer/core/css/style_engine.cc
-index 6ddb9b383ea3168001e60ca3b87ac57df82b2cbc..062f1671d041a68962ace197ed4d9fce3bc7af06 100644
+index 6ddb9b383ea3168001e60ca3b87ac57df82b2cbc..d690643d0f5885e9855f53208c28835a3a6bc76a 100644
 --- a/third_party/blink/renderer/core/css/style_engine.cc
 +++ b/third_party/blink/renderer/core/css/style_engine.cc
 @@ -97,6 +97,7 @@
@@ -359,7 +359,7 @@ index 6ddb9b383ea3168001e60ca3b87ac57df82b2cbc..062f1671d041a68962ace197ed4d9fce
  void StyleEngine::ClassChangedForElement(
      const SpaceSplitString& changed_classes,
      Element& element) {
-+  // Project Incubator: for watchSelector() and SelectorObserver. Before the
++  // WPI: for watchSelector() and SelectorObserver. Before the
 +  // checks below, which are about what styles need.
 +  SelectorWatchRegistry::ClassesChanged(SpaceSplitString(), changed_classes,
 +                                        element);
@@ -370,7 +370,7 @@ index 6ddb9b383ea3168001e60ca3b87ac57df82b2cbc..062f1671d041a68962ace197ed4d9fce
  void StyleEngine::ClassChangedForElement(const SpaceSplitString& old_classes,
                                           const SpaceSplitString& new_classes,
                                           Element& element) {
-+  // Project Incubator: as above.
++  // WPI: as above.
 +  SelectorWatchRegistry::ClassesChanged(old_classes, new_classes, element);
    if (ShouldSkipInvalidationFor(element)) {
      return;
@@ -379,7 +379,7 @@ index 6ddb9b383ea3168001e60ca3b87ac57df82b2cbc..062f1671d041a68962ace197ed4d9fce
  void StyleEngine::AttributeChangedForElement(
      const QualifiedName& attribute_name,
      Element& element) {
-+  // Project Incubator: as above.
++  // WPI: as above.
 +  SelectorWatchRegistry::AttributeChanged(attribute_name, element);
    if (ShouldSkipInvalidationFor(element)) {
      return;
@@ -388,7 +388,7 @@ index 6ddb9b383ea3168001e60ca3b87ac57df82b2cbc..062f1671d041a68962ace197ed4d9fce
  void StyleEngine::IdChangedForElement(const AtomicString& old_id,
                                        const AtomicString& new_id,
                                        Element& element) {
-+  // Project Incubator: as above.
++  // WPI: as above.
 +  SelectorWatchRegistry::IdChanged(old_id, new_id, element);
    if (ShouldSkipInvalidationFor(element)) {
      return;
@@ -416,7 +416,7 @@ index 1a50665e5bcd7a3ab2e38a5ab68fff93ac6ccf18..4534a50a6cc0dbeb2dc5f38d8a0289b6
    "sink_document.h",
    "slot_assignment.cc",
 diff --git a/third_party/blink/renderer/core/dom/container_node.cc b/third_party/blink/renderer/core/dom/container_node.cc
-index 74d1341d5f26beb035396751eab34d9317708a4e..cd39a9e4e0019b457753a754242de2e545f7d41c 100644
+index 74d1341d5f26beb035396751eab34d9317708a4e..762c2cbe183a30de03b059b26aa0014d83881220 100644
 --- a/third_party/blink/renderer/core/dom/container_node.cc
 +++ b/third_party/blink/renderer/core/dom/container_node.cc
 @@ -54,6 +54,7 @@
@@ -431,13 +431,13 @@ index 74d1341d5f26beb035396751eab34d9317708a4e..cd39a9e4e0019b457753a754242de2e5
  void ContainerNode::ChildrenChanged(const ChildrenChange& change) {
    GetDocument().IncDOMTreeVersion();
    GetDocument().NotifyChangeChildren(*this, change);
-+  // Project Incubator: for watchSelector() and SelectorObserver.
++  // WPI: for watchSelector() and SelectorObserver.
 +  SelectorWatchRegistry::ChildrenChanged(*this, change);
    if (change.type ==
        ChildrenChangeType::kFinishedBuildingDocumentFragmentTree) {
      // The rest of this is not necessary when building a DocumentFragment.
 diff --git a/third_party/blink/renderer/core/dom/container_node.h b/third_party/blink/renderer/core/dom/container_node.h
-index b53d0a337e1555ddc84e8deb022f09e0f9e890ad..de5c4c3af11ecfb7fcdc3c72fed4185acc9b3743 100644
+index b53d0a337e1555ddc84e8deb022f09e0f9e890ad..8e06c9a8a049573881d5c08d962d99771d2a46a2 100644
 --- a/third_party/blink/renderer/core/dom/container_node.h
 +++ b/third_party/blink/renderer/core/dom/container_node.h
 @@ -53,6 +53,8 @@ class ScriptState;
@@ -453,7 +453,7 @@ index b53d0a337e1555ddc84e8deb022f09e0f9e890ad..de5c4c3af11ecfb7fcdc3c72fed4185a
    Element* querySelector(const AtomicString& selectors, ExceptionState&);
    StaticElementList* querySelectorAll(const AtomicString& selectors,
                                        ExceptionState&);
-+  // Project Incubator:
++  // WPI:
 +  // https://arronei.github.io/JavaScript-Additions/watch-selector/spec/#watch-selector
 +  void watchSelector(ScriptState*,
 +                     const AtomicString& selectors,
@@ -464,7 +464,7 @@ index b53d0a337e1555ddc84e8deb022f09e0f9e890ad..de5c4c3af11ecfb7fcdc3c72fed4185a
    Node* firstChild() const { return first_child_.Get(); }
    Node* lastChild() const {
 diff --git a/third_party/blink/renderer/core/dom/document.cc b/third_party/blink/renderer/core/dom/document.cc
-index 975bdf096b6c051fa29fa3c517c85dc2aa9549ba..5746ee9acc476e3576b95395e745e31471c1c3bf 100644
+index 975bdf096b6c051fa29fa3c517c85dc2aa9549ba..71238712ad60b7c01454fc2be987fafeb7b74dcb 100644
 --- a/third_party/blink/renderer/core/dom/document.cc
 +++ b/third_party/blink/renderer/core/dom/document.cc
 @@ -187,6 +187,7 @@
@@ -480,7 +480,7 @@ index 975bdf096b6c051fa29fa3c517c85dc2aa9549ba..5746ee9acc476e3576b95395e745e314
    dom_window_ = nullptr;
    execution_context_ = nullptr;
 +
-+  // Project Incubator: for watchSelector() and SelectorObserver.
++  // WPI: for watchSelector() and SelectorObserver.
 +  SelectorWatchRegistry::DocumentWasShutDown(*this);
  }
  
@@ -499,7 +499,7 @@ index 975bdf096b6c051fa29fa3c517c85dc2aa9549ba..5746ee9acc476e3576b95395e745e314
  
  Document* Document::ParentDocument() const {
 diff --git a/third_party/blink/renderer/core/dom/element.cc b/third_party/blink/renderer/core/dom/element.cc
-index 31202e2644b58e4af2b69c31c35e76d281b0a056..1187ecf2d625754eeca2d1d27ecc820d70517ebc 100644
+index 31202e2644b58e4af2b69c31c35e76d281b0a056..5d8338f2297cb9d3ec9218225715aeef340769ca 100644
 --- a/third_party/blink/renderer/core/dom/element.cc
 +++ b/third_party/blink/renderer/core/dom/element.cc
 @@ -168,6 +168,7 @@
@@ -514,7 +514,7 @@ index 31202e2644b58e4af2b69c31c35e76d281b0a056..1187ecf2d625754eeca2d1d27ecc820d
      AffectedByPseudoStateChange&& affected_by_pseudo) {
    DCHECK(CSSSelector::SupportsPseudoStateChange(pseudo))
        << CSSSelector::FormatPseudoTypeForDebugging(pseudo);
-+  // Project Incubator: for watchSelector() and SelectorObserver. Before the
++  // WPI: for watchSelector() and SelectorObserver. Before the
 +  // checks below, which are about what styles need.
 +  SelectorWatchRegistry::PseudoStateChanged(pseudo, *this);
    // We can't schedule invaliation sets from inside style recalc otherwise
@@ -524,7 +524,7 @@ index 31202e2644b58e4af2b69c31c35e76d281b0a056..1187ecf2d625754eeca2d1d27ecc820d
      GetDocument().SetHadKeyboardEvent(false);
    }
    GetDocument().UserActionElements().SetFocused(this, now_focused);
-+  // Project Incubator: FocusStateChanged() does nothing for an element with no
++  // WPI: FocusStateChanged() does nothing for an element with no
 +  // box, but watchSelector() and SelectorObserver report those too.
 +  SelectorWatchRegistry::PseudoStateChanged(CSSSelector::kPseudoFocus, *this);
 +  SelectorWatchRegistry::PseudoStateChanged(CSSSelector::kPseudoFocusVisible,
@@ -533,7 +533,7 @@ index 31202e2644b58e4af2b69c31c35e76d281b0a056..1187ecf2d625754eeca2d1d27ecc820d
    FocusStateChanged();
  
 diff --git a/third_party/blink/renderer/core/dom/scripted_animation_controller.cc b/third_party/blink/renderer/core/dom/scripted_animation_controller.cc
-index a37b180533fc2aa606ea04e3e09444e5f10bd128..b4f3f29dcc4f25ecdbe243e9afbcd74ff6772662 100644
+index a37b180533fc2aa606ea04e3e09444e5f10bd128..48592c02f82475ff18c3849d42023733c65a3675 100644
 --- a/third_party/blink/renderer/core/dom/scripted_animation_controller.cc
 +++ b/third_party/blink/renderer/core/dom/scripted_animation_controller.cc
 @@ -35,6 +35,7 @@
@@ -551,7 +551,7 @@ index a37b180533fc2aa606ea04e3e09444e5f10bd128..b4f3f29dcc4f25ecdbe243e9afbcd74f
 -  if (state == mojom::FrameLifecycleState::kRunning)
 +  if (state == mojom::FrameLifecycleState::kRunning) {
      ScheduleAnimationIfNeeded();
-+    // Project Incubator: for watchSelector() and SelectorObserver.
++    // WPI: for watchSelector() and SelectorObserver.
 +    if (Document* document = GetWindow()->document()) {
 +      SelectorWatchRegistry::ScheduleFrames(*document);
 +    }
@@ -1073,7 +1073,7 @@ index 0000000000000000000000000000000000000000..55ea47f288cd72de6b4ff4201ee648ad
 +}  // namespace blink
 diff --git a/third_party/blink/renderer/core/dom/selector_watch.h b/third_party/blink/renderer/core/dom/selector_watch.h
 new file mode 100644
-index 0000000000000000000000000000000000000000..cb864c2ed99c611ab5ba22e25cae986870489dbf
+index 0000000000000000000000000000000000000000..0a14530bd5928109d9eee45a94c0dc2a8d64ac90
 --- /dev/null
 +++ b/third_party/blink/renderer/core/dom/selector_watch.h
 @@ -0,0 +1,260 @@
@@ -1108,7 +1108,7 @@ index 0000000000000000000000000000000000000000..cb864c2ed99c611ab5ba22e25cae9868
 +class SelectorWatch;
 +class SpaceSplitString;
 +
-+// Project Incubator: the matching and timing code that watchSelector() and
++// WPI: the matching and timing code that watchSelector() and
 +// SelectorObserver share. The patch of each of them carries this file, so that
 +// it applies on its own, and a build with both has one list of both.
 +// https://arronei.github.io/JavaScript-Additions/watch-selector/spec/#updating
@@ -1598,7 +1598,7 @@ index 0000000000000000000000000000000000000000..aeeb4a4d9bd93392db604d78924b9199
 +}  // namespace blink
 diff --git a/third_party/blink/renderer/core/dom/selector_watcher.h b/third_party/blink/renderer/core/dom/selector_watcher.h
 new file mode 100644
-index 0000000000000000000000000000000000000000..3492c4bedc50e0a7dce80aaf5053adebdd679d84
+index 0000000000000000000000000000000000000000..09711dd73d52bee8bc0103b9d98ff0b2f2162d58
 --- /dev/null
 +++ b/third_party/blink/renderer/core/dom/selector_watcher.h
 @@ -0,0 +1,82 @@
@@ -1627,7 +1627,7 @@ index 0000000000000000000000000000000000000000..3492c4bedc50e0a7dce80aaf5053adeb
 +class V8WatchSelectorCallback;
 +class WatchSelectorOptions;
 +
-+// Project Incubator: what a call to watchSelector() makes.
++// WPI: what a call to watchSelector() makes.
 +// https://arronei.github.io/JavaScript-Additions/watch-selector/spec/#watchers
 +class CORE_EXPORT SelectorWatcher final
 +    : public GarbageCollected<SelectorWatcher>,
@@ -1706,7 +1706,7 @@ index 7483709abbf46cea0bbd939fc68981460c996f7e..0ea4b3a6bfcc84515b8cce13756ffd19
  inline bool TreeScopeAdopter::IsDocumentEligibleForFastAdoption(
 diff --git a/third_party/blink/renderer/core/dom/watch_selector.idl b/third_party/blink/renderer/core/dom/watch_selector.idl
 new file mode 100644
-index 0000000000000000000000000000000000000000..a878df90bae35b794f50ed1e5112ca6b615dfc48
+index 0000000000000000000000000000000000000000..7b794faae30f3151ecd7170cc682f7969b198f15
 --- /dev/null
 +++ b/third_party/blink/renderer/core/dom/watch_selector.idl
 @@ -0,0 +1,14 @@
@@ -1714,7 +1714,7 @@ index 0000000000000000000000000000000000000000..a878df90bae35b794f50ed1e5112ca6b
 +// Use of this source code is governed by a BSD-style license that can be
 +// found in the LICENSE file.
 +
-+// Project Incubator:
++// WPI:
 +// https://arronei.github.io/JavaScript-Additions/watch-selector/spec/#api
 +
 +interface mixin SelectorWatching {
@@ -1726,7 +1726,7 @@ index 0000000000000000000000000000000000000000..a878df90bae35b794f50ed1e5112ca6b
 +Element includes SelectorWatching;
 diff --git a/third_party/blink/renderer/core/dom/watch_selector_callback.idl b/third_party/blink/renderer/core/dom/watch_selector_callback.idl
 new file mode 100644
-index 0000000000000000000000000000000000000000..eebc31a50b9de43b64544129e806fe9f4c6cd91c
+index 0000000000000000000000000000000000000000..fef9992e46f776f22ef1d843d73ccb6ce05436dd
 --- /dev/null
 +++ b/third_party/blink/renderer/core/dom/watch_selector_callback.idl
 @@ -0,0 +1,8 @@
@@ -1734,13 +1734,13 @@ index 0000000000000000000000000000000000000000..eebc31a50b9de43b64544129e806fe9f
 +// Use of this source code is governed by a BSD-style license that can be
 +// found in the LICENSE file.
 +
-+// Project Incubator:
++// WPI:
 +// https://arronei.github.io/JavaScript-Additions/watch-selector/spec/#callbackdef-watchselectorcallback
 +
 +callback WatchSelectorCallback = undefined (Element element, AbortSignal signal);
 diff --git a/third_party/blink/renderer/core/dom/watch_selector_options.idl b/third_party/blink/renderer/core/dom/watch_selector_options.idl
 new file mode 100644
-index 0000000000000000000000000000000000000000..c3eb79d0077dcb24e7b10aec644c28c7a8fe6bbd
+index 0000000000000000000000000000000000000000..c35bea67c7c3b0c55a14555acfbb72a6bbecbd31
 --- /dev/null
 +++ b/third_party/blink/renderer/core/dom/watch_selector_options.idl
 @@ -0,0 +1,10 @@
@@ -1748,14 +1748,14 @@ index 0000000000000000000000000000000000000000..c3eb79d0077dcb24e7b10aec644c28c7
 +// Use of this source code is governed by a BSD-style license that can be
 +// found in the LICENSE file.
 +
-+// Project Incubator:
++// WPI:
 +// https://arronei.github.io/JavaScript-Additions/watch-selector/spec/#dictdef-watchselectoroptions
 +
 +dictionary WatchSelectorOptions {
 +  AbortSignal signal;
 +};
 diff --git a/third_party/blink/renderer/core/page/page_animator.cc b/third_party/blink/renderer/core/page/page_animator.cc
-index d54de809d36596bc7b773d013e13f733be6be8f9..eb7495873b675a29482d658a01eb82ed11158ca9 100644
+index d54de809d36596bc7b773d013e13f733be6be8f9..bc90706b14c67676e34ee3c0885b9ce2653ea8a5 100644
 --- a/third_party/blink/renderer/core/page/page_animator.cc
 +++ b/third_party/blink/renderer/core/page/page_animator.cc
 @@ -17,6 +17,7 @@
@@ -1770,7 +1770,7 @@ index d54de809d36596bc7b773d013e13f733be6be8f9..eb7495873b675a29482d658a01eb82ed
          cc::BeginMainFrameReason::kServiceScriptedAnimations);
    });
  
-+  // Project Incubator: for each doc of docs, update the selector watchers and
++  // WPI: for each doc of docs, update the selector watchers and
 +  // notify the selector observers of doc.
 +  // https://arronei.github.io/JavaScript-Additions/watch-selector/spec/#updating
 +  // https://arronei.github.io/JavaScript-Additions/selector-observer/spec/#changes
@@ -1800,14 +1800,14 @@ index d54de809d36596bc7b773d013e13f733be6be8f9..eb7495873b675a29482d658a01eb82ed
    for (wtf_size_t i = 0; i < active_controllers.size(); ++i) {
      if (const auto* window = active_controllers[i]->GetWindow()) {
 diff --git a/third_party/blink/renderer/platform/runtime_enabled_features.json5 b/third_party/blink/renderer/platform/runtime_enabled_features.json5
-index 90770fa9e1fa20570df78fe9b613047ea9c34559..5b1ae66b4cc5d49b808b8939f64922d32274c45a 100644
+index 90770fa9e1fa20570df78fe9b613047ea9c34559..682a22d8f912e0254d3969e1acb4033be86f4ef0 100644
 --- a/third_party/blink/renderer/platform/runtime_enabled_features.json5
 +++ b/third_party/blink/renderer/platform/runtime_enabled_features.json5
 @@ -4590,6 +4590,13 @@
        name: "IsolatedWorldCrossContextAccessCheck",
        status: "stable",
      },
-+    // Project Incubator: the Enable JavaScript Additions switch in chrome://flags.
++    // WPI: the Enable JavaScript Additions switch in chrome://flags.
 +    // Turns on every JavaScript Additions proposal patched into this build.
 +    // https://arronei.github.io/JavaScript-Additions/
 +    {
@@ -1821,7 +1821,7 @@ index 90770fa9e1fa20570df78fe9b613047ea9c34559..5b1ae66b4cc5d49b808b8939f64922d3
        // content-visibility: auto and content-visibility: hidden).
        name: "WarnOnContentVisibilityRenderAccess",
      },
-+    // Project Incubator: document.watchSelector(), which calls back for elements that match.
++    // WPI: document.watchSelector(), which calls back for elements that match.
 +    // https://arronei.github.io/JavaScript-Additions/watch-selector/
 +    {
 +      name: "WatchSelector",
