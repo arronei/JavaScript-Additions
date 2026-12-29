@@ -6,6 +6,16 @@
       "chromium_revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
       "made_from": "b9863c50761d4a45",
       "made_by": "765633e1"
+    },
+    "no-flag": {
+      "written": "2026-12-29T18:23:43Z",
+      "chromium_revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
+      "made_from": "b9863c50761d4a45",
+      "made_by": "765633e1",
+      "built": {
+        "at": "2026-12-29T18:22:00Z",
+        "chromium_revision": "dc3b9634bb4664b52211370ae928274251ffc280"
+      }
     }
   },
   "summary": "Items in `localStorage` and `sessionStorage` can be stored with a time limit, after which they are gone in every document.\n\n- **API:** `setItem(key, value, { maxAge })` (seconds from now) or `setItem(key, value, { expires })` (milliseconds since the epoch, or a `Date`), through a new `StorageItemOptions` dictionary. The three-argument `setItem()` overload takes `any` and converts it to the dictionary only when `ExpiringStorage` is on; with it off the third argument is ignored, as before, and `setItem.length` stays 2.\n- **Validation:** giving both options, a `maxAge` that isn't finite or is out of range (`[EnforceRange] long long`), a non-finite `expires`, or a third argument that isn't an object, null or undefined throws a `TypeError` and leaves the item alone.\n- **Behavior:** a limit of zero or in the past removes the item; storing an item again replaces its limit, and storing it with no limit (also through a property) removes the limit.\n- **Reading:** `getItem()`, `length`, `key()`, property access, `in`, `Object.keys()` and property descriptors leave out expired items, all with one clock reading per call: the current time is `Date.now()`'s value, read from the same clamped clock V8 uses, so a fractional `expires` passes at the next whole millisecond.\n- **Events:** expiry fires no `storage` event; an expired item is `null` as the old value; a change of limit alone, or removing an expired item, fires nothing; `clear()` fires nothing when every item has expired.\n- **Storage:** the expiry time is kept in front of the stored value (`U+0001`, time, `U+0001`, value; a value with no limit is stored exactly as given), so it persists across restarts, is shared by every document and process of the origin, is copied with `sessionStorage` to a new window, and is always written together with the value.",

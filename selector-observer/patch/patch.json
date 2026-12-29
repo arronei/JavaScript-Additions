@@ -6,6 +6,16 @@
       "chromium_revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
       "made_from": "7254175d4f18606c",
       "made_by": "5b005ea9"
+    },
+    "no-flag": {
+      "written": "2026-12-29T18:23:44Z",
+      "chromium_revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
+      "made_from": "7254175d4f18606c",
+      "made_by": "5b005ea9",
+      "built": {
+        "at": "2026-12-29T18:22:00Z",
+        "chromium_revision": "dc3b9634bb4664b52211370ae928274251ffc280"
+      }
     }
   },
   "summary": "`SelectorObserver` reports, in one call per frame, which elements started or stopped matching the selectors it observes.\n\n- **API:** `new SelectorObserver(callback)`, `observe(target, selector, { subtree })`, `unobserve(target)` or `unobserve(target, selector)`, and `disconnect()`. Each `SelectorObserverEntry` has `target`, `selector` and `matches`; what stopped comes first.\n- **Timing:** each page checks once per frame, after the animation frame callbacks and before style and layout. A change that draws nothing still causes a frame.\n- **Lifetime:** targets are held weakly. A registration stays until its last matches were reported as stopped. After a move to a document that is never drawn, the next frame of the observer's own document reports them.\n- **Shared code:** `core/dom/selector_watch.{h,cc}` keeps one list, in creation order, of watchers and observers, and is byte-identical in the `watchSelector()` and `SelectorObserver` patches, so either applies alone and both stack.\n- **What causes a check:** hooks in the existing style invalidation calls (class, ID, attribute, pseudo-class state), child list changes, `designMode`, moves between documents and document shutdown. Each compares the change with the names and states in the selector, and asks for a frame.\n- **Feature off:** the hooks only read one static flag, which is set when script first watches a selector.",
