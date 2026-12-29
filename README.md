@@ -37,6 +37,11 @@ For proposals in the same style, see
 | --- | --- | --- | --- |
 | [Expiring storage](expiring-storage/) | A time limit for items in `localStorage` and `sessionStorage`. | [Demo](expiring-storage/polyfill/demo.html) | [Patch](expiring-storage/patch/) |
 
+## Archived proposals
+
+Ideas that are no longer worked on, and why each one stopped, are in the
+[archive](https://arronei.github.io/JavaScript-Additions/archive/).
+
 ## Patches are provided as is
 
 The patches are experiments, written and updated by [Web Platform Incubator](https://arronei.github.io/project-incubator/).
