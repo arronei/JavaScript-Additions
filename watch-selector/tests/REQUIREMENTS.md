@@ -41,10 +41,11 @@ named.
 
 ## Independent review
 
-On 2026-12-25 a reviewer who didn't write the proposal, a separate AI agent that was given the files and not the reasoning
-behind them, reviewed the spec, the polyfill, the tests, both demos, and the documentation. It couldn't reach the DOM, Web IDL,
-and Selectors standards or the pages linked from the earlier work section, so those claims weren't checked again. It didn't test other browsers,
-screen readers, background tabs, or memory use.
+On 2026-12-25 a reviewer who didn't write the proposal, a separate AI agent that was given the files and not the
+reasoning behind them, reviewed the spec, the polyfill, the tests, both demos, and the documentation.
+
+It couldn't reach the DOM, Web IDL, and Selectors standards or the pages linked from the earlier work section, so
+those claims weren't checked again. It didn't test other browsers, screen readers, background tabs, or memory use.
 
 What it found, and what changed:
 

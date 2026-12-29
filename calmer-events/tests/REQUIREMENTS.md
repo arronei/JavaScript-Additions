@@ -4,7 +4,10 @@ The testable requirements in the [Calmer Events spec](https://arronei.github.io/
 section by section, with the subtests that check them. Where a file's subtests all check a requirement, only the file is
 named.
 
-How it's checked: **automated** (testharness.js), or **none** (no test yet).
+How it's checked:
+
+- **automated** (testharness.js)
+- **none** (no test yet)
 
 | ID | Section | Requirement | Test and subtest | How | Status |
 | --- | --- | --- | --- | --- | --- |
@@ -50,17 +53,24 @@ How it's checked: **automated** (testharness.js), or **none** (no test yet).
 | CE-39 | #reading-options | In a worklet, a limit throws a `NotSupportedError` | none yet | none | gap |
 | CE-40 | #delayed-calls | The dispatch flag stays unset, so `intercept()` on a `NavigateEvent` throws in a delayed call | none yet | none | gap |
 
-Summary: 40 requirements. 34 are covered by automated tests, 1 partly, and 5 are gaps.
+Summary: 40 requirements.
+
+- 34 are covered by automated tests
+- 1 partly
+- 5 are gaps
 
 ## Independent review
 
 On 2026-12-25, a reviewer who hadn't written any of this checked the spec, the polyfill, both demos, the tests, and the
 READMEs. The review made 28 findings, and all of them were acted on:
 
-- **Spec:** a throttled listener could stop for good when its node moved out of a frame that was then removed. The limit now
-  starts fresh in the new document. Delayed calls set the dispatch flag, which other standards read as "the event can still be
-  acted on", so they now have a flag of their own. Worklets have no timers, and a limit there now throws. The spec now says
-  that a late timer makes a burst longer. Several notes were wrong or too broad.
+- **Spec:** a throttled listener could stop for good when its node moved out of a frame that was then removed. The
+  limit now starts fresh in the new document.
+
+  Delayed calls set the dispatch flag, which other standards read as "the event can still be acted on", so they now
+  have a flag of their own. Worklets have no timers, and a limit there now throws.
+
+  The spec now says that a late timer makes a burst longer. Several notes were wrong or too broad.
 - **Polyfill:** a script could stop or fake the removal of a listener by its signal, signals from another frame
   threw, and `window.event` was wrong in two cases. Those are fixed. What script can't do is in
   [its notes](../polyfill/#where-the-polyfill-differs-from-the-spec).

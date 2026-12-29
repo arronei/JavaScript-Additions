@@ -3,7 +3,10 @@
 The testable requirements in the [Selector Observer spec](https://arronei.github.io/JavaScript-Additions/selector-observer/spec/),
 section by section, with the subtests that check them.
 
-How it's checked: **automated** (testharness.js), or **untestable** (nothing a page can see).
+How it's checked:
+
+- **automated** (testharness.js)
+- **untestable** (nothing a page can see)
 
 | ID | Section | Requirement | Test and subtest | How | Status |
 | --- | --- | --- | --- | --- | --- |
@@ -41,17 +44,24 @@ How it's checked: **automated** (testharness.js), or **untestable** (nothing a p
 | SO-32 | #changes | Checks run before layout and resize observers | timing.html "checks run before layout, so resize observers see what a callback changed" | automated | covered |
 | SO-33 | #changes | A change that draws nothing is still reported | timing.html "a change that draws nothing is reported too" | automated | covered |
 
-Summary: 33 requirements. 30 are covered by automated tests, 2 partly, and 1 is untestable.
+Summary: 33 requirements.
+
+- 30 are covered by automated tests
+- 2 partly
+- 1 is untestable
 
 ## Independent review
 
 On 2026-12-25, a reviewer who hadn't written any of this, and wasn't told how it was designed, checked the spec, the
 polyfill, both demos, the tests, and the READMEs. The review made 20 findings:
 
-- **Spec:** elements were never reported as stopped when their target moved into a document that is never drawn, or when
-  the target was garbage-collected before the next check. Both are fixed. What the text said about `:scope`, about several
-  documents, and about where the check goes in the HTML Standard is now exact, and two claims about what script can't do
-  were wrong. The popover example started videos that the user had paused.
+- **Spec:** elements were never reported as stopped when their target moved into a document that is never drawn, or
+  when the target was garbage-collected before the next check. Both are fixed.
+
+  What the text said about `:scope`, about several documents, and about where the check goes in the HTML Standard is
+  now exact, and two claims about what script can't do were wrong.
+
+  The popover example started videos that the user had paused.
 - **Polyfill:** it could keep a target alive through the observer's callback, and was slow with thousands of observers. Both
   are fixed. Three more differences from the spec are listed in the [polyfill's README](../polyfill/README.md).
 - **Tests:** twelve broken implementations weren't caught, "in the same frame" could pass for the wrong reason, and one

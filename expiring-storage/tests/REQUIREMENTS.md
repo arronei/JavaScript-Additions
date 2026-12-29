@@ -4,7 +4,11 @@ The testable requirements in the [Expiring Web Storage spec](https://arronei.git
 section by section, with the subtests that check them. Where a file's subtests all check a requirement, only the file is
 named.
 
-How it's checked: **automated** (testharness.js), **manual** (a person), or **untestable** (nothing a page can see).
+How it's checked:
+
+- **automated** (testharness.js)
+- **manual** (a person)
+- **untestable** (nothing a page can see)
 
 | ID | Section | Requirement | Test and subtest | How | Status |
 | --- | --- | --- | --- | --- | --- |
@@ -39,8 +43,13 @@ How it's checked: **automated** (testharness.js), **manual** (a person), or **un
 | ES-29 | #changes | A new window's copy of `sessionStorage` has the limits, and they are its own | documents.html "a new window's copy of sessionStorage has the limits too, and they are its own" | automated | covered |
 | ES-30 | #limits | All the steps of one operation use the same current time | none: needs a limit to pass between two steps | untestable | must |
 
-Summary: 30 requirements. 22 are covered by automated tests, 1 by the manual test, 2 partly, 1 is a gap, and 4 are
-untestable.
+Summary: 30 requirements.
+
+- 22 are covered by automated tests
+- 1 by the manual test
+- 2 partly
+- 1 is a gap
+- 4 are untestable
 
 ## Independent review
 
@@ -65,10 +74,13 @@ Not checked: the manual test, several real processes, and any browser other than
 
 ### Mutation check
 
-The reviewer broke copies of the polyfill in 50 ways that a browser engineer might plausibly get wrong, and ran the tests
-on each. The tests caught 36 as they stood. With the new subtests they catch 48, and no page can tell the other two, 11
-and 43, from a correct implementation. After the fixes, the 14 that had survived and number 20, whose subtest was
-rewritten, were run again. The other 35 were not, because their subtests didn't change.
+The reviewer broke copies of the polyfill in 50 ways that a browser engineer might plausibly get wrong, and ran the
+tests on each. The tests caught 36 as they stood.
+
+With the new subtests they catch 48, and no page can tell the other two, 11 and 43, from a correct implementation.
+After the fixes, the 14 that had survived and number 20, whose subtest was rewritten, were run again.
+
+The other 35 were not, because their subtests didn't change.
 
 | # | Broken implementation | Caught by |
 | --- | --- | --- |

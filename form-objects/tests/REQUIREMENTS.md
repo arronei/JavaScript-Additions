@@ -16,7 +16,7 @@ Not tested:
 - Which colors a color input takes, other than `#rrggbb`, depends on the browser. The subtest for them passes without
   checking where the browser takes no others.
 
-In the table, "…" stands for `toObject(): ` or `fillFrom(): `.
+In the table, "…" stands for <code>toObject():&#32;</code> or <code>fillFrom():&#32;</code>.
 
 | ID | Section | Requirement | Test and subtest |
 | --- | --- | --- | --- |
@@ -64,10 +64,11 @@ In the table, "…" stands for `toObject(): ` or `fillFrom(): `.
 
 ## Independent review
 
-On 2026-12-25 a reviewer who didn't write the proposal, a separate AI agent that was given the files and not the reasoning
-behind them, reviewed the spec, the polyfill, the tests, both demos, and the documentation. It read each algorithm against HTML, Web IDL,
-ECMAScript, and JSON Form Submission, tried odd inputs in Chromium 159, and made its own broken copies of the
-polyfill to see whether the tests notice.
+On 2026-12-25 a reviewer who didn't write the proposal, a separate AI agent that was given the files and not the
+reasoning behind them, reviewed the spec, the polyfill, the tests, both demos, and the documentation.
+
+It read each algorithm against HTML, Web IDL, ECMAScript, and JSON Form Submission, tried odd inputs in Chromium 159,
+and made its own broken copies of the polyfill to see whether the tests notice.
 
 What it found, and what changed:
 

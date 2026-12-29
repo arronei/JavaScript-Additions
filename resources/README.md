@@ -13,6 +13,7 @@ there instead, and this folder isn't used.
 | `testdriver-vendor.js` | Connects `testdriver.js` to the input that `tools/run-tests.mjs` sends over the DevTools protocol. The same as CSS-Additions' file. |
 | `demo-polyfill.js` | Used by the polyfill demos, not by the tests. |
 | `native-demo.js`, `native-demo.css` | Used by native demos (a proposal's `demo/` page), not by the tests. They load no polyfill: a banner says whether the browser implements the feature, and the page lists automated checks (PASS, FAIL, NOT SUPPORTED, UNCHANGED for behavior the feature mustn't change, and PASSES WITHOUT THE FEATURE for a broken check) and checks by eye with a reference, disabled where the feature or a row's precondition is missing. The script's header documents the API. **These two files must stay byte-identical to the ones in [HTML-Additions](https://github.com/arronei/HTML-Additions) and [CSS-Additions](https://github.com/arronei/CSS-Additions).** Change them in all three repositories at once, or not at all. |
+| `requirements.js`, `requirements.css` | Used by the requirements pages (`<proposal>/tests/REQUIREMENTS.md`) on the website, not by the tests. They link each test file and subtest, explain the keywords and the — mark, and lay out the long table cells. `_layouts/default.html` loads them. |
 
 ## Updating the copies
 
