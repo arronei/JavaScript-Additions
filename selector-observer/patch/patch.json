@@ -59,13 +59,13 @@
     },
     "memory": {
       "ok": true,
-      "detail": "252 tests ran as expected (251 passed, 1 didn't), 6 didn't: 6 of them also fail without the feature.",
-      "minutes": 7.2
+      "detail": "253 tests ran as expected, 5 didn't: 5 of them also fail without the feature.",
+      "minutes": null
     },
     "regressions": {
-      "ok": true,
-      "detail": "246 tests ran as expected, 5 didn't: 5 of them also fail without the feature.",
-      "minutes": 1.4
+      "ok": false,
+      "detail": "246 tests ran as expected, 5 didn't: 4 of them also fail without the feature. New failures: external/wpt/resize-observer/observer-in-cross-origin-frame.sub.html",
+      "minutes": null
     }
   },
   "applies": true,
@@ -75,6 +75,6 @@
     "passed": 84,
     "total": 84
   },
-  "verified": "2026-12-27T01:05:53.6521658Z",
+  "verified": "2026-12-29T23:46:43.7847615Z",
   "tests_commit": "269f57790382f6154e360fcc1bb95e5ebac926b7"
 }
