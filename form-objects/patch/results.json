@@ -6,7 +6,7 @@
       "minutes": null,
       "summary": null,
       "patch_version": "901c7642c730a45b",
-      "ran": "2026-12-27T01:05:39.8976698Z",
+      "ran": "2026-12-29T23:46:43.7847615Z",
       "chromium_revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
       "items": [
         {
@@ -46,7 +46,7 @@
           "log": null
         },
         {
-          "test": "wpt_internal/form-objects/idl.html",
+          "test": "wpt_internal/form-objects/round-trip.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -54,7 +54,7 @@
           "log": null
         },
         {
-          "test": "wpt_internal/form-objects/round-trip.html",
+          "test": "wpt_internal/form-objects/idl.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -85,81 +85,9 @@
       "minutes": null,
       "summary": "All 97 tests ran as expected.",
       "patch_version": "901c7642c730a45b",
-      "ran": "2026-12-27T01:05:39.8976698Z",
+      "ran": "2026-12-29T23:46:43.7847615Z",
       "chromium_revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
       "items": [
-        {
-          "test": "external/wpt/html/semantics/forms/form-submission-0/construct-entry-list-disassociate-crash.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/html/semantics/forms/form-submission-0/reparent-form-during-planned-navigation-task.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/html/semantics/forms/form-submission-0/urlencoded2.window.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/html/semantics/forms/form-submission-0/form-submit-action.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/html/semantics/forms/form-submission-0/form-double-submit-requestsubmit.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/html/semantics/forms/form-submission-0/getactionurl.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/html/semantics/forms/form-submission-0/SubmitEvent.window.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/html/semantics/forms/form-submission-0/request-submit-activation.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/html/semantics/forms/form-submission-0/historical.window.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
         {
           "test": "external/wpt/html/semantics/forms/form-submission-0/url-encoded.html",
           "status": "passed",
@@ -177,7 +105,79 @@
           "log": null
         },
         {
-          "test": "external/wpt/html/semantics/forms/form-submission-0/action-encoding.html",
+          "test": "external/wpt/html/semantics/forms/form-submission-0/newline-normalization.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/html/semantics/forms/form-submission-0/form-double-submit-default-action.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/html/semantics/forms/form-submission-0/getactionurl.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/html/semantics/forms/form-submission-0/FormDataEvent.window.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/html/semantics/forms/form-submission-0/submit-event-shadow-host.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/html/semantics/forms/form-submission-0/submission-checks.window.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/html/semantics/forms/form-submission-0/form-double-submit-preventdefault-click.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/html/semantics/forms/form-submission-0/historical.window.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/html/semantics/forms/form-submission-0/form-data-set-empty-file.window.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/html/semantics/forms/form-submission-0/construct-entry-list-disassociate-crash.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -201,143 +201,7 @@
           "log": null
         },
         {
-          "test": "external/wpt/html/semantics/forms/form-submission-0/form-submission-algorithm.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/html/semantics/forms/form-submission-0/form-submit-iframe-then-location-navigate.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/html/semantics/forms/form-submission-0/submit-button-clicked-in-data-document.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/html/semantics/forms/form-submission-0/form-double-submit-preventdefault-click.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/html/semantics/forms/form-submission-0/constructing-form-data-set.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/html/semantics/forms/form-submission-0/form-data-set-usv.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/html/semantics/forms/form-submission-0/form-double-submit-multiple-targets.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/html/semantics/forms/form-submission-0/FormDataEvent.window.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
           "test": "external/wpt/html/semantics/forms/form-submission-0/multipart-formdata.window.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/html/semantics/forms/form-submission-0/form-double-submit-to-different-origin-frame.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/html/semantics/forms/form-submission-0/jsurl-navigation-then-form-submit.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/html/semantics/forms/form-submission-0/submit-event.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/html/semantics/forms/form-submission-0/jsurl-form-submit.tentative.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/html/semantics/forms/form-submission-0/form-double-submit-input-type-change.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/html/semantics/forms/form-submission-0/newline-normalization.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/html/semantics/forms/form-submission-0/form-data-set-empty-file.window.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/html/semantics/forms/form-submission-0/submission-checks.window.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/html/semantics/forms/form-submission-0/form-double-submit.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -353,7 +217,31 @@
           "log": null
         },
         {
-          "test": "external/wpt/html/semantics/forms/form-submission-0/form-double-submit-default-action.html",
+          "test": "external/wpt/html/semantics/forms/form-submission-0/form-submitters.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/html/semantics/forms/form-submission-0/urlencoded2.window.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/html/semantics/forms/form-submission-0/jsurl-form-submit.tentative.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/html/semantics/forms/form-submission-0/reparent-form-during-planned-navigation-task.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -369,7 +257,7 @@
           "log": null
         },
         {
-          "test": "external/wpt/html/semantics/forms/form-submission-0/form-double-submit-3.html",
+          "test": "external/wpt/html/semantics/forms/form-submission-0/form-double-submit-requestsubmit.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -377,7 +265,7 @@
           "log": null
         },
         {
-          "test": "external/wpt/html/semantics/forms/form-submission-0/form-submitters.html",
+          "test": "external/wpt/html/semantics/forms/form-submission-0/form-submit-iframe-then-location-navigate.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -385,7 +273,15 @@
           "log": null
         },
         {
-          "test": "external/wpt/html/semantics/forms/form-submission-0/submit-event-shadow-host.html",
+          "test": "external/wpt/html/semantics/forms/form-submission-0/form-data-set-usv.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/html/semantics/forms/form-submission-0/constructing-form-data-set.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -401,7 +297,111 @@
           "log": null
         },
         {
+          "test": "external/wpt/html/semantics/forms/form-submission-0/submit-button-clicked-in-data-document.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/html/semantics/forms/form-submission-0/form-submit-action.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/html/semantics/forms/form-submission-0/form-double-submit-multiple-targets.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/html/semantics/forms/form-submission-0/jsurl-navigation-then-form-submit.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/html/semantics/forms/form-submission-0/form-submission-algorithm.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/html/semantics/forms/form-submission-0/SubmitEvent.window.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/html/semantics/forms/form-submission-0/form-double-submit.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/html/semantics/forms/form-submission-0/action-encoding.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/html/semantics/forms/form-submission-0/request-submit-activation.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/html/semantics/forms/form-submission-0/form-double-submit-input-type-change.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/html/semantics/forms/form-submission-0/form-double-submit-to-different-origin-frame.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
           "test": "external/wpt/html/semantics/forms/form-submission-0/submit-entity-body.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/html/semantics/forms/form-submission-0/form-double-submit-3.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/html/semantics/forms/form-submission-0/submit-event.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -417,7 +417,7 @@
           "log": null
         },
         {
-          "test": "external/wpt/html/semantics/forms/the-form-element/form-autocomplete.html",
+          "test": "external/wpt/html/semantics/forms/the-form-element/form-checkvalidity.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -425,7 +425,7 @@
           "log": null
         },
         {
-          "test": "external/wpt/html/semantics/forms/the-form-element/form-elements-form-owner.html",
+          "test": "external/wpt/html/semantics/forms/the-form-element/form-elements-nameditem-01.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -433,31 +433,7 @@
           "log": null
         },
         {
-          "test": "external/wpt/html/semantics/forms/the-form-element/form-indexed-element-shadow.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/html/semantics/forms/the-form-element/form-elements-filter.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/html/semantics/forms/the-form-element/form-check-validity-crash.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/html/semantics/forms/the-form-element/form-action-reflection.html",
+          "test": "external/wpt/html/semantics/forms/the-form-element/form-action-submission.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -481,95 +457,7 @@
           "log": null
         },
         {
-          "test": "external/wpt/html/semantics/forms/the-form-element/form-indexed-element.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/html/semantics/forms/the-form-element/form-elements-interfaces-01.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/html/semantics/forms/the-form-element/form-action-submission-with-base-url.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/html/semantics/forms/the-form-element/form-checkvalidity.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/html/semantics/forms/the-form-element/form-indexed-property-names.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/html/semantics/forms/the-form-element/form-length.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/html/semantics/forms/the-form-element/form-controls-nested-id-crash.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/html/semantics/forms/the-form-element/form-elements-nameditem-01.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/html/semantics/forms/the-form-element/form-elements-sameobject.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/html/semantics/forms/the-form-element/form-nameditem.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/html/semantics/forms/the-form-element/form-action-submission.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/html/semantics/forms/the-form-element/form-action.html",
+          "test": "external/wpt/html/semantics/forms/the-form-element/form-elements-filter.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -585,7 +473,7 @@
           "log": null
         },
         {
-          "test": "external/wpt/html/semantics/forms/the-form-element/form-controls-id-removal-crash.html",
+          "test": "external/wpt/html/semantics/forms/the-form-element/form-elements-interfaces-01.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -593,7 +481,39 @@
           "log": null
         },
         {
-          "test": "external/wpt/html/semantics/forms/the-form-element/form-action-in-inactive-document-crash.html",
+          "test": "external/wpt/html/semantics/forms/the-form-element/form-indexed-element.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/html/semantics/forms/the-form-element/form-elements-sameobject.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/html/semantics/forms/the-form-element/form-action-submission-with-base-url.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/html/semantics/forms/the-form-element/form-check-validity-crash.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/html/semantics/forms/the-form-element/form-action-reflection.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -609,7 +529,7 @@
           "log": null
         },
         {
-          "test": "external/wpt/xhr/formdata/delete.any.worker.html",
+          "test": "external/wpt/html/semantics/forms/the-form-element/form-controls-id-removal-crash.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -617,7 +537,7 @@
           "log": null
         },
         {
-          "test": "external/wpt/xhr/formdata/has.any.worker.html",
+          "test": "external/wpt/html/semantics/forms/the-form-element/form-autocomplete.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -625,7 +545,7 @@
           "log": null
         },
         {
-          "test": "external/wpt/xhr/formdata/has-formelement.html",
+          "test": "external/wpt/html/semantics/forms/the-form-element/form-nameditem.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -633,7 +553,7 @@
           "log": null
         },
         {
-          "test": "external/wpt/xhr/formdata/delete.any.html",
+          "test": "external/wpt/html/semantics/forms/the-form-element/form-indexed-property-names.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -641,7 +561,7 @@
           "log": null
         },
         {
-          "test": "external/wpt/xhr/formdata/set-blob.any.html",
+          "test": "external/wpt/html/semantics/forms/the-form-element/form-indexed-element-shadow.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -649,7 +569,7 @@
           "log": null
         },
         {
-          "test": "external/wpt/xhr/formdata/delete-formelement.html",
+          "test": "external/wpt/html/semantics/forms/the-form-element/form-elements-form-owner.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -657,7 +577,7 @@
           "log": null
         },
         {
-          "test": "external/wpt/xhr/formdata/append.any.html",
+          "test": "external/wpt/html/semantics/forms/the-form-element/form-controls-nested-id-crash.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -665,7 +585,7 @@
           "log": null
         },
         {
-          "test": "external/wpt/xhr/formdata/foreach.any.html",
+          "test": "external/wpt/html/semantics/forms/the-form-element/form-length.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -673,7 +593,7 @@
           "log": null
         },
         {
-          "test": "external/wpt/xhr/formdata/set-blob.any.worker.html",
+          "test": "external/wpt/html/semantics/forms/the-form-element/form-action.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -681,7 +601,15 @@
           "log": null
         },
         {
-          "test": "external/wpt/xhr/formdata/has.any.html",
+          "test": "external/wpt/html/semantics/forms/the-form-element/form-action-in-inactive-document-crash.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/xhr/formdata/get.any.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -705,95 +633,7 @@
           "log": null
         },
         {
-          "test": "external/wpt/xhr/formdata/get.any.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/xhr/formdata/constructor-submitter.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/xhr/formdata/constructor-submitter-coordinate.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/xhr/formdata/set.any.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/xhr/formdata/submitter-coordinate-value.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/xhr/formdata/get-formelement.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/xhr/formdata/constructor.any.worker.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/xhr/formdata/append.any.worker.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/xhr/formdata/constructor-formelement.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/xhr/formdata/constructor.any.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/xhr/formdata/append-formelement.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/xhr/formdata/iteration.any.html",
+          "test": "external/wpt/xhr/formdata/has-formelement.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -809,7 +649,71 @@
           "log": null
         },
         {
-          "test": "external/wpt/xhr/formdata/foreach.any.worker.html",
+          "test": "external/wpt/xhr/formdata/set.any.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/xhr/formdata/set-blob.any.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/xhr/formdata/delete.any.worker.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/xhr/formdata/has.any.worker.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/xhr/formdata/foreach.any.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/xhr/formdata/submitter-coordinate-value.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/xhr/formdata/constructor-submitter-coordinate.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/xhr/formdata/append.any.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/xhr/formdata/constructor-formelement.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -825,7 +729,7 @@
           "log": null
         },
         {
-          "test": "wpt_internal/form-objects/round-trip.html",
+          "test": "external/wpt/xhr/formdata/delete.any.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -833,7 +737,95 @@
           "log": null
         },
         {
-          "test": "wpt_internal/form-objects/idl.html",
+          "test": "external/wpt/xhr/formdata/has.any.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/xhr/formdata/append-formelement.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/xhr/formdata/set-blob.any.worker.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/xhr/formdata/foreach.any.worker.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/xhr/formdata/delete-formelement.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/xhr/formdata/constructor.any.worker.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/xhr/formdata/constructor.any.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/xhr/formdata/append.any.worker.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/xhr/formdata/get-formelement.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/xhr/formdata/constructor-submitter.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/xhr/formdata/iteration.any.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "wpt_internal/form-objects/fill-from.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -849,7 +841,7 @@
           "log": null
         },
         {
-          "test": "wpt_internal/form-objects/edge-cases.html",
+          "test": "wpt_internal/form-objects/idl.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -857,7 +849,15 @@
           "log": null
         },
         {
-          "test": "wpt_internal/form-objects/fill-from.html",
+          "test": "wpt_internal/form-objects/round-trip.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "wpt_internal/form-objects/edge-cases.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -872,11 +872,11 @@
       "minutes": null,
       "summary": "All 92 tests ran as expected.",
       "patch_version": "901c7642c730a45b",
-      "ran": "2026-12-27T01:05:39.8976698Z",
+      "ran": "2026-12-29T23:46:43.7847615Z",
       "chromium_revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
       "items": [
         {
-          "test": "external/wpt/html/semantics/forms/the-form-element/form-action.html",
+          "test": "external/wpt/html/semantics/forms/the-form-element/form-action-submission-with-base-url.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -884,15 +884,7 @@
           "log": null
         },
         {
-          "test": "external/wpt/html/semantics/forms/the-form-element/form-controls-id-removal-crash.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/html/semantics/forms/the-form-element/form-elements-form-owner.html",
+          "test": "external/wpt/html/semantics/forms/the-form-element/form-checkvalidity.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -908,23 +900,23 @@
           "log": null
         },
         {
+          "test": "external/wpt/html/semantics/forms/the-form-element/form-indexed-property-names.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/html/semantics/forms/the-form-element/form-requestsubmit.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
           "test": "external/wpt/html/semantics/forms/the-form-element/form-indexed-element.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/html/semantics/forms/the-form-element/form-length.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/html/semantics/forms/the-form-element/form-action-in-inactive-document-crash.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -940,7 +932,63 @@
           "log": null
         },
         {
-          "test": "external/wpt/html/semantics/forms/the-form-element/form-check-validity-crash.html",
+          "test": "external/wpt/html/semantics/forms/the-form-element/form-attribute-form-owner.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/html/semantics/forms/the-form-element/form-elements-matches.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/html/semantics/forms/the-form-element/form-length.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/html/semantics/forms/the-form-element/form-controls-id-removal-crash.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/html/semantics/forms/the-form-element/form-indexed-element-shadow.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/html/semantics/forms/the-form-element/form-action-in-inactive-document-crash.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/html/semantics/forms/the-form-element/form-action.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/html/semantics/forms/the-form-element/form-nameditem.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -956,7 +1004,39 @@
           "log": null
         },
         {
-          "test": "external/wpt/html/semantics/forms/the-form-element/form-elements-matches.html",
+          "test": "external/wpt/html/semantics/forms/the-form-element/form-controls-nested-id-crash.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/html/semantics/forms/the-form-element/form-autocomplete.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/html/semantics/forms/the-form-element/form-check-validity-crash.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/html/semantics/forms/the-form-element/form-action-submission.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/html/semantics/forms/the-form-element/form-elements-form-owner.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -980,87 +1060,7 @@
           "log": null
         },
         {
-          "test": "external/wpt/html/semantics/forms/the-form-element/form-controls-nested-id-crash.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/html/semantics/forms/the-form-element/form-nameditem.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
           "test": "external/wpt/html/semantics/forms/the-form-element/form-elements-sameobject.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/html/semantics/forms/the-form-element/form-action-submission-with-base-url.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/html/semantics/forms/the-form-element/form-checkvalidity.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/html/semantics/forms/the-form-element/form-requestsubmit.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/html/semantics/forms/the-form-element/form-indexed-property-names.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/html/semantics/forms/the-form-element/form-indexed-element-shadow.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/html/semantics/forms/the-form-element/form-attribute-form-owner.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/html/semantics/forms/the-form-element/form-autocomplete.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/html/semantics/forms/the-form-element/form-action-submission.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -1076,175 +1076,15 @@
           "log": null
         },
         {
+          "test": "external/wpt/html/semantics/forms/form-submission-0/text-plain.window.html",
+          "status": "passed",
+          "expected": "TIMEOUT PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
           "test": "external/wpt/html/semantics/forms/form-submission-0/url-encoded.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/html/semantics/forms/form-submission-0/getactionurl.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/html/semantics/forms/form-submission-0/form-submission-algorithm.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/html/semantics/forms/form-submission-0/form-data-set-empty-file.window.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/html/semantics/forms/form-submission-0/form-double-submit-2.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/html/semantics/forms/form-submission-0/form-double-submit-default-action.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/html/semantics/forms/form-submission-0/form-double-submit.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/html/semantics/forms/form-submission-0/form-submit-iframe-then-location-navigate.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/html/semantics/forms/form-submission-0/form-submit-invalid.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/html/semantics/forms/form-submission-0/form-double-submit-preventdefault-click.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/html/semantics/forms/form-submission-0/submission-checks.window.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/html/semantics/forms/form-submission-0/form-submitters.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/html/semantics/forms/form-submission-0/action-encoding.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/html/semantics/forms/form-submission-0/form-double-submit-to-different-origin-frame.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/html/semantics/forms/form-submission-0/form-double-submit-preventdefault.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/html/semantics/forms/form-submission-0/jsurl-form-submit.tentative.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/html/semantics/forms/form-submission-0/submit-button-clicked-in-data-document.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/html/semantics/forms/form-submission-0/form-double-submit-3.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/html/semantics/forms/form-submission-0/form-double-submit-multiple-targets.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/html/semantics/forms/form-submission-0/implicit-submission.optional.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/html/semantics/forms/form-submission-0/jsurl-navigation-then-form-submit.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/html/semantics/forms/form-submission-0/urlencoded2.window.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -1260,23 +1100,7 @@
           "log": null
         },
         {
-          "test": "external/wpt/html/semantics/forms/form-submission-0/form-submit-action.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/html/semantics/forms/form-submission-0/text-plain.window.html",
-          "status": "passed",
-          "expected": "PASS TIMEOUT",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/html/semantics/forms/form-submission-0/form-data-set-usv.html",
+          "test": "external/wpt/html/semantics/forms/form-submission-0/form-double-submit.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -1292,7 +1116,7 @@
           "log": null
         },
         {
-          "test": "external/wpt/html/semantics/forms/form-submission-0/form-double-submit-requestsubmit.html",
+          "test": "external/wpt/html/semantics/forms/form-submission-0/submit-file.sub.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -1300,7 +1124,7 @@
           "log": null
         },
         {
-          "test": "external/wpt/html/semantics/forms/form-submission-0/submit-event-shadow-host.html",
+          "test": "external/wpt/html/semantics/forms/form-submission-0/urlencoded2.window.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -1308,23 +1132,7 @@
           "log": null
         },
         {
-          "test": "external/wpt/html/semantics/forms/form-submission-0/constructing-form-data-set.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/html/semantics/forms/form-submission-0/reparent-form-during-planned-navigation-task.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/html/semantics/forms/form-submission-0/FormDataEvent.window.html",
+          "test": "external/wpt/html/semantics/forms/form-submission-0/jsurl-form-submit.tentative.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -1340,7 +1148,7 @@
           "log": null
         },
         {
-          "test": "external/wpt/html/semantics/forms/form-submission-0/SubmitEvent.window.html",
+          "test": "external/wpt/html/semantics/forms/form-submission-0/form-double-submit-default-action.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -1348,7 +1156,7 @@
           "log": null
         },
         {
-          "test": "external/wpt/html/semantics/forms/form-submission-0/form-double-submit-input-type-change.html",
+          "test": "external/wpt/html/semantics/forms/form-submission-0/form-submit-action.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -1356,7 +1164,31 @@
           "log": null
         },
         {
-          "test": "external/wpt/html/semantics/forms/form-submission-0/request-submit-activation.html",
+          "test": "external/wpt/html/semantics/forms/form-submission-0/form-data-set-empty-file.window.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/html/semantics/forms/form-submission-0/submission-checks.window.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/html/semantics/forms/form-submission-0/form-submit-invalid.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/html/semantics/forms/form-submission-0/submit-button-clicked-in-data-document.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -1372,15 +1204,7 @@
           "log": null
         },
         {
-          "test": "external/wpt/html/semantics/forms/form-submission-0/newline-normalization.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/html/semantics/forms/form-submission-0/submit-file.sub.html",
+          "test": "external/wpt/html/semantics/forms/form-submission-0/form-data-set-usv.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -1396,7 +1220,7 @@
           "log": null
         },
         {
-          "test": "external/wpt/xhr/formdata/delete.any.worker.html",
+          "test": "external/wpt/html/semantics/forms/form-submission-0/form-double-submit-3.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -1404,7 +1228,7 @@
           "log": null
         },
         {
-          "test": "external/wpt/xhr/formdata/append.any.html",
+          "test": "external/wpt/html/semantics/forms/form-submission-0/form-submit-iframe-then-location-navigate.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -1412,7 +1236,159 @@
           "log": null
         },
         {
-          "test": "external/wpt/xhr/formdata/get.any.html",
+          "test": "external/wpt/html/semantics/forms/form-submission-0/getactionurl.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/html/semantics/forms/form-submission-0/implicit-submission.optional.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/html/semantics/forms/form-submission-0/form-double-submit-input-type-change.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/html/semantics/forms/form-submission-0/constructing-form-data-set.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/html/semantics/forms/form-submission-0/action-encoding.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/html/semantics/forms/form-submission-0/reparent-form-during-planned-navigation-task.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/html/semantics/forms/form-submission-0/form-double-submit-preventdefault-click.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/html/semantics/forms/form-submission-0/SubmitEvent.window.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/html/semantics/forms/form-submission-0/form-double-submit-preventdefault.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/html/semantics/forms/form-submission-0/form-submitters.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/html/semantics/forms/form-submission-0/newline-normalization.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/html/semantics/forms/form-submission-0/form-submission-algorithm.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/html/semantics/forms/form-submission-0/form-double-submit-2.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/html/semantics/forms/form-submission-0/jsurl-navigation-then-form-submit.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/html/semantics/forms/form-submission-0/submit-event-shadow-host.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/html/semantics/forms/form-submission-0/FormDataEvent.window.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/html/semantics/forms/form-submission-0/form-double-submit-multiple-targets.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/html/semantics/forms/form-submission-0/form-double-submit-to-different-origin-frame.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/html/semantics/forms/form-submission-0/form-double-submit-requestsubmit.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/html/semantics/forms/form-submission-0/request-submit-activation.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -1428,47 +1404,7 @@
           "log": null
         },
         {
-          "test": "external/wpt/xhr/formdata/append-formelement.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/xhr/formdata/constructor-submitter.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/xhr/formdata/foreach.any.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/xhr/formdata/get-formelement.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/xhr/formdata/iteration.any.worker.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/xhr/formdata/has.any.worker.html",
+          "test": "external/wpt/xhr/formdata/foreach.any.worker.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -1492,7 +1428,7 @@
           "log": null
         },
         {
-          "test": "external/wpt/xhr/formdata/constructor-formelement.html",
+          "test": "external/wpt/xhr/formdata/delete.any.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -1500,7 +1436,7 @@
           "log": null
         },
         {
-          "test": "external/wpt/xhr/formdata/get.any.worker.html",
+          "test": "external/wpt/xhr/formdata/iteration.any.worker.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -1516,7 +1452,7 @@
           "log": null
         },
         {
-          "test": "external/wpt/xhr/formdata/delete.any.html",
+          "test": "external/wpt/xhr/formdata/constructor-submitter.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -1524,39 +1460,7 @@
           "log": null
         },
         {
-          "test": "external/wpt/xhr/formdata/constructor.any.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/xhr/formdata/set-blob.any.worker.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/xhr/formdata/foreach.any.worker.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/xhr/formdata/set-blob.any.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/xhr/formdata/constructor.any.worker.html",
+          "test": "external/wpt/xhr/formdata/append.any.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -1572,15 +1476,7 @@
           "log": null
         },
         {
-          "test": "external/wpt/xhr/formdata/has-formelement.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "external/wpt/xhr/formdata/delete-formelement.html",
+          "test": "external/wpt/xhr/formdata/constructor-formelement.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -1596,7 +1492,23 @@
           "log": null
         },
         {
-          "test": "external/wpt/xhr/formdata/constructor-submitter-coordinate.html",
+          "test": "external/wpt/xhr/formdata/append-formelement.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/xhr/formdata/has.any.worker.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/xhr/formdata/foreach.any.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -1605,6 +1517,94 @@
         },
         {
           "test": "external/wpt/xhr/formdata/append.any.worker.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/xhr/formdata/set-blob.any.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/xhr/formdata/get.any.worker.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/xhr/formdata/has-formelement.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/xhr/formdata/delete.any.worker.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/xhr/formdata/constructor.any.worker.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/xhr/formdata/constructor.any.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/xhr/formdata/get.any.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/xhr/formdata/delete-formelement.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/xhr/formdata/constructor-submitter-coordinate.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/xhr/formdata/get-formelement.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "external/wpt/xhr/formdata/set-blob.any.worker.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -1619,7 +1619,7 @@
       "minutes": null,
       "summary": null,
       "patch_version": "901c7642c730a45b",
-      "ran": "2026-12-27T01:05:39.8976698Z",
+      "ran": "2026-12-29T23:46:43.7847615Z",
       "chromium_revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
       "items": []
     }
