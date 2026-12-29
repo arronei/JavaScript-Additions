@@ -268,4 +268,4 @@ The patch writer's review against Chromium's security guidelines.
 - Not run: reviewed by reading only.
 - Independent review: ok (compile risks checked against the base headers; re-entrancy, prototype pollution, gap limit, events and flag-off behaviour checked). The webexposed listings are updated.
 
-Config: [confirmed flaky tests](https://github.com/arronei/project-incubator/blob/main/config/flaky-confirmed.json) · [how the checks work](https://github.com/arronei/project-incubator#quality-gates)
+Config: [confirmed flaky tests](https://github.com/arronei/web-platform-incubator/blob/main/config/flaky-confirmed.json) · [how the checks work](https://github.com/arronei/web-platform-incubator#quality-gates)

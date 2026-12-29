@@ -1317,4 +1317,4 @@ The patch writer's review against Chromium's security guidelines.
 - **Callbacks from a document that is gone** or in the back/forward cache don't run.
 - Two independent reviews, both by reading: no compile error, crash or leak found in the feature code. Their findings are fixed or listed as gaps.
 
-Config: [confirmed flaky tests](https://github.com/arronei/project-incubator/blob/main/config/flaky-confirmed.json) · [how the checks work](https://github.com/arronei/project-incubator#quality-gates)
+Config: [confirmed flaky tests](https://github.com/arronei/web-platform-incubator/blob/main/config/flaky-confirmed.json) · [how the checks work](https://github.com/arronei/web-platform-incubator#quality-gates)

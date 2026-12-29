@@ -791,4 +791,4 @@ The patch writer's review against Chromium's security guidelines.
 - Independent review in two passes, by reading; the second covered the fixes made after the first. Their findings are fixed, except the cost per DOM change and the late removal of collected targets, which are listed as gaps.
 - The last small fixes had no second reviewer: holding a root while its check waits, and missing includes.
 
-Config: [confirmed flaky tests](https://github.com/arronei/project-incubator/blob/main/config/flaky-confirmed.json) · [how the checks work](https://github.com/arronei/project-incubator#quality-gates)
+Config: [confirmed flaky tests](https://github.com/arronei/web-platform-incubator/blob/main/config/flaky-confirmed.json) · [how the checks work](https://github.com/arronei/web-platform-incubator#quality-gates)

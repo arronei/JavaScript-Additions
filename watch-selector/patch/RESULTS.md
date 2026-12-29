@@ -803,4 +803,4 @@ The patch writer's review against Chromium's security guidelines.
 - Independent review in two passes, by reading; the second covered the fixes made after the first. Their findings are fixed, except the cost per DOM change, which is listed as a gap.
 - The last small fixes had no second reviewer: holding a root while its check waits, and missing includes (and new expected results for one WPT test).
 
-Config: [confirmed flaky tests](https://github.com/arronei/project-incubator/blob/main/config/flaky-confirmed.json) · [how the checks work](https://github.com/arronei/project-incubator#quality-gates)
+Config: [confirmed flaky tests](https://github.com/arronei/web-platform-incubator/blob/main/config/flaky-confirmed.json) · [how the checks work](https://github.com/arronei/web-platform-incubator#quality-gates)
