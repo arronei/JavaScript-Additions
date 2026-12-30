@@ -6,7 +6,7 @@
       "minutes": null,
       "summary": null,
       "patch_version": "d444c37f65de0aef",
-      "ran": "2026-12-29T23:46:43.7847615Z",
+      "ran": "2026-12-30T07:30:41.4357216Z",
       "chromium_revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
       "items": [
         {
@@ -59,23 +59,15 @@
           "log": null
         },
         {
+          "test": "wpt_internal/calmer-events/throttle.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
           "test": "wpt_internal/calmer-events/delayed-calls.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "wpt_internal/calmer-events/removing.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "wpt_internal/calmer-events/prevent-default.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -91,7 +83,7 @@
           "log": null
         },
         {
-          "test": "wpt_internal/calmer-events/worklet.https.html",
+          "test": "wpt_internal/calmer-events/options.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -99,7 +91,7 @@
           "log": null
         },
         {
-          "test": "wpt_internal/calmer-events/throttle.html",
+          "test": "wpt_internal/calmer-events/prevent-default.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -115,7 +107,15 @@
           "log": null
         },
         {
-          "test": "wpt_internal/calmer-events/options.html",
+          "test": "wpt_internal/calmer-events/worklet.https.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "wpt_internal/calmer-events/removing.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -7676,7 +7676,7 @@
       "minutes": null,
       "summary": null,
       "patch_version": "d444c37f65de0aef",
-      "ran": "2026-12-29T23:46:43.7847615Z",
+      "ran": "2026-12-30T07:30:41.4357216Z",
       "chromium_revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
       "items": []
     }
