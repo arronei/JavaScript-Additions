@@ -8,7 +8,7 @@ Every test and check behind the [patch page](README.md)'s Checks table. For anyt
 
 The proposal's own tests in Chrome with only this feature on, then the patch's web_tests in `wpt_internal/form-objects`.
 
-Ran 2026-12-29 23:46 UTC on Chromium [`37b5b9c89f`](https://chromium.googlesource.com/chromium/src/+/37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259).
+Ran 2026-12-30 07:30 UTC on Chromium [`37b5b9c89f`](https://chromium.googlesource.com/chromium/src/+/37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259).
 
 9 tests: 9 passed.
 
@@ -18,11 +18,11 @@ Ran 2026-12-29 23:46 UTC on Chromium [`37b5b9c89f`](https://chromium.googlesourc
 - `form-objects/tests/idl.html` (7/7 subtests)
 - `form-objects/tests/round-trip.html` (4/4 subtests)
 - `form-objects/tests/to-object.html` (53/53 subtests)
-- `wpt_internal/form-objects/to-object.html`
-- `wpt_internal/form-objects/round-trip.html`
-- `wpt_internal/form-objects/idl.html`
-- `wpt_internal/form-objects/fill-from.html`
 - `wpt_internal/form-objects/edge-cases.html`
+- `wpt_internal/form-objects/round-trip.html`
+- `wpt_internal/form-objects/fill-from.html`
+- `wpt_internal/form-objects/to-object.html`
+- `wpt_internal/form-objects/idl.html`
 
 </details>
 
@@ -30,7 +30,7 @@ Ran 2026-12-29 23:46 UTC on Chromium [`37b5b9c89f`](https://chromium.googlesourc
 
 **Passed**: All 97 tests ran as expected.
 
-The patch's web_tests and the regression folders below, in an AddressSanitizer build with leak detection. A crash, memory error or leak fails a test, even if it passes when run again.
+The patch's web_tests and the regression folders below, in an AddressSanitizer build with leak detection. A crash, memory error or leak fails a test, even if it passes when run again. A leak doesn't count only if it's as common with the feature off and Chromium's own leak tests show it too.
 
 Ran 2026-12-29 23:46 UTC on Chromium [`37b5b9c89f`](https://chromium.googlesource.com/chromium/src/+/37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259).
 
