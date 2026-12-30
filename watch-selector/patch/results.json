@@ -6,7 +6,7 @@
       "minutes": null,
       "summary": null,
       "patch_version": "0bcc3daf56f891db",
-      "ran": "2026-12-29T23:46:43.7847615Z",
+      "ran": "2026-12-30T07:30:41.4357216Z",
       "chromium_revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
       "items": [
         {
@@ -80,7 +80,7 @@
           "log": null
         },
         {
-          "test": "wpt_internal/watch-selector/reporting.html",
+          "test": "wpt_internal/watch-selector/exceptions.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -88,23 +88,7 @@
           "log": null
         },
         {
-          "test": "wpt_internal/watch-selector/edge-cases.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "wpt_internal/watch-selector/idl.html",
-          "status": "passed",
-          "expected": "PASS",
-          "actual": "PASS",
-          "reason": null,
-          "log": null
-        },
-        {
-          "test": "wpt_internal/watch-selector/callbacks.html",
+          "test": "wpt_internal/watch-selector/shadow-trees.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -120,7 +104,7 @@
           "log": null
         },
         {
-          "test": "wpt_internal/watch-selector/stopping.html",
+          "test": "wpt_internal/watch-selector/scheduling.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -128,7 +112,7 @@
           "log": null
         },
         {
-          "test": "wpt_internal/watch-selector/scheduling.html",
+          "test": "wpt_internal/watch-selector/reporting.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -144,6 +128,14 @@
           "log": null
         },
         {
+          "test": "wpt_internal/watch-selector/callbacks.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
           "test": "wpt_internal/watch-selector/before-layout.html",
           "status": "passed",
           "expected": "PASS",
@@ -152,7 +144,7 @@
           "log": null
         },
         {
-          "test": "wpt_internal/watch-selector/exceptions.html",
+          "test": "wpt_internal/watch-selector/edge-cases.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -160,7 +152,15 @@
           "log": null
         },
         {
-          "test": "wpt_internal/watch-selector/shadow-trees.html",
+          "test": "wpt_internal/watch-selector/stopping.html",
+          "status": "passed",
+          "expected": "PASS",
+          "actual": "PASS",
+          "reason": null,
+          "log": null
+        },
+        {
+          "test": "wpt_internal/watch-selector/idl.html",
           "status": "passed",
           "expected": "PASS",
           "actual": "PASS",
@@ -4469,7 +4469,7 @@
       "minutes": null,
       "summary": null,
       "patch_version": "0bcc3daf56f891db",
-      "ran": "2026-12-29T23:46:43.7847615Z",
+      "ran": "2026-12-30T07:30:41.4357216Z",
       "chromium_revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
       "items": []
     }
