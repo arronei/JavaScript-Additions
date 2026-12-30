@@ -62,6 +62,11 @@
       "ok": true,
       "detail": "All 79 tests ran as expected.",
       "minutes": null
+    },
+    "performance": {
+      "ok": true,
+      "detail": "blink_perf.dom 0% overall (slowest story select_open_picker_html_1 1.7%). Medians of 3 rounds on a shared PC; fails above 10%.",
+      "minutes": 44.1
     }
   },
   "applies": true,
