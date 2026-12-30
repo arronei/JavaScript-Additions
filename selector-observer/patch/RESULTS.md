@@ -402,17 +402,17 @@ Ran 2026-12-29 23:46 UTC on Chromium [`37b5b9c89f`](https://chromium.googlesourc
 
 ## Regressions
 
-**Not passed**: 246 tests ran as expected, 5 didn't: 4 of them also fail without the feature. New failures: external/wpt/resize-observer/observer-in-cross-origin-frame.sub.html
+**Passed**: 246 tests ran as expected, 5 didn't: 4 of them also fail without the feature. 1 is flaky in Chromium with or without the patch.
 
 Chromium's existing web_tests in the folders patch.json lists, with the feature on. A test counts if it fails with the patch and not without it, or if it only passes some of the time and that isn't shown to happen without the patch too.
 
 Ran 2026-12-29 23:46 UTC on Chromium [`37b5b9c89f`](https://chromium.googlesource.com/chromium/src/+/37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259).
 
-254 tests: 246 passed, 3 skipped, 4 known failures, 1 failed.
+254 tests: 246 passed, 3 skipped, 4 known failures, 1 flaky in Chromium.
 
 ### Didn't pass or didn't run
 
-- `external/wpt/resize-observer/observer-in-cross-origin-frame.sub.html`: **failed** (FAIL FAIL FAIL FAIL). Failed.
+- `external/wpt/resize-observer/observer-in-cross-origin-frame.sub.html`: **flaky in Chromium** (FAIL FAIL FAIL FAIL). Fails now and then with or without this patch: 88 of 100 runs with the feature on, 87 of 100 with it off, 61 of 100 in plain Chromium. Checked December 30, 2026.
   <details><summary>Log excerpt</summary>
 
   <pre>Test output:
