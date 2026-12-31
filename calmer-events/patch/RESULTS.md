@@ -8,7 +8,7 @@ Every test and check behind the [patch page](README.md)'s Checks table. For anyt
 
 The proposal's own tests in Chrome with only this feature on, then the patch's web_tests in `wpt_internal/calmer-events`.
 
-Ran 2026-12-30 07:30 UTC on Chromium [`37b5b9c89f`](https://chromium.googlesource.com/chromium/src/+/37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259).
+Ran 2026-12-31 03:20 UTC on Chromium [`37b5b9c89f`](https://chromium.googlesource.com/chromium/src/+/37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259).
 
 16 tests: 16 passed.
 
@@ -22,14 +22,14 @@ Ran 2026-12-30 07:30 UTC on Chromium [`37b5b9c89f`](https://chromium.googlesourc
 - `calmer-events/tests/removing.html` (17/17 subtests)
 - `calmer-events/tests/throttle.html` (11/11 subtests)
 - `wpt_internal/calmer-events/throttle.html`
-- `wpt_internal/calmer-events/delayed-calls.html`
-- `wpt_internal/calmer-events/debounce.html`
 - `wpt_internal/calmer-events/options.html`
-- `wpt_internal/calmer-events/prevent-default.html`
+- `wpt_internal/calmer-events/debounce.html`
 - `wpt_internal/calmer-events/edge-cases.https.html`
 - `wpt_internal/calmer-events/worklet.https.html`
 - `wpt_internal/calmer-events/removing.html`
+- `wpt_internal/calmer-events/prevent-default.html`
 - `wpt_internal/calmer-events/documents.html`
+- `wpt_internal/calmer-events/delayed-calls.html`
 
 </details>
 
