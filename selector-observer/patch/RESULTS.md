@@ -8,7 +8,7 @@ Every test and check behind the [patch page](README.md)'s Checks table. For anyt
 
 The proposal's own tests in Chrome with only this feature on, then the patch's web_tests in `wpt_internal/selector-observer`.
 
-Ran 2026-12-30 07:32 UTC on Chromium [`37b5b9c89f`](https://chromium.googlesource.com/chromium/src/+/37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259).
+Ran 2026-12-31 03:22 UTC on Chromium [`37b5b9c89f`](https://chromium.googlesource.com/chromium/src/+/37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259).
 
 13 tests: 13 passed.
 
@@ -20,13 +20,13 @@ Ran 2026-12-30 07:32 UTC on Chromium [`37b5b9c89f`](https://chromium.googlesourc
 - `selector-observer/tests/states.html` (17/17 subtests)
 - `selector-observer/tests/stopping.html` (13/13 subtests)
 - `selector-observer/tests/timing.html` (15/15 subtests)
-- `wpt_internal/selector-observer/timing.html`
-- `wpt_internal/selector-observer/matching.html`
 - `wpt_internal/selector-observer/states.html`
-- `wpt_internal/selector-observer/idl.html`
-- `wpt_internal/selector-observer/entries.html`
 - `wpt_internal/selector-observer/stopping.html`
 - `wpt_internal/selector-observer/edge-cases.html`
+- `wpt_internal/selector-observer/timing.html`
+- `wpt_internal/selector-observer/idl.html`
+- `wpt_internal/selector-observer/entries.html`
+- `wpt_internal/selector-observer/matching.html`
 
 </details>
 
