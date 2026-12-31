@@ -1,4 +1,4 @@
-From ccce9b0c153ca6b106282d4badabc64eaa40ee63 Mon Sep 17 00:00:00 2001
+From b3f75fcc3be28be5962cd18656d9b2986c1ef372 Mon Sep 17 00:00:00 2001
 From: Arron Eicholz <arronei@me.com>
 Date: Fri, 25 Dec 2026 02:04:06 -0800
 Subject: [PATCH] [WPI] Expiring storage: maxAge and expires for setItem()
@@ -32,9 +32,9 @@ Experimental Web Platform features flag turns on.
  .../expiring-storage/options.html             | 100 +++++++
  .../expiring-storage/other-methods.html       |  89 ++++++
  .../expiring-storage/resources/frame.html     |  14 +
- .../expiring-storage/resources/storage.js     |  64 +++++
+ .../expiring-storage/resources/storage.js     |  77 ++++++
  .../expiring-storage/storing-again.html       | 122 ++++++++
- 21 files changed, 1437 insertions(+)
+ 21 files changed, 1450 insertions(+)
  create mode 100644 third_party/blink/web_tests/wpt_internal/expiring-storage/README.md
  create mode 100644 third_party/blink/web_tests/wpt_internal/expiring-storage/REQUIREMENTS.md
  create mode 100644 third_party/blink/web_tests/wpt_internal/expiring-storage/baseline-passes.json
@@ -1562,10 +1562,10 @@ index 0000000000000..91f8dec9745bf
 +</script>
 diff --git a/third_party/blink/web_tests/wpt_internal/expiring-storage/resources/storage.js b/third_party/blink/web_tests/wpt_internal/expiring-storage/resources/storage.js
 new file mode 100644
-index 0000000000000..9065ee3564ee6
+index 0000000000000..b1e1f54b2d579
 --- /dev/null
 +++ b/third_party/blink/web_tests/wpt_internal/expiring-storage/resources/storage.js
-@@ -0,0 +1,64 @@
+@@ -0,0 +1,77 @@
 +'use strict';
 +
 +// Helpers for the tests of expiring storage. Each test uses keys of its own, and removes them when it's done.
@@ -1620,7 +1620,20 @@ index 0000000000000..9065ee3564ee6
 +  document.body.append(frame);
 +  t.add_cleanup(() => frame.remove());
 +  await loaded;
++  for (const [, storage] of STORAGES) await forgetEarlierEvents(t, frame.contentWindow, storage);
 +  return frame.contentWindow;
++}
++
++// Empties a new frame's list of events. Storage events arrive late, so a new frame can still get those of changes made
++// before it opened, such as an earlier test's cleanup. Storing and removing a marker gives two events that come after
++// all of those. The marker is gone afterward, so the test starts with the storage as it was.
++async function forgetEarlierEvents(t, win, storage) {
++  const marker = uniqueKey(t, 'opening-marker');
++  storage.setItem(marker, 'marker');
++  storage.removeItem(marker);
++  await t.step_wait(() => win.events.some((event) => event.key === marker && event.newValue === null),
++    'the storage event for removing the marker', 3000, 10);
++  win.events.length = 0;
 +}
 +
 +// Waits until a frame has had every storage event caused so far: it stores a marker, whose event comes last.
