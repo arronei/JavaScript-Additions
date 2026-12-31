@@ -2,6 +2,63 @@
 
 Every test and check behind the [patch page](README.md)'s Checks table. For anything that didn't pass or didn't run, it says why when that's known, with an excerpt of the test's log.
 
+## Latest attempt, not published
+
+The daily run on 2026-12-31 rebuilt this patch on Chromium [`37b5b9c89f`](https://chromium.googlesource.com/chromium/src/+/37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259), and it didn't pass every check, so the patch below stays the published one.
+
+### Works: Not passed
+
+75/76 proposal tests; web_tests: All 8 tests ran as expected.
+
+Ran 2026-12-31 03:20 UTC on Chromium [`37b5b9c89f`](https://chromium.googlesource.com/chromium/src/+/37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259).
+
+16 tests: 14 passed, 1 skipped, 1 failed.
+
+#### Didn't pass or didn't run
+
+- `expiring-storage/tests/events.html`: **failed** (10/11 subtests). Subtests failed in Chrome with only this feature on.
+  <details><summary>Log excerpt</summary>
+
+  <pre>FAIL  a limit that has already passed fires the event for removing the item
+  assert_equals: one event for the item that was removed, and none when there was nothing to remove expected &quot;[[null,\&quot;value\&quot;],[\&quot;value\&quot;,null]]&quot; but got &quot;[[\&quot;marker\&quot;,null],[null,\&quot;value\&quot;],[\&quot;value\&quot;,null]]&quot;</pre>
+
+  </details>
+- `wpt_internal/expiring-storage/manual/restart-manual.html`: **skipped**. A manual test: it needs a person, so run_web_tests never runs it.
+
+<details markdown="1"><summary>14 passed</summary>
+
+- `expiring-storage/tests/documents.html` (7/7 subtests)
+- `expiring-storage/tests/idl.html` (4/4 subtests)
+- `expiring-storage/tests/limits.html` (11/11 subtests)
+- `expiring-storage/tests/options.html` (24/24 subtests)
+- `expiring-storage/tests/other-methods.html` (9/9 subtests)
+- `expiring-storage/tests/storing-again.html` (10/10 subtests)
+- `wpt_internal/expiring-storage/idl.html`
+- `wpt_internal/expiring-storage/limits.html`
+- `wpt_internal/expiring-storage/options.html`
+- `wpt_internal/expiring-storage/documents.html`
+- `wpt_internal/expiring-storage/events.html`
+- `wpt_internal/expiring-storage/edge-cases.html`
+- `wpt_internal/expiring-storage/storing-again.html`
+- `wpt_internal/expiring-storage/other-methods.html`
+
+</details>
+
+### Security review: Passed
+
+- No new IPC, mojom or browser-process code; the renderer writes through the existing `StorageArea` mojo interface, as `setItem()` does today.
+- The stored string is page-controlled and same-origin; parsing it uses bounds-checked WTF calls (`starts_with`, `find`, `substr`, `subview`) and `StringToDouble`, which rejects trailing garbage. A malformed prefix is treated as a plain value.
+- No integer overflow: `maxAge` is limited to 2^53 - 1 by `[EnforceRange]` and converted to `double` before multiplying; non-finite parsed times are rejected.
+- No script runs during style or layout; the options dictionary is converted inside StorageArea::setItem (NativeValueTraits), so its getters can run page script, but before any storage access, and CanAccessStorage() is checked after them, so a window detached by a getter stores nothing.
+- Nothing cross-origin: the limit applies within the origin's existing storage area. A limit is not a security boundary (the spec says so); the browser's own data-clearing policies are unchanged.
+- Independent review (two passes): ok.
+- The clock is read through `gin::V8Platform`, the same coarsened clock as `Date.now()`, so expiry exposes no finer timer.
+
+Ran 2026-12-31 03:20 UTC on Chromium [`37b5b9c89f`](https://chromium.googlesource.com/chromium/src/+/37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259).
+No per-test record: this check ran before the results page existed, or has no tests.
+
+## Published patch
+
 ## Works
 
 **Passed**: 76/76 proposal tests; web_tests: All 8 tests ran as expected.

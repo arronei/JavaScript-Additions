@@ -1690,5 +1690,153 @@
         }
       ]
     }
+  },
+  "attempt": {
+    "ran": "2026-12-31T03:20:39.3097109Z",
+    "chromium_revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
+    "gates": {
+      "works": {
+        "ok": false,
+        "detail": "75/76 proposal tests; web_tests: All 8 tests ran as expected.",
+        "minutes": null,
+        "summary": null,
+        "patch_version": "b9863c50761d4a45",
+        "ran": "2026-12-31T03:20:39.3097109Z",
+        "chromium_revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
+        "items": [
+          {
+            "test": "expiring-storage/tests/documents.html",
+            "status": "passed",
+            "actual": "7/7 subtests",
+            "reason": null,
+            "log": null
+          },
+          {
+            "test": "expiring-storage/tests/events.html",
+            "status": "failed",
+            "actual": "10/11 subtests",
+            "reason": "Subtests failed in Chrome with only this feature on.",
+            "log": "FAIL  a limit that has already passed fires the event for removing the item\nassert_equals: one event for the item that was removed, and none when there was nothing to remove expected \"[[null,\\\"value\\\"],[\\\"value\\\",null]]\" but got \"[[\\\"marker\\\",null],[null,\\\"value\\\"],[\\\"value\\\",null]]\""
+          },
+          {
+            "test": "expiring-storage/tests/idl.html",
+            "status": "passed",
+            "actual": "4/4 subtests",
+            "reason": null,
+            "log": null
+          },
+          {
+            "test": "expiring-storage/tests/limits.html",
+            "status": "passed",
+            "actual": "11/11 subtests",
+            "reason": null,
+            "log": null
+          },
+          {
+            "test": "expiring-storage/tests/options.html",
+            "status": "passed",
+            "actual": "24/24 subtests",
+            "reason": null,
+            "log": null
+          },
+          {
+            "test": "expiring-storage/tests/other-methods.html",
+            "status": "passed",
+            "actual": "9/9 subtests",
+            "reason": null,
+            "log": null
+          },
+          {
+            "test": "expiring-storage/tests/storing-again.html",
+            "status": "passed",
+            "actual": "10/10 subtests",
+            "reason": null,
+            "log": null
+          },
+          {
+            "test": "wpt_internal/expiring-storage/manual/restart-manual.html",
+            "status": "skipped",
+            "expected": "PASS",
+            "actual": "SKIP",
+            "reason": "A manual test: it needs a person, so run_web_tests never runs it.",
+            "log": null
+          },
+          {
+            "test": "wpt_internal/expiring-storage/idl.html",
+            "status": "passed",
+            "expected": "PASS",
+            "actual": "PASS",
+            "reason": null,
+            "log": null
+          },
+          {
+            "test": "wpt_internal/expiring-storage/limits.html",
+            "status": "passed",
+            "expected": "PASS",
+            "actual": "PASS",
+            "reason": null,
+            "log": null
+          },
+          {
+            "test": "wpt_internal/expiring-storage/options.html",
+            "status": "passed",
+            "expected": "PASS",
+            "actual": "PASS",
+            "reason": null,
+            "log": null
+          },
+          {
+            "test": "wpt_internal/expiring-storage/documents.html",
+            "status": "passed",
+            "expected": "PASS",
+            "actual": "PASS",
+            "reason": null,
+            "log": null
+          },
+          {
+            "test": "wpt_internal/expiring-storage/events.html",
+            "status": "passed",
+            "expected": "PASS",
+            "actual": "PASS",
+            "reason": null,
+            "log": null
+          },
+          {
+            "test": "wpt_internal/expiring-storage/edge-cases.html",
+            "status": "passed",
+            "expected": "PASS",
+            "actual": "PASS",
+            "reason": null,
+            "log": null
+          },
+          {
+            "test": "wpt_internal/expiring-storage/storing-again.html",
+            "status": "passed",
+            "expected": "PASS",
+            "actual": "PASS",
+            "reason": null,
+            "log": null
+          },
+          {
+            "test": "wpt_internal/expiring-storage/other-methods.html",
+            "status": "passed",
+            "expected": "PASS",
+            "actual": "PASS",
+            "reason": null,
+            "log": null
+          }
+        ]
+      },
+      "review": {
+        "ok": true,
+        "detail": "- No new IPC, mojom or browser-process code; the renderer writes through the existing `StorageArea` mojo interface, as `setItem()` does today.\n- The stored string is page-controlled and same-origin; parsing it uses bounds-checked WTF calls (`starts_with`, `find`, `substr`, `subview`) and `StringToDouble`, which rejects trailing garbage. A malformed prefix is treated as a plain value.\n- No integer overflow: `maxAge` is limited to 2^53 - 1 by `[EnforceRange]` and converted to `double` before multiplying; non-finite parsed times are rejected.\n- No script runs during style or layout; the options dictionary is converted inside StorageArea::setItem (NativeValueTraits), so its getters can run page script, but before any storage access, and CanAccessStorage() is checked after them, so a window detached by a getter stores nothing.\n- Nothing cross-origin: the limit applies within the origin's existing storage area. A limit is not a security boundary (the spec says so); the browser's own data-clearing policies are unchanged.\n- Independent review (two passes): ok.\n- The clock is read through `gin::V8Platform`, the same coarsened clock as `Date.now()`, so expiry exposes no finer timer.",
+        "minutes": null,
+        "summary": null,
+        "patch_version": "b9863c50761d4a45",
+        "ran": "2026-12-31T03:20:39.3097109Z",
+        "chromium_revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
+        "items": []
+      }
+    }
   }
 }
