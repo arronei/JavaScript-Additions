@@ -66,6 +66,11 @@
       "ok": true,
       "detail": "246 tests ran as expected, 5 didn't: 4 of them also fail without the feature. 1 is flaky in Chromium with or without the patch.",
       "minutes": null
+    },
+    "performance": {
+      "ok": true,
+      "detail": "blink_perf.dom -0% overall (slowest story range_get_client_rects_deep_tree_html_1 1.4%); blink_perf.css 0.1% overall (slowest story LoadBootstrapBlog_html_1 10%). Medians of 3 rounds on a shared PC; fails above 10%.",
+      "minutes": 122.6
     }
   },
   "applies": true,

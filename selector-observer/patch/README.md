@@ -25,7 +25,7 @@ them cover yet.
 | Works: the proposal's tests and the patch's own tests pass | Passed: 84/84 proposal tests; web_tests: All 7 tests ran as expected. | [Details](RESULTS.md#works) |
 | Memory safety: no errors under AddressSanitizer | Passed: 253 tests ran as expected, 5 didn't: 5 of them also fail without the feature. | [Details](RESULTS.md#memory-safety) |
 | No regressions in existing Chromium tests | Passed: 246 tests ran as expected, 5 didn't: 4 of them also fail without the feature. 1 is flaky in Chromium with or without the patch. | [Details](RESULTS.md#regressions) |
-| Performance: no more than 10% slower (coarse screen) | Pending: not run yet | [Details](RESULTS.md#performance) |
+| Performance: no more than 10% slower (coarse screen) | Passed: blink_perf.dom -0% overall (slowest story range_get_client_rects_deep_tree_html_1 1.4%); blink_perf.css 0.1% overall (slowest story LoadBootstrapBlog_html_1 10%). Medians of 3 rounds on a shared PC; fails above 10%. | [Details](RESULTS.md#performance) |
 | Security review | Passed: the notes are in Details | [Details](RESULTS.md#security-review) |
 
 ## What the patch implements
