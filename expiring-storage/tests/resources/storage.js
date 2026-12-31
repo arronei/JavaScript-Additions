@@ -52,7 +52,20 @@ async function openFrame(t) {
   document.body.append(frame);
   t.add_cleanup(() => frame.remove());
   await loaded;
+  for (const [, storage] of STORAGES) await forgetEarlierEvents(t, frame.contentWindow, storage);
   return frame.contentWindow;
+}
+
+// Empties a new frame's list of events. Storage events arrive late, so a new frame can still get those of changes made
+// before it opened, such as an earlier test's cleanup. Storing and removing a marker gives two events that come after
+// all of those. The marker is gone afterward, so the test starts with the storage as it was.
+async function forgetEarlierEvents(t, win, storage) {
+  const marker = uniqueKey(t, 'opening-marker');
+  storage.setItem(marker, 'marker');
+  storage.removeItem(marker);
+  await t.step_wait(() => win.events.some((event) => event.key === marker && event.newValue === null),
+    'the storage event for removing the marker', 3000, 10);
+  win.events.length = 0;
 }
 
 // Waits until a frame has had every storage event caused so far: it stores a marker, whose event comes last.

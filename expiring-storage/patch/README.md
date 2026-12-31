@@ -7,7 +7,7 @@ Web Platform Incubator (WPI) updates the patch every day so that it still applie
 | | |
 | --- | --- |
 | Patch | [`expiring-storage.patch`](expiring-storage.patch) · <a href="expiring-storage.patch" download>Download</a> |
-| View the changes | [Side-by-side diff](https://arronei.github.io/JavaScript-Additions/diff/?patch=expiring-storage), with the changed files listed on the left |
+| View the changes | [Side-by-side diff](https://arronei.github.io/JS-Additions/diff/?patch=expiring-storage), with the changed files listed on the left |
 | Native demo | [Demo](../demo/): checks the browser's own implementation, with no polyfill, and shows pass, fail, or not supported for each behavior |
 | Chromium revision | [`37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259`](https://chromium.googlesource.com/chromium/src/+/37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259) |
 | Status | **Latest run 2026-12-31 on Chromium 37b5b9c89f:** didn't pass works; see the results page. Last verified 2026-12-30. |
@@ -85,8 +85,8 @@ python3 path/to/apply-patches.py path/to/expiring-storage.patch
 ```
 
 [`apply-patches.py`](https://github.com/arronei/web-platform-incubator/blob/main/tools/apply-patches.py) runs `git am` for you. The patch stands alone, and you can stack it
-with other JavaScript Additions patches made on the same day: list them all in one command, or run it again for each. Every patch
-carries the same **Enable JavaScript Additions** switch for `chrome://flags`, and where two patches add entries to the same spot in
+with other JS Additions patches made on the same day: list them all in one command, or run it again for each. Every patch
+carries the same **Enable JS Additions** switch for `chrome://flags`, and where two patches add entries to the same spot in
 one of Chromium's lists, the script keeps both. It stops only on a conflict that needs a person.
 
 The patch may also apply to a newer Chromium. If the script stops on a conflict, run `git am --abort` and use the
@@ -131,7 +131,7 @@ To run the tests with Chromium's own runner, also build `blink_tests`.
 ## Turn on the feature
 
 The feature is off until you turn it on. In your build of Chrome, open `chrome://flags`, search for
-**Enable JavaScript Additions**, set it to Enabled, and restart. That one switch turns on every JavaScript Additions proposal whose patch
+**Enable JS Additions**, set it to Enabled, and restart. That one switch turns on every JS Additions proposal whose patch
 you applied.
 
 To turn on only this proposal, or in `content_shell`, which has no flags page, use its Blink feature from the command
@@ -176,15 +176,15 @@ Updated for the new spec and tests.
 ## Feedback
 
 Report problems with the patch, such as a crash or a difference from the spec, in this repository's
-[issues](https://github.com/arronei/JavaScript-Additions/issues) with "expiring-storage patch" in the title. Say which patch and revision you used. Feedback on
+[issues](https://github.com/arronei/JS-Additions/issues) with "expiring-storage patch" in the title. Say which patch and revision you used. Feedback on
 the design goes in the proposal's issues too, without "patch" in the title.
 
 ## License and credit
 
-You can use, change and share the patch under the [BSD 3-Clause License](https://github.com/arronei/JavaScript-Additions/blob/main/LICENSE), as long as you keep its
+You can use, change and share the patch under the [BSD 3-Clause License](https://github.com/arronei/JS-Additions/blob/main/LICENSE), as long as you keep its
 copyright notice. If keeping the notice isn't practical, a credit to Arron Eicholz with a link is enough.
 To give credit, you can copy this line:
 
-> Based on [Expiring storage](https://github.com/arronei/JavaScript-Additions/tree/main/expiring-storage) by Arron Eicholz
+> Based on [Expiring storage](https://github.com/arronei/JS-Additions/tree/main/expiring-storage) by Arron Eicholz
 
 Chromium's own code in it stays under [Chromium's license](https://chromium.googlesource.com/chromium/src/+/main/LICENSE).
