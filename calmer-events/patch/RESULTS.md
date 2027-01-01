@@ -8,7 +8,7 @@ Every test and check behind the [patch page](README.md)'s Checks table. For anyt
 
 The proposal's own tests in Chrome with only this feature on, then the patch's web_tests in `wpt_internal/calmer-events`.
 
-Ran 2026-12-31 03:20 UTC on Chromium [`37b5b9c89f`](https://chromium.googlesource.com/chromium/src/+/37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259).
+Ran 2027-01-01 06:09 UTC on Chromium [`37b5b9c89f`](https://chromium.googlesource.com/chromium/src/+/37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259).
 
 16 tests: 16 passed.
 
@@ -21,15 +21,15 @@ Ran 2026-12-31 03:20 UTC on Chromium [`37b5b9c89f`](https://chromium.googlesourc
 - `calmer-events/tests/prevent-default.html` (5/5 subtests)
 - `calmer-events/tests/removing.html` (17/17 subtests)
 - `calmer-events/tests/throttle.html` (11/11 subtests)
-- `wpt_internal/calmer-events/throttle.html`
-- `wpt_internal/calmer-events/options.html`
-- `wpt_internal/calmer-events/debounce.html`
 - `wpt_internal/calmer-events/edge-cases.https.html`
-- `wpt_internal/calmer-events/worklet.https.html`
-- `wpt_internal/calmer-events/removing.html`
 - `wpt_internal/calmer-events/prevent-default.html`
+- `wpt_internal/calmer-events/removing.html`
+- `wpt_internal/calmer-events/debounce.html`
+- `wpt_internal/calmer-events/throttle.html`
+- `wpt_internal/calmer-events/worklet.https.html`
 - `wpt_internal/calmer-events/documents.html`
 - `wpt_internal/calmer-events/delayed-calls.html`
+- `wpt_internal/calmer-events/options.html`
 
 </details>
 
@@ -1292,7 +1292,7 @@ Ran 2026-12-29 23:46 UTC on Chromium [`37b5b9c89f`](https://chromium.googlesourc
 
 **Passed**: blink_perf.events, 3 pages: -0.1% overall with the feature on, medians of 5 runs of each, in the same build. The runs with it off also had every other JavaScript Additions feature off. Not compared with a build without the patch.
 
-Chromium's blink_perf suites, with the feature on and off in the same build, alternating, medians of 3 rounds. A suite fails if it's more than 10% slower overall. Each story's change is listed; it runs on a PC that's also in use, so single stories are noisy.
+Chromium's blink_perf suites, with the feature on and off in the same build, alternating, medians of 3 rounds. A suite fails if it's more than 10% slower overall. Each story's change is listed. A side measurement that's 0 ms in most samples is compared by the time it adds to its story; it runs on a PC that's also in use, so single stories are noisy.
 
 Ran 2026-12-26 03:08 UTC on Chromium [`dc3b9634bb`](https://chromium.googlesource.com/chromium/src/+/dc3b9634bb4664b52211370ae928274251ffc280).
 No per-test record: this check ran before the results page existed, or has no tests.
