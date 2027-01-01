@@ -8,7 +8,7 @@ Every test and check behind the [patch page](README.md)'s Checks table. For anyt
 
 The proposal's own tests in Chrome with only this feature on, then the patch's web_tests in `wpt_internal/form-objects`.
 
-Ran 2026-12-31 03:20 UTC on Chromium [`37b5b9c89f`](https://chromium.googlesource.com/chromium/src/+/37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259).
+Ran 2027-01-01 06:09 UTC on Chromium [`37b5b9c89f`](https://chromium.googlesource.com/chromium/src/+/37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259).
 
 9 tests: 9 passed.
 
@@ -19,10 +19,10 @@ Ran 2026-12-31 03:20 UTC on Chromium [`37b5b9c89f`](https://chromium.googlesourc
 - `form-objects/tests/round-trip.html` (4/4 subtests)
 - `form-objects/tests/to-object.html` (53/53 subtests)
 - `wpt_internal/form-objects/fill-from.html`
-- `wpt_internal/form-objects/idl.html`
-- `wpt_internal/form-objects/round-trip.html`
-- `wpt_internal/form-objects/to-object.html`
 - `wpt_internal/form-objects/edge-cases.html`
+- `wpt_internal/form-objects/round-trip.html`
+- `wpt_internal/form-objects/idl.html`
+- `wpt_internal/form-objects/to-object.html`
 
 </details>
 
@@ -249,7 +249,7 @@ Ran 2026-12-29 23:46 UTC on Chromium [`37b5b9c89f`](https://chromium.googlesourc
 
 **Passed**: blink_perf.dom -0.2% overall (slowest story select_open_picker_html_1 1.5%). Medians of 3 rounds on a shared PC; fails above 10%.
 
-Chromium's blink_perf suites, with the feature on and off in the same build, alternating, medians of 3 rounds. A suite fails if it's more than 10% slower overall. Each story's change is listed; it runs on a PC that's also in use, so single stories are noisy.
+Chromium's blink_perf suites, with the feature on and off in the same build, alternating, medians of 3 rounds. A suite fails if it's more than 10% slower overall. Each story's change is listed. A side measurement that's 0 ms in most samples is compared by the time it adds to its story; it runs on a PC that's also in use, so single stories are noisy.
 
 Ran 2026-12-31 15:39 UTC on Chromium [`37b5b9c89f`](https://chromium.googlesource.com/chromium/src/+/37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259), in 44 minutes.
 
