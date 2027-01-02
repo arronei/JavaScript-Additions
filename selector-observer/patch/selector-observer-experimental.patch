@@ -1,4 +1,4 @@
-From 7458043731467827ae5a1a937da8d13dfa655f3f Mon Sep 17 00:00:00 2001
+From 36aa7e78276ef5d6f62ae4fafba9e377d0992357 Mon Sep 17 00:00:00 2001
 From: Arron Eicholz <arronei@me.com>
 Date: Fri, 25 Dec 2026 22:13:36 +0000
 Subject: [PATCH] [WPI] SelectorObserver
@@ -251,7 +251,7 @@ index 74d1341d5f26b..762c2cbe183a3 100644
        ChildrenChangeType::kFinishedBuildingDocumentFragmentTree) {
      // The rest of this is not necessary when building a DocumentFragment.
 diff --git a/third_party/blink/renderer/core/dom/document.cc b/third_party/blink/renderer/core/dom/document.cc
-index 975bdf096b6c0..71238712ad60b 100644
+index 0094320d07019..10e8626fee20c 100644
 --- a/third_party/blink/renderer/core/dom/document.cc
 +++ b/third_party/blink/renderer/core/dom/document.cc
 @@ -187,6 +187,7 @@
@@ -272,7 +272,7 @@ index 975bdf096b6c0..71238712ad60b 100644
  }
  
  void Document::AddedEventListener(
-@@ -8152,6 +8156,12 @@ void Document::setDesignMode(const String& value) {
+@@ -8166,6 +8170,12 @@ void Document::setDesignMode(const String& value) {
    GetStyleEngine().MarkViewportStyleDirty();
    GetStyleEngine().MarkAllElementsForStyleRecalc(
        StyleChangeReasonForTracing::Create(style_change_reason::kDesignMode));
@@ -1643,10 +1643,10 @@ index d54de809d3659..bc90706b14c67 100644
    for (wtf_size_t i = 0; i < active_controllers.size(); ++i) {
      if (const auto* window = active_controllers[i]->GetWindow()) {
 diff --git a/third_party/blink/renderer/platform/runtime_enabled_features.json5 b/third_party/blink/renderer/platform/runtime_enabled_features.json5
-index 90770fa9e1fa2..41a4de425bf7f 100644
+index cc3e82827b263..fc035aa369807 100644
 --- a/third_party/blink/renderer/platform/runtime_enabled_features.json5
 +++ b/third_party/blink/renderer/platform/runtime_enabled_features.json5
-@@ -6950,6 +6950,12 @@
+@@ -6963,6 +6963,12 @@
        status: "stable",
        depends_on: ["CleanUpActivationBehavior"],
      },

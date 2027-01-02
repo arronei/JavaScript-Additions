@@ -1,4 +1,4 @@
-From f3e09bece661a15b702db0b6896e53beee8043b8 Mon Sep 17 00:00:00 2001
+From ac76852b943113b2af30c3c8af39dae610b4b8af Mon Sep 17 00:00:00 2001
 From: Arron Eicholz <arronei@me.com>
 Date: Fri, 25 Dec 2026 22:13:36 +0000
 Subject: [PATCH] [WPI] SelectorObserver
@@ -250,7 +250,7 @@ index 74d1341d5f26b..762c2cbe183a3 100644
        ChildrenChangeType::kFinishedBuildingDocumentFragmentTree) {
      // The rest of this is not necessary when building a DocumentFragment.
 diff --git a/third_party/blink/renderer/core/dom/document.cc b/third_party/blink/renderer/core/dom/document.cc
-index 975bdf096b6c0..71238712ad60b 100644
+index 0094320d07019..10e8626fee20c 100644
 --- a/third_party/blink/renderer/core/dom/document.cc
 +++ b/third_party/blink/renderer/core/dom/document.cc
 @@ -187,6 +187,7 @@
@@ -271,7 +271,7 @@ index 975bdf096b6c0..71238712ad60b 100644
  }
  
  void Document::AddedEventListener(
-@@ -8152,6 +8156,12 @@ void Document::setDesignMode(const String& value) {
+@@ -8166,6 +8170,12 @@ void Document::setDesignMode(const String& value) {
    GetStyleEngine().MarkViewportStyleDirty();
    GetStyleEngine().MarkAllElementsForStyleRecalc(
        StyleChangeReasonForTracing::Create(style_change_reason::kDesignMode));

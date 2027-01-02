@@ -2,24 +2,24 @@
   "flag": "CalmerEvents",
   "kinds": {
     "experimental": {
-      "written": "2026-12-29T15:41:15Z",
-      "chromium_revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
-      "made_from": "d444c37f65de0aef",
-      "made_by": "e6a17bc4",
       "built": {
         "at": "2026-12-29T21:24:00Z",
         "chromium_revision": "dc3b9634bb4664b52211370ae928274251ffc280"
-      }
+      },
+      "written": "2027-01-02T00:49:39Z",
+      "chromium_revision": "9db35b6677e3782f366bd848bf5de8bfd7819d28",
+      "made_from": "d444c37f65de0aef",
+      "made_by": "e6a17bc4"
     },
     "no-flag": {
-      "written": "2026-12-29T18:23:42Z",
-      "chromium_revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
-      "made_from": "d444c37f65de0aef",
-      "made_by": "e6a17bc4",
       "built": {
         "at": "2026-12-29T18:22:00Z",
         "chromium_revision": "dc3b9634bb4664b52211370ae928274251ffc280"
-      }
+      },
+      "written": "2027-01-02T00:49:39Z",
+      "chromium_revision": "9db35b6677e3782f366bd848bf5de8bfd7819d28",
+      "made_from": "d444c37f65de0aef",
+      "made_by": "e6a17bc4"
     }
   },
   "summary": "`debounce` and `throttle` options for `addEventListener()` make a listener run less often: after a burst of events ends, or at most once in each period.\n\n- **API:** `addEventListener(type, listener, { debounce })` or `{ throttle }`, with a wait in milliseconds or `{ wait, edge }`, where `edge` is `\"leading\"`, `\"trailing\"` or `\"both\"`.\n- **One limit per listener:** each registered listener has a timer of its own (`core/dom/events/event_rate_limiter.{h,cc}`), made only when a limit is given. `once` removes the listener when it first runs.\n- **Delayed calls:** the event's type, target, `currentTarget`, `relatedTarget`, phase, path, touch lists and pointer event lists are copied when it reaches the listener, applied for the call, and put back after it.\n- **Not a dispatch:** in a delayed call the event can't be dispatched or initialized again, and `NavigateEvent.intercept()` and `SubmitEvent.respondWith()` throw, because the dispatch is over: `Event::IsBeingDispatched()` is false, and `HasDispatchState()` is for code that needs the phase and path.\n- **Always passive:** limited listeners never block scrolling, also in the compositor's touch and wheel regions.\n- **Lifetime:** a waiting call keeps its target alive. It is dropped when the listener is removed or its document goes away. If its node has moved to another document, the first event there also drops it, and the listener starts fresh. The wait stops while a page is frozen, for example in the back/forward cache.\n- **Worklets:** the options throw `NotSupportedError`.\n- **Cost without a limit:** one null check of a field in an object that the loop has just read, and nothing else for each listener that runs. Adding a listener checks two flags, and only if options are given. In 3 pages of `blink_perf.events`, turning it and the other JavaScript Additions on or off makes no measurable difference (-0.1% overall, medians of 5 runs).",

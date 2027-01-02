@@ -2,14 +2,14 @@
   "flag": "ExpiringStorage",
   "kinds": {
     "experimental": {
-      "written": "2026-12-31T06:46:57Z",
-      "chromium_revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
+      "written": "2027-01-02T00:49:58Z",
+      "chromium_revision": "9db35b6677e3782f366bd848bf5de8bfd7819d28",
       "made_from": "6229ee6462329734",
       "made_by": "765633e1"
     },
     "no-flag": {
-      "written": "2026-12-31T06:46:57Z",
-      "chromium_revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
+      "written": "2027-01-02T00:49:58Z",
+      "chromium_revision": "9db35b6677e3782f366bd848bf5de8bfd7819d28",
       "made_from": "6229ee6462329734",
       "made_by": "765633e1"
     }

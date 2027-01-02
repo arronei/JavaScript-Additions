@@ -1,4 +1,4 @@
-From c5d73c5a8909338cfd4528cc8a9116e08d8d9552 Mon Sep 17 00:00:00 2001
+From 1aadbeec32c0df7e00436fb153c00508f2f849bd Mon Sep 17 00:00:00 2001
 From: Arron Eicholz <arronei@me.com>
 Date: Fri, 25 Dec 2026 22:29:23 +0000
 Subject: [PATCH] [WPI] Calmer events: debounce and throttle options

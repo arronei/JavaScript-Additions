@@ -1,4 +1,4 @@
-From b3f75fcc3be28be5962cd18656d9b2986c1ef372 Mon Sep 17 00:00:00 2001
+From fa99b620ba3717772cf6507bffaec0f3ca64c965 Mon Sep 17 00:00:00 2001
 From: Arron Eicholz <arronei@me.com>
 Date: Fri, 25 Dec 2026 02:04:06 -0800
 Subject: [PATCH] [WPI] Expiring storage: maxAge and expires for setItem()
@@ -538,10 +538,10 @@ index 1c1a64270557e..ed214e27a15d8 100644
  
    scoped_refptr<CachedStorageArea> cached_area_;
 diff --git a/third_party/blink/renderer/platform/runtime_enabled_features.json5 b/third_party/blink/renderer/platform/runtime_enabled_features.json5
-index 90770fa9e1fa2..6eb403d6f2fed 100644
+index cc3e82827b263..9cd30b95d2630 100644
 --- a/third_party/blink/renderer/platform/runtime_enabled_features.json5
 +++ b/third_party/blink/renderer/platform/runtime_enabled_features.json5
-@@ -3273,6 +3273,12 @@
+@@ -3278,6 +3278,12 @@
        name: "ExperimentalPolicies",
        status: "experimental",
      },

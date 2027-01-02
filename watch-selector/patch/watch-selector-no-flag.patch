@@ -1,4 +1,4 @@
-From 23652cf17adeeb0e4356036dae040a9577f527d2 Mon Sep 17 00:00:00 2001
+From c8f516437c566280f8ddd71dbccee882f074818b Mon Sep 17 00:00:00 2001
 From: Arron Eicholz <arronei@me.com>
 Date: Sat, 26 Dec 2026 00:23:05 +0000
 Subject: [PATCH] [WPI] watchSelector()
@@ -414,7 +414,7 @@ index b53d0a337e155..8e06c9a8a0495 100644
    Node* firstChild() const { return first_child_.Get(); }
    Node* lastChild() const {
 diff --git a/third_party/blink/renderer/core/dom/document.cc b/third_party/blink/renderer/core/dom/document.cc
-index 975bdf096b6c0..71238712ad60b 100644
+index 0094320d07019..10e8626fee20c 100644
 --- a/third_party/blink/renderer/core/dom/document.cc
 +++ b/third_party/blink/renderer/core/dom/document.cc
 @@ -187,6 +187,7 @@
@@ -435,7 +435,7 @@ index 975bdf096b6c0..71238712ad60b 100644
  }
  
  void Document::AddedEventListener(
-@@ -8152,6 +8156,12 @@ void Document::setDesignMode(const String& value) {
+@@ -8166,6 +8170,12 @@ void Document::setDesignMode(const String& value) {
    GetStyleEngine().MarkViewportStyleDirty();
    GetStyleEngine().MarkAllElementsForStyleRecalc(
        StyleChangeReasonForTracing::Create(style_change_reason::kDesignMode));
