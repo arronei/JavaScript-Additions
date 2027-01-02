@@ -178,7 +178,13 @@
           "reason": null,
           "log": null
         }
-      ]
+      ],
+      "passed_on": {
+        "windows": {
+          "ran": "2027-01-01T06:09:33.1690325Z",
+          "chromium_revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"
+        }
+      }
     },
     "memory": {
       "ok": true,
@@ -2346,7 +2352,13 @@
           "reason": null,
           "log": null
         }
-      ]
+      ],
+      "passed_on": {
+        "windows": {
+          "ran": "2026-12-29T23:46:43.7847615Z",
+          "chromium_revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"
+        }
+      }
     },
     "regressions": {
       "ok": true,
@@ -4426,7 +4438,13 @@
           "reason": null,
           "log": null
         }
-      ]
+      ],
+      "passed_on": {
+        "windows": {
+          "ran": "2026-12-29T23:46:43.7847615Z",
+          "chromium_revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259"
+        }
+      }
     },
     "review": {
       "ok": true,
