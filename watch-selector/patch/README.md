@@ -9,7 +9,7 @@ Web Platform Incubator (WPI) updates the patch every day so that it still applie
 | Patch | [`watch-selector.patch`](watch-selector.patch) · <a href="watch-selector.patch" download>Download</a> |
 | View the changes | [Side-by-side diff](https://arronei.github.io/JavaScript-Additions/diff/?patch=watch-selector), with the changed files listed on the left |
 | Native demo | [Demo](../demo/): checks the browser's own implementation, with no polyfill, and shows pass, fail, or not supported for each behavior |
-| Chromium revision | [`37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259`](https://chromium.googlesource.com/chromium/src/+/37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259) |
+| Chromium revision | [`9db35b6677e3782f366bd848bf5de8bfd7819d28`](https://chromium.googlesource.com/chromium/src/+/9db35b6677e3782f366bd848bf5de8bfd7819d28) |
 | Status | Verified 2027-01-01: it applied, built, and passed 117 of 117 tests |
 | Runtime flag | `WatchSelector` |
 
@@ -23,8 +23,8 @@ them cover yet.
 | Check | Result | |
 | --- | --- | --- |
 | Works: the proposal's tests and the patch's own tests pass | Passed: 117/117 proposal tests; web_tests: All 11 tests ran as expected. | [Details](RESULTS.md#works) |
-| Memory safety: no errors under AddressSanitizer | Passed: 257 tests ran as expected, 5 didn't: 5 of them also fail without the feature. | [Details](RESULTS.md#memory-safety) |
-| No regressions in existing Chromium tests | Passed: 246 tests ran as expected, 5 didn't: 5 of them also fail without the feature. | [Details](RESULTS.md#regressions) |
+| Memory safety: no errors under AddressSanitizer | Passed: 258 tests ran as expected, 5 didn't: 5 of them also fail without the feature. | [Details](RESULTS.md#memory-safety) |
+| No regressions in existing Chromium tests | Passed: 247 tests ran as expected, 5 didn't: 4 of them also fail without the feature. 1 is flaky in Chromium with or without the patch. | [Details](RESULTS.md#regressions) |
 | Performance: no more than 10% slower (coarse screen) | Pending: not run yet | [Details](RESULTS.md#performance) |
 | Security review | Passed: the notes are in Details | [Details](RESULTS.md#security-review) |
 
@@ -69,8 +69,8 @@ In your Chromium `src` folder, start a branch at the revision the patch was made
 which keeps the patch's commit message and author:
 
 ```sh
-git fetch origin 37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259
-git checkout -b incubator/watch-selector 37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259
+git fetch origin 9db35b6677e3782f366bd848bf5de8bfd7819d28
+git checkout -b incubator/watch-selector 9db35b6677e3782f366bd848bf5de8bfd7819d28
 gclient sync
 python3 path/to/apply-patches.py path/to/watch-selector.patch
 ```

@@ -9,7 +9,7 @@ Web Platform Incubator (WPI) updates the patch every day so that it still applie
 | Patch | [`expiring-storage.patch`](expiring-storage.patch) · <a href="expiring-storage.patch" download>Download</a> |
 | View the changes | [Side-by-side diff](https://arronei.github.io/JavaScript-Additions/diff/?patch=expiring-storage), with the changed files listed on the left |
 | Native demo | [Demo](../demo/): checks the browser's own implementation, with no polyfill, and shows pass, fail, or not supported for each behavior |
-| Chromium revision | [`37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259`](https://chromium.googlesource.com/chromium/src/+/37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259) |
+| Chromium revision | [`9db35b6677e3782f366bd848bf5de8bfd7819d28`](https://chromium.googlesource.com/chromium/src/+/9db35b6677e3782f366bd848bf5de8bfd7819d28) |
 | Status | Verified 2027-01-01: it applied, built, and passed 76 of 76 tests |
 | Runtime flag | `ExpiringStorage` |
 
@@ -78,8 +78,8 @@ In your Chromium `src` folder, start a branch at the revision the patch was made
 which keeps the patch's commit message and author:
 
 ```sh
-git fetch origin 37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259
-git checkout -b incubator/expiring-storage 37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259
+git fetch origin 9db35b6677e3782f366bd848bf5de8bfd7819d28
+git checkout -b incubator/expiring-storage 9db35b6677e3782f366bd848bf5de8bfd7819d28
 gclient sync
 python3 path/to/apply-patches.py path/to/expiring-storage.patch
 ```

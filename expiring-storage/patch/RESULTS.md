@@ -8,7 +8,7 @@ Every test and check behind the [patch page](README.md)'s Checks table. For anyt
 
 The proposal's own tests in Chrome with only this feature on, then the patch's web_tests in `wpt_internal/expiring-storage`.
 
-Ran 2027-01-01 05:33 UTC on Chromium [`37b5b9c89f`](https://chromium.googlesource.com/chromium/src/+/37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259).
+Ran 2027-01-01 23:23 UTC on Chromium [`9db35b6677`](https://chromium.googlesource.com/chromium/src/+/9db35b6677e3782f366bd848bf5de8bfd7819d28), on Linux, in 1.1 minutes.
 
 16 tests: 15 passed, 1 skipped.
 
@@ -25,14 +25,14 @@ Ran 2027-01-01 05:33 UTC on Chromium [`37b5b9c89f`](https://chromium.googlesourc
 - `expiring-storage/tests/options.html` (24/24 subtests)
 - `expiring-storage/tests/other-methods.html` (9/9 subtests)
 - `expiring-storage/tests/storing-again.html` (10/10 subtests)
-- `wpt_internal/expiring-storage/documents.html`
-- `wpt_internal/expiring-storage/storing-again.html`
-- `wpt_internal/expiring-storage/idl.html`
-- `wpt_internal/expiring-storage/other-methods.html`
-- `wpt_internal/expiring-storage/options.html`
-- `wpt_internal/expiring-storage/limits.html`
-- `wpt_internal/expiring-storage/edge-cases.html`
 - `wpt_internal/expiring-storage/events.html`
+- `wpt_internal/expiring-storage/limits.html`
+- `wpt_internal/expiring-storage/documents.html`
+- `wpt_internal/expiring-storage/edge-cases.html`
+- `wpt_internal/expiring-storage/options.html`
+- `wpt_internal/expiring-storage/other-methods.html`
+- `wpt_internal/expiring-storage/idl.html`
+- `wpt_internal/expiring-storage/storing-again.html`
 
 </details>
 
@@ -42,105 +42,105 @@ Ran 2027-01-01 05:33 UTC on Chromium [`37b5b9c89f`](https://chromium.googlesourc
 
 The patch's web_tests and the regression folders below, in an AddressSanitizer build with leak detection. A crash, memory error or leak fails a test, even if it passes when run again. A leak doesn't count only if it's as common with the feature off and Chromium's own leak tests show it too.
 
-Ran 2027-01-01 05:33 UTC on Chromium [`37b5b9c89f`](https://chromium.googlesource.com/chromium/src/+/37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259).
+Ran 2027-01-01 23:23 UTC on Chromium [`9db35b6677`](https://chromium.googlesource.com/chromium/src/+/9db35b6677e3782f366bd848bf5de8bfd7819d28), on Linux, in 0.9 minutes.
 
 90 tests: 87 passed, 3 skipped.
 
 ### Didn't pass or didn't run
 
-- `wpt_internal/expiring-storage/manual/restart-manual.html`: **skipped**. A manual test: it needs a person, so run_web_tests never runs it.
 - `external/wpt/webstorage/storage_local-manual.html`: **skipped**. A manual test: it needs a person, so run_web_tests never runs it.
 - `external/wpt/webstorage/storage_session-manual.html`: **skipped**. A manual test: it needs a person, so run_web_tests never runs it.
+- `wpt_internal/expiring-storage/manual/restart-manual.html`: **skipped**. A manual test: it needs a person, so run_web_tests never runs it.
 
 <details markdown="1"><summary>87 passed</summary>
 
-- `wpt_internal/expiring-storage/storing-again.html`
-- `wpt_internal/expiring-storage/events.html`
-- `wpt_internal/expiring-storage/documents.html`
-- `wpt_internal/expiring-storage/idl.html`
-- `wpt_internal/expiring-storage/options.html`
-- `wpt_internal/expiring-storage/limits.html`
-- `wpt_internal/expiring-storage/edge-cases.html`
-- `wpt_internal/expiring-storage/other-methods.html`
-- `external/wpt/webstorage/event_session_window_open_scope.html`
-- `external/wpt/webstorage/inherited-origin.window.html?urlType=blank`
-- `external/wpt/webstorage/event_no_duplicates.html`
-- `external/wpt/webstorage/document-domain.html`
-- `external/wpt/webstorage/storage_session_window_reopen.window.html`
-- `external/wpt/webstorage/set.window.html`
-- `external/wpt/webstorage/event_initstorageevent.window.html`
-- `external/wpt/webstorage/event_local_newvalue.html`
-- `external/wpt/webstorage/symbol-props.window.html`
-- `external/wpt/webstorage/storage_indexing.window.html`
-- `external/wpt/webstorage/localstorage-cross-origin-iframe.https.window.html`
-- `external/wpt/webstorage/storage_local_quota_independent_from_session.window.html`
-- `external/wpt/webstorage/storage_set_value_enumerate.window.html`
-- `external/wpt/webstorage/event_body_attribute.html`
-- `external/wpt/webstorage/storage_functions_not_overwritten.window.html`
-- `external/wpt/webstorage/localstorage-share-data-unrelated-origins.html`
-- `external/wpt/webstorage/storage_removeitem.window.html`
-- `external/wpt/webstorage/storage_session_setitem_quotaexceedederr.window.html`
-- `external/wpt/webstorage/storage_length.window.html`
-- `external/wpt/webstorage/event_local_removeitem.html`
-- `external/wpt/webstorage/event_local_key.html`
-- `external/wpt/webstorage/storage_key.window.html`
-- `external/wpt/webstorage/event_session_removeitem.html`
-- `external/wpt/webstorage/event_local_window_open_oldvalue.html`
-- `external/wpt/webstorage/storage_enumerate.window.html`
-- `external/wpt/webstorage/defineProperty.window.html`
-- `external/wpt/webstorage/event_local_oldvalue.html`
-- `external/wpt/webstorage/event_session_key.html`
-- `external/wpt/webstorage/event_session_oldvalue.html`
-- `external/wpt/webstorage/storage_local_window_open.window.html`
-- `external/wpt/webstorage/storage_session_window_open.window.html`
-- `external/wpt/webstorage/storage_setitem.window.html`
-- `external/wpt/webstorage/storage_session_quota_independent_from_local.window.html`
-- `external/wpt/webstorage/storage_key_empty_string.window.html`
-- `external/wpt/webstorage/inherited-origin.window.html?urlType=origin`
-- `external/wpt/webstorage/localstorage-about-blank-3P-iframe-opens-3P-window.partitioned.html`
-- `external/wpt/webstorage/storage_clear.window.html`
-- `external/wpt/webstorage/event_setattribute.html`
-- `external/wpt/webstorage/storage_builtins.window.html`
-- `external/wpt/webstorage/storage_session_window_noopener.window.html`
-- `external/wpt/webstorage/storage_getitem.window.html`
 - `external/wpt/webstorage/storage_in.window.html`
-- `external/wpt/webstorage/event_basic.html`
-- `external/wpt/webstorage/event_constructor.window.html`
-- `external/wpt/webstorage/inherited-origin.window.html?urlType=srcdoc`
-- `external/wpt/webstorage/missing_arguments.window.html`
-- `external/wpt/webstorage/event_session_storagearea.html`
-- `external/wpt/webstorage/storage_local_setitem_quotaexceedederr.window.html`
-- `external/wpt/webstorage/sessionStorage-basic-partitioned.sub.html`
-- `external/wpt/webstorage/event_local_url.html`
-- `external/wpt/webstorage/storage_supported_property_names.window.html`
+- `external/wpt/webstorage/event_session_removeitem.html`
+- `external/wpt/webstorage/storage_local_window_open.window.html`
+- `external/wpt/webstorage/event_session_key.html`
 - `external/wpt/webstorage/event_local_storagearea.html`
-- `external/wpt/webstorage/event_session_newvalue.html`
-- `external/wpt/webstorage/storage_string_conversion.window.html`
-- `external/wpt/webstorage/event_case_sensitive.html`
+- `external/wpt/webstorage/storage_indexing.window.html`
+- `external/wpt/webstorage/event_local_key.html`
+- `external/wpt/webstorage/storage_enumerate.window.html`
+- `external/wpt/webstorage/missing_arguments.window.html`
+- `external/wpt/webstorage/storage_local_setitem_quotaexceedederr.window.html`
+- `external/wpt/webstorage/inherited-origin.window.html?urlType=origin`
+- `external/wpt/webstorage/storage_session_setitem_quotaexceedederr.window.html`
+- `external/wpt/webstorage/storage_supported_property_names.window.html`
+- `external/wpt/webstorage/event_local_removeitem.html`
+- `external/wpt/webstorage/inherited-origin.window.html?urlType=blank`
+- `external/wpt/webstorage/inherited-origin.window.html?urlType=srcdoc`
+- `external/wpt/webstorage/event_basic.html`
+- `external/wpt/webstorage/storage_functions_not_overwritten.window.html`
 - `external/wpt/webstorage/event_session_url.html`
+- `external/wpt/webstorage/event_local_oldvalue.html`
+- `external/wpt/webstorage/event_session_storagearea.html`
+- `external/wpt/webstorage/defineProperty.window.html`
+- `external/wpt/webstorage/storage_session_window_noopener.window.html`
+- `external/wpt/webstorage/storage_set_value_enumerate.window.html`
+- `external/wpt/webstorage/storage_clear.window.html`
+- `external/wpt/webstorage/sessionStorage-basic-partitioned.sub.html`
+- `external/wpt/webstorage/storage_session_window_open.window.html`
+- `external/wpt/webstorage/event_local_url.html`
+- `external/wpt/webstorage/event_local_newvalue.html`
+- `external/wpt/webstorage/event_initstorageevent.window.html`
+- `external/wpt/webstorage/event_case_sensitive.html`
+- `external/wpt/webstorage/storage_removeitem.window.html`
+- `external/wpt/webstorage/event_local_window_open_oldvalue.html`
+- `external/wpt/webstorage/storage_key_empty_string.window.html`
+- `external/wpt/webstorage/event_constructor.window.html`
 - `external/wpt/webstorage/localstorage-basic-partitioned.sub.html`
+- `external/wpt/webstorage/event_session_oldvalue.html`
+- `external/wpt/webstorage/document-domain.html`
+- `external/wpt/webstorage/localstorage-about-blank-3P-iframe-opens-3P-window.partitioned.html`
+- `external/wpt/webstorage/set.window.html`
+- `external/wpt/webstorage/symbol-props.window.html`
+- `external/wpt/webstorage/localstorage-cross-origin-iframe.https.window.html`
+- `external/wpt/webstorage/localstorage-share-data-unrelated-origins.html`
+- `external/wpt/webstorage/storage_length.window.html`
+- `external/wpt/webstorage/storage_key.window.html`
+- `external/wpt/webstorage/event_setattribute.html`
+- `external/wpt/webstorage/storage_session_window_reopen.window.html`
+- `external/wpt/webstorage/event_body_attribute.html`
+- `external/wpt/webstorage/event_session_window_open_scope.html`
+- `external/wpt/webstorage/event_no_duplicates.html`
+- `external/wpt/webstorage/storage_getitem.window.html`
+- `external/wpt/webstorage/storage_builtins.window.html`
+- `external/wpt/webstorage/storage_setitem.window.html`
+- `external/wpt/webstorage/event_session_newvalue.html`
+- `external/wpt/webstorage/storage_local_quota_independent_from_session.window.html`
+- `external/wpt/webstorage/storage_session_quota_independent_from_local.window.html`
+- `external/wpt/webstorage/storage_string_conversion.window.html`
+- `wpt_internal/expiring-storage/idl.html`
+- `wpt_internal/expiring-storage/documents.html`
+- `wpt_internal/expiring-storage/limits.html`
+- `wpt_internal/expiring-storage/other-methods.html`
+- `wpt_internal/expiring-storage/events.html`
+- `wpt_internal/expiring-storage/storing-again.html`
+- `wpt_internal/expiring-storage/options.html`
+- `wpt_internal/expiring-storage/edge-cases.html`
 - `storage/domstorage/localstorage/enumerate-with-length-and-key.html`
-- `storage/domstorage/localstorage/index-get-and-set.html`
 - `storage/domstorage/localstorage/window-open.html`
-- `storage/domstorage/localstorage/delete-removal.html`
-- `storage/domstorage/localstorage/missing-arguments.html`
 - `storage/domstorage/localstorage/string-conversion.html`
 - `storage/domstorage/localstorage/simple-usage.html`
-- `storage/domstorage/window-attributes-exist.html`
-- `storage/domstorage/events/basic.html`
-- `storage/domstorage/events/case-sensitive.html`
-- `storage/domstorage/events/basic-body-attribute.html`
-- `storage/domstorage/events/basic-setattribute.html`
-- `storage/domstorage/complex-values.html`
-- `storage/domstorage/storage-functions-not-overwritten.html`
-- `storage/domstorage/complex-keys.html`
-- `storage/domstorage/remove-item.html`
+- `storage/domstorage/localstorage/delete-removal.html`
+- `storage/domstorage/localstorage/index-get-and-set.html`
+- `storage/domstorage/localstorage/missing-arguments.html`
+- `storage/domstorage/sessionstorage/index-get-and-set.html`
 - `storage/domstorage/sessionstorage/simple-usage.html`
+- `storage/domstorage/sessionstorage/window-open.html`
 - `storage/domstorage/sessionstorage/string-conversion.html`
 - `storage/domstorage/sessionstorage/delete-removal.html`
-- `storage/domstorage/sessionstorage/window-open.html`
-- `storage/domstorage/sessionstorage/index-get-and-set.html`
+- `storage/domstorage/complex-values.html`
+- `storage/domstorage/events/basic-setattribute.html`
+- `storage/domstorage/events/basic-body-attribute.html`
+- `storage/domstorage/events/case-sensitive.html`
+- `storage/domstorage/events/basic.html`
+- `storage/domstorage/storage-functions-not-overwritten.html`
 - `storage/domstorage/clear.html`
+- `storage/domstorage/remove-item.html`
+- `storage/domstorage/complex-keys.html`
+- `storage/domstorage/window-attributes-exist.html`
 
 </details>
 
@@ -150,7 +150,7 @@ Ran 2027-01-01 05:33 UTC on Chromium [`37b5b9c89f`](https://chromium.googlesourc
 
 Chromium's existing web_tests in the folders patch.json lists, with the feature on. A test counts if it fails with the patch and not without it, or if it only passes some of the time and that isn't shown to happen without the patch too.
 
-Ran 2027-01-01 05:33 UTC on Chromium [`37b5b9c89f`](https://chromium.googlesource.com/chromium/src/+/37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259).
+Ran 2027-01-01 23:23 UTC on Chromium [`9db35b6677`](https://chromium.googlesource.com/chromium/src/+/9db35b6677e3782f366bd848bf5de8bfd7819d28), on Linux, in 0.4 minutes.
 
 81 tests: 79 passed, 2 skipped.
 
@@ -161,83 +161,83 @@ Ran 2027-01-01 05:33 UTC on Chromium [`37b5b9c89f`](https://chromium.googlesourc
 
 <details markdown="1"><summary>79 passed</summary>
 
-- `external/wpt/webstorage/storage_local_quota_independent_from_session.window.html`
-- `external/wpt/webstorage/storage_session_window_open.window.html`
-- `external/wpt/webstorage/storage_string_conversion.window.html`
-- `external/wpt/webstorage/localstorage-cross-origin-iframe.https.window.html`
-- `external/wpt/webstorage/event_session_url.html`
-- `external/wpt/webstorage/localstorage-share-data-unrelated-origins.html`
-- `external/wpt/webstorage/storage_indexing.window.html`
-- `external/wpt/webstorage/storage_key_empty_string.window.html`
-- `external/wpt/webstorage/event_session_key.html`
-- `external/wpt/webstorage/event_session_oldvalue.html`
-- `external/wpt/webstorage/event_session_newvalue.html`
-- `external/wpt/webstorage/storage_builtins.window.html`
-- `external/wpt/webstorage/storage_local_window_open.window.html`
-- `external/wpt/webstorage/storage_session_window_noopener.window.html`
-- `external/wpt/webstorage/localstorage-about-blank-3P-iframe-opens-3P-window.partitioned.html`
-- `external/wpt/webstorage/storage_local_setitem_quotaexceedederr.window.html`
-- `external/wpt/webstorage/missing_arguments.window.html`
-- `external/wpt/webstorage/event_session_removeitem.html`
-- `external/wpt/webstorage/event_local_storagearea.html`
-- `external/wpt/webstorage/storage_session_window_reopen.window.html`
 - `external/wpt/webstorage/symbol-props.window.html`
-- `external/wpt/webstorage/event_local_oldvalue.html`
-- `external/wpt/webstorage/event_constructor.window.html`
-- `external/wpt/webstorage/defineProperty.window.html`
-- `external/wpt/webstorage/event_local_removeitem.html`
-- `external/wpt/webstorage/storage_key.window.html`
-- `external/wpt/webstorage/set.window.html`
-- `external/wpt/webstorage/storage_in.window.html`
-- `external/wpt/webstorage/event_local_url.html`
+- `external/wpt/webstorage/event_session_removeitem.html`
+- `external/wpt/webstorage/storage_local_quota_independent_from_session.window.html`
 - `external/wpt/webstorage/storage_length.window.html`
-- `external/wpt/webstorage/event_body_attribute.html`
-- `external/wpt/webstorage/storage_functions_not_overwritten.window.html`
-- `external/wpt/webstorage/inherited-origin.window.html?urlType=blank`
-- `external/wpt/webstorage/storage_clear.window.html`
-- `external/wpt/webstorage/event_initstorageevent.window.html`
-- `external/wpt/webstorage/event_setattribute.html`
-- `external/wpt/webstorage/event_no_duplicates.html`
-- `external/wpt/webstorage/storage_getitem.window.html`
 - `external/wpt/webstorage/event_local_newvalue.html`
-- `external/wpt/webstorage/storage_setitem.window.html`
-- `external/wpt/webstorage/storage_removeitem.window.html`
+- `external/wpt/webstorage/event_local_url.html`
 - `external/wpt/webstorage/inherited-origin.window.html?urlType=srcdoc`
-- `external/wpt/webstorage/event_session_window_open_scope.html`
-- `external/wpt/webstorage/storage_supported_property_names.window.html`
-- `external/wpt/webstorage/sessionStorage-basic-partitioned.sub.html`
-- `external/wpt/webstorage/document-domain.html`
-- `external/wpt/webstorage/event_case_sensitive.html`
-- `external/wpt/webstorage/storage_session_setitem_quotaexceedederr.window.html`
-- `external/wpt/webstorage/event_basic.html`
+- `external/wpt/webstorage/storage_clear.window.html`
+- `external/wpt/webstorage/event_local_removeitem.html`
+- `external/wpt/webstorage/localstorage-share-data-unrelated-origins.html`
+- `external/wpt/webstorage/event_body_attribute.html`
+- `external/wpt/webstorage/event_constructor.window.html`
+- `external/wpt/webstorage/storage_key.window.html`
 - `external/wpt/webstorage/event_local_key.html`
+- `external/wpt/webstorage/storage_removeitem.window.html`
+- `external/wpt/webstorage/storage_session_window_open.window.html`
+- `external/wpt/webstorage/event_session_window_open_scope.html`
+- `external/wpt/webstorage/sessionStorage-basic-partitioned.sub.html`
+- `external/wpt/webstorage/missing_arguments.window.html`
+- `external/wpt/webstorage/storage_setitem.window.html`
+- `external/wpt/webstorage/storage_local_window_open.window.html`
+- `external/wpt/webstorage/storage_session_window_reopen.window.html`
+- `external/wpt/webstorage/inherited-origin.window.html?urlType=origin`
+- `external/wpt/webstorage/storage_set_value_enumerate.window.html`
+- `external/wpt/webstorage/storage_functions_not_overwritten.window.html`
+- `external/wpt/webstorage/storage_string_conversion.window.html`
+- `external/wpt/webstorage/event_session_storagearea.html`
+- `external/wpt/webstorage/event_local_storagearea.html`
+- `external/wpt/webstorage/event_case_sensitive.html`
+- `external/wpt/webstorage/event_session_url.html`
+- `external/wpt/webstorage/event_basic.html`
+- `external/wpt/webstorage/storage_indexing.window.html`
+- `external/wpt/webstorage/localstorage-basic-partitioned.sub.html`
+- `external/wpt/webstorage/event_local_oldvalue.html`
+- `external/wpt/webstorage/storage_key_empty_string.window.html`
 - `external/wpt/webstorage/event_local_window_open_oldvalue.html`
 - `external/wpt/webstorage/storage_enumerate.window.html`
-- `external/wpt/webstorage/event_session_storagearea.html`
+- `external/wpt/webstorage/storage_session_window_noopener.window.html`
+- `external/wpt/webstorage/storage_supported_property_names.window.html`
+- `external/wpt/webstorage/storage_session_setitem_quotaexceedederr.window.html`
 - `external/wpt/webstorage/storage_session_quota_independent_from_local.window.html`
-- `external/wpt/webstorage/storage_set_value_enumerate.window.html`
-- `external/wpt/webstorage/localstorage-basic-partitioned.sub.html`
-- `external/wpt/webstorage/inherited-origin.window.html?urlType=origin`
-- `storage/domstorage/localstorage/window-open.html`
-- `storage/domstorage/localstorage/missing-arguments.html`
-- `storage/domstorage/localstorage/simple-usage.html`
-- `storage/domstorage/localstorage/enumerate-with-length-and-key.html`
-- `storage/domstorage/localstorage/index-get-and-set.html`
-- `storage/domstorage/localstorage/delete-removal.html`
-- `storage/domstorage/localstorage/string-conversion.html`
-- `storage/domstorage/sessionstorage/index-get-and-set.html`
-- `storage/domstorage/sessionstorage/simple-usage.html`
-- `storage/domstorage/sessionstorage/string-conversion.html`
-- `storage/domstorage/sessionstorage/delete-removal.html`
-- `storage/domstorage/sessionstorage/window-open.html`
-- `storage/domstorage/remove-item.html`
-- `storage/domstorage/events/basic-setattribute.html`
-- `storage/domstorage/events/basic.html`
-- `storage/domstorage/events/basic-body-attribute.html`
-- `storage/domstorage/events/case-sensitive.html`
-- `storage/domstorage/complex-keys.html`
+- `external/wpt/webstorage/event_no_duplicates.html`
+- `external/wpt/webstorage/event_initstorageevent.window.html`
+- `external/wpt/webstorage/storage_getitem.window.html`
+- `external/wpt/webstorage/event_session_key.html`
+- `external/wpt/webstorage/defineProperty.window.html`
+- `external/wpt/webstorage/document-domain.html`
+- `external/wpt/webstorage/event_setattribute.html`
+- `external/wpt/webstorage/localstorage-about-blank-3P-iframe-opens-3P-window.partitioned.html`
+- `external/wpt/webstorage/inherited-origin.window.html?urlType=blank`
+- `external/wpt/webstorage/storage_local_setitem_quotaexceedederr.window.html`
+- `external/wpt/webstorage/event_session_newvalue.html`
+- `external/wpt/webstorage/event_session_oldvalue.html`
+- `external/wpt/webstorage/localstorage-cross-origin-iframe.https.window.html`
+- `external/wpt/webstorage/storage_in.window.html`
+- `external/wpt/webstorage/set.window.html`
+- `external/wpt/webstorage/storage_builtins.window.html`
 - `storage/domstorage/clear.html`
+- `storage/domstorage/sessionstorage/index-get-and-set.html`
+- `storage/domstorage/sessionstorage/string-conversion.html`
+- `storage/domstorage/sessionstorage/window-open.html`
+- `storage/domstorage/sessionstorage/simple-usage.html`
+- `storage/domstorage/sessionstorage/delete-removal.html`
+- `storage/domstorage/localstorage/missing-arguments.html`
+- `storage/domstorage/localstorage/string-conversion.html`
+- `storage/domstorage/localstorage/index-get-and-set.html`
+- `storage/domstorage/localstorage/enumerate-with-length-and-key.html`
+- `storage/domstorage/localstorage/window-open.html`
+- `storage/domstorage/localstorage/simple-usage.html`
+- `storage/domstorage/localstorage/delete-removal.html`
+- `storage/domstorage/events/case-sensitive.html`
+- `storage/domstorage/events/basic-body-attribute.html`
+- `storage/domstorage/events/basic.html`
+- `storage/domstorage/events/basic-setattribute.html`
+- `storage/domstorage/complex-keys.html`
 - `storage/domstorage/complex-values.html`
+- `storage/domstorage/remove-item.html`
 - `storage/domstorage/storage-functions-not-overwritten.html`
 - `storage/domstorage/window-attributes-exist.html`
 
@@ -247,7 +247,7 @@ Ran 2027-01-01 05:33 UTC on Chromium [`37b5b9c89f`](https://chromium.googlesourc
 
 **Passed**: blink_perf.dom 0% overall (slowest story select_open_picker_html_1 1.7%). Medians of 3 rounds on a shared PC; fails above 10%.
 
-Chromium's blink_perf suites, with the feature on and off in the same build, alternating, medians of 3 rounds. A suite fails if it's more than 10% slower overall. Each story's change is listed. A side measurement that's 0 ms in most samples is compared by the time it adds to its story; it runs on a PC that's also in use, so single stories are noisy.
+Chromium's blink_perf suites, with the feature on and off in the same build, alternating, medians of 3 rounds. A suite fails if it's more than 10% slower overall. Each story's change is listed. A side measurement that's 0 ms in most samples is compared by the time it adds to its story; it runs on a PC that's also in use, so single stories are noisy. A story that gives a number only with the feature off fails its suite.
 
 Ran 2026-12-30 16:13 UTC on Chromium [`37b5b9c89f`](https://chromium.googlesource.com/chromium/src/+/37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259), in 44.1 minutes.
 

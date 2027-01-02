@@ -41,25 +41,28 @@
     "notes": "- No new IPC, mojom or browser-process code.\n- **Shadow trees:** a delayed call sees the retargeted target, path and touch lists that the listener would have seen at once, so it reveals nothing more. The event is put back after the call.\n- **Lifetime:** all state is garbage collected. The timer's task holds the listener strongly only while a call waits, and is cancelled when the context is destroyed or the listener removed.\n- **Script in a call:** the timer and the listener's removal are handled before the callback runs, so a callback can remove itself, dispatch events or remove its frame.\n- **Callbacks from a document that is gone** or in the back/forward cache don't run.\n- Two independent reviews, both by reading: no compile error, crash or leak found in the feature code. Their findings are fixed or listed as gaps."
   },
   "test_changes": [],
-  "chromium_revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
+  "chromium_revision": "9db35b6677e3782f366bd848bf5de8bfd7819d28",
   "written": "2026-12-25T22:32:17Z",
   "gates": {
     "works": {
       "ok": true,
       "detail": "107/107 proposal tests; web_tests: All 9 tests ran as expected.",
-      "minutes": null,
+      "minutes": 0.8,
+      "platform": "linux",
       "passed": 107,
       "total": 107
     },
     "memory": {
       "ok": true,
-      "detail": "433 tests ran as expected, 10 didn't: 9 of them also fail without the feature.",
-      "minutes": null
+      "detail": "435 tests ran as expected (416 passed, 19 didn't), 8 didn't: 8 of them also fail without the feature.",
+      "minutes": 18.3,
+      "platform": "linux"
     },
     "regressions": {
       "ok": true,
-      "detail": "424 tests ran as expected, 10 didn't: 9 of them also fail without the feature.",
-      "minutes": null
+      "detail": "425 tests ran as expected (407 passed, 18 didn't), 9 didn't: 8 of them also fail without the feature.",
+      "minutes": 5.6,
+      "platform": "linux"
     },
     "performance": {
       "ok": true,
@@ -76,11 +79,11 @@
   },
   "applies": true,
   "builds": true,
-  "built_on": "Local",
+  "built_on": "linux-2",
   "tests": {
     "passed": 107,
     "total": 107
   },
-  "verified": "2027-01-01T06:09:33.1690325Z",
+  "verified": "2027-01-01T23:16:09Z",
   "tests_commit": "128e6fcee2f21830327a675224d210aced7b007f"
 }

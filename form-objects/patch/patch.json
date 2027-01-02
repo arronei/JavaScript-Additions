@@ -39,13 +39,14 @@
     "notes": "- No new IPC, no cross-origin access, no parsing in a privileged process: everything runs in the renderer on objects the page's script can already reach.\n- Names are parsed with bounds-checked WTF `String` indexing; array indexes are kept as base-ten strings and converted to integers only after `CheckArraySizes()` caps their length at 10 digits and total gaps at 1,000,000, with `base::checked_cast` on every narrowing.\n- Reading and converting are iterative, so deeply nested names can't exhaust the native stack.\n- Script runs only where the spec says: `formdata` listeners (before the tree is built), and getters/proxy traps while `fillFrom()` reads the data, which happens before any control changes. Controls are held in `HeapVector<Member<>>`, so a getter that removes or retypes a control leaves no dangling pointer; each control's kind is re-read after the data is read.\n- Object keys are defined with `CreateDataProperty`, so a control named `__proto__` can't change a prototype.\n- A very long array in the data (e.g. `new Array(1e9)`) makes `fillFrom()` read every index into a `Vector`, which can run the renderer out of memory: the same as page script doing it, a safe crash of the page's own renderer.\n- Not run: reviewed by reading only.\n- Independent review: ok (compile risks checked against the base headers; re-entrancy, prototype pollution, gap limit, events and flag-off behaviour checked). The webexposed listings are updated."
   },
   "test_changes": [],
-  "chromium_revision": "37b5b9c89f40f48dfe28fd1b0fdc83cf9303f259",
+  "chromium_revision": "9db35b6677e3782f366bd848bf5de8bfd7819d28",
   "written": "2026-12-25T15:16:19Z",
   "gates": {
     "works": {
       "ok": true,
       "detail": "145/145 proposal tests; web_tests: All 5 tests ran as expected.",
-      "minutes": null,
+      "minutes": 0.2,
+      "platform": "linux",
       "passed": 145,
       "total": 145
     },
@@ -57,12 +58,14 @@
     "memory": {
       "ok": true,
       "detail": "All 97 tests ran as expected.",
-      "minutes": null
+      "minutes": 1.6,
+      "platform": "linux"
     },
     "regressions": {
       "ok": true,
       "detail": "All 92 tests ran as expected.",
-      "minutes": null
+      "minutes": 0.6,
+      "platform": "linux"
     },
     "performance": {
       "ok": true,
@@ -72,11 +75,11 @@
   },
   "applies": true,
   "builds": true,
-  "built_on": "Local",
+  "built_on": "linux-2",
   "tests": {
     "passed": 145,
     "total": 145
   },
-  "verified": "2027-01-01T06:09:33.1690325Z",
+  "verified": "2027-01-01T23:23:51Z",
   "tests_commit": "c14fcc40ce7fd6597b135b5db9ebb5abfd631c7c"
 }
